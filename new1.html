@@ -42,6 +42,12 @@
       flex-direction: column;
     }
 
+    .clock-line { color: var(--muted); font-size: .95rem; margin: 0 0 1.2rem; }
+    .recent-wrap { display: none; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 640px; margin: -0.8rem auto 1.6rem; }
+    .recent-wrap .r-chip { font-size: .85rem; padding: 7px 13px; border: 1px solid var(--border); border-radius: 999px; background: #fff; cursor: pointer; color: var(--text); }
+    .recent-wrap .r-chip:active { transform: scale(.96); }
+    .recent-wrap .r-clear { font-size: .8rem; color: var(--muted); background: none; border: none; cursor: pointer; text-decoration: underline; }
+
     /* 右上のバー */
     .topbar {
       position: absolute;
@@ -311,11 +317,14 @@
   <main class="center">
     <h1>SURGE</h1>
     <p class="subtitle">光のように、知をたどる。</p>
+    <p class="clock-line" id="clockLine"></p>
     
     <div class="search-container">
       <input id="query" type="text" placeholder="検索キーワードを入力…" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" aria-label="検索キーワード"/>
       <button class="search-btn" id="searchBtn" aria-label="検索"><i class="fa-solid fa-magnifying-glass"></i></button>
     </div>
+
+    <div class="recent-wrap" id="recentWrap"></div>
 
     <div id="earthquakePanel" class="earthquake-panel">
       <div class="eq-header">
@@ -379,9 +388,39 @@
     const openBtn = document.getElementById("openApps");
     const closeBtn = document.getElementById("closeApps");
 
+    const RECENT_KEY = "surge_recent";
+    const getRecent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch (e) { return []; } };
+    const saveRecent = (q) => {
+      let arr = getRecent().filter(x => x !== q);
+      arr.unshift(q);
+      localStorage.setItem(RECENT_KEY, JSON.stringify(arr.slice(0, 8)));
+    };
+    const renderRecent = () => {
+      const wrap = document.getElementById("recentWrap");
+      const arr = getRecent();
+      if (!arr.length) { wrap.style.display = "none"; return; }
+      wrap.style.display = "flex";
+      wrap.innerHTML = arr.map(() => '<button type="button" class="r-chip"></button>').join("") + '<button type="button" class="r-clear">履歴を消す</button>';
+      wrap.querySelectorAll(".r-chip").forEach((chip, i) => {
+        chip.textContent = arr[i];
+        chip.addEventListener("click", () => { saveRecent(arr[i]); location.assign(`/search?q=${encodeURIComponent(arr[i])}`); });
+      });
+      wrap.querySelector(".r-clear").addEventListener("click", () => { localStorage.removeItem(RECENT_KEY); renderRecent(); });
+    };
+    renderRecent();
+
+    const updateClock = () => {
+      const d = new Date();
+      const wd = ["日","月","火","水","木","金","土"][d.getDay()];
+      const greet = d.getHours() < 5 ? "こんばんは" : d.getHours() < 11 ? "おはようございます" : d.getHours() < 17 ? "こんにちは" : "こんばんは";
+      document.getElementById("clockLine").textContent = `${greet} ｜ ${d.getMonth()+1}月${d.getDate()}日（${wd}） ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+    };
+    updateClock();
+    setInterval(updateClock, 30000);
+
     const goSearch = () => {
       const q = queryInput.value.trim();
-      if (q) location.assign(`/search?q=${encodeURIComponent(q)}`);
+      if (q) { saveRecent(q); location.assign(`/search?q=${encodeURIComponent(q)}`); }
     };
     queryInput.addEventListener("keydown", (e) => { if (e.key === "Enter") goSearch(); });
     document.getElementById("searchBtn").addEventListener("click", goSearch);
