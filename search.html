@@ -414,7 +414,8 @@
     </div>
   </div>
 
-  <script>
+    <button id="toTop" aria-label="上に戻る">↑</button>
+<script>
     const WORKER_URL = "https://surge.proluce.workers.dev/";
     const RATES = { USD: 150.2, EUR: 162.5 };
     
@@ -717,7 +718,6 @@ const observer = new MutationObserver(() => {
       if (val) location.href = "?q=" + encodeURIComponent(val);
     });
   </script>
-  <button id="toTop" aria-label="上に戻る">↑</button>
   <script async src="https://cse.google.com/cse.js?cx=818be131768c247f3"></script>
 </body>
 </html>
