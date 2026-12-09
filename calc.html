@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>電卓 | SURGE</title>
+<meta name="description" content="SURGEのシンプルで大きなボタンで使いやすい電卓です。">
+<meta name="theme-color" content="#4da6ff">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SURGE電卓">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root { --accent:#4da6ff; --text:#333; --muted:#888; --border:#e3e3e3; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif; background:#fdfdfd; color:var(--text); min-height:100dvh; display:flex; flex-direction:column; align-items:center; }
+  header { width:100%; max-width:520px; display:flex; align-items:center; gap:12px; padding:16px 20px 4px; }
+  header a { color:var(--muted); text-decoration:none; font-size:1.1rem; padding:8px; }
+  header h1 { font-size:1.15rem; margin:0; font-weight:700; }
+  .calc { width:100%; max-width:520px; padding:12px 20px 28px; }
+  .display { background:#fff; border:1px solid var(--border); border-radius:18px; padding:18px 20px; min-height:118px; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-end; box-shadow:0 4px 18px rgba(0,0,0,.05); margin-bottom:14px; overflow:hidden; }
+  .history { color:var(--muted); font-size:.95rem; min-height:1.3em; word-break:break-all; text-align:right; }
+  .current { font-size:2.6rem; font-weight:700; line-height:1.15; word-break:break-all; text-align:right; }
+  .keys { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  button.key { border:1px solid var(--border); background:#fff; border-radius:16px; height:64px; font-size:1.45rem; font-weight:600; color:var(--text); cursor:pointer; transition:transform .06s ease, background .15s ease; }
+  button.key:active { transform:scale(.95); background:#f0f6ff; }
+  button.op { color:var(--accent); background:#eef5ff; }
+  button.util { color:#d96570; background:#fdf1f1; }
+  button.eq { background:linear-gradient(135deg,#4285f4,#9b72cb 55%,#d96570); color:#fff; border:none; }
+  button.eq:active { background:linear-gradient(135deg,#4285f4,#9b72cb 55%,#d96570); opacity:.85; }
+  .note { color:var(--muted); font-size:.8rem; text-align:center; margin-top:14px; }
+</style>
+</head>
+<body>
+  <header>
+    <a href="/" aria-label="トップへ戻る"><i class="fa-solid fa-chevron-left"></i></a>
+    <h1>電卓</h1>
+  </header>
+  <main class="calc">
+    <div class="display">
+      <div class="history" id="history"></div>
+      <div class="current" id="current">0</div>
+    </div>
+    <div class="keys" id="keys">
+      <button class="key util" data-k="c">C</button>
+      <button class="key util" data-k="bs">⌫</button>
+      <button class="key op" data-k="%">%</button>
+      <button class="key op" data-k="/">÷</button>
+      <button class="key" data-k="7">7</button>
+      <button class="key" data-k="8">8</button>
+      <button class="key" data-k="9">9</button>
+      <button class="key op" data-k="*">×</button>
+      <button class="key" data-k="4">4</button>
+      <button class="key" data-k="5">5</button>
+      <button class="key" data-k="6">6</button>
+      <button class="key op" data-k="-">−</button>
+      <button class="key" data-k="1">1</button>
+      <button class="key" data-k="2">2</button>
+      <button class="key" data-k="3">3</button>
+      <button class="key op" data-k="+">+</button>
+      <button class="key" data-k="0">0</button>
+      <button class="key" data-k="00">00</button>
+      <button class="key" data-k=".">.</button>
+      <button class="key eq" data-k="=">=</button>
+    </div>
+    <p class="note">キーボードでも計算できます（Enterで＝、Escでクリア）</p>
+  </main>
+<script>
+  let expr = '';        // 内部の式（* / を使う）
+  let justCalc = false; // 直前に=を押したか
+  const curEl = document.getElementById('current');
+  const histEl = document.getElementById('history');
+
+  const pretty = (s) => s.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−');
+  function render() {
+    curEl.textContent = expr === '' ? '0' : pretty(expr);
+    curEl.style.fontSize = curEl.textContent.length > 14 ? '1.7rem' : curEl.textContent.length > 9 ? '2.1rem' : '2.6rem';
+  }
+  function calc(src) {
+    if (!/^[0-9+\-*/. %()]+$/.test(src)) throw new Error('bad');
+    const v = Function('"use strict"; return (' + src.replace(/%/g, '/100') + ')')();
+    if (typeof v !== 'number' || !isFinite(v)) throw new Error('bad');
+    return Math.round(v * 1e10) / 1e10;
+  }
+  function input(k) {
+    if (k === 'c') { expr = ''; histEl.textContent = ''; justCalc = false; render(); return; }
+    if (k === 'bs') { expr = expr.slice(0, -1); justCalc = false; render(); return; }
+    if (k === '=') {
+      if (!expr) return;
+      try {
+        const v = calc(expr);
+        histEl.textContent = pretty(expr) + ' =';
+        expr = String(v);
+        justCalc = true;
+      } catch (e) {
+        histEl.textContent = '計算できませんでした';
+        expr = '';
+        justCalc = false;
+      }
+      render(); return;
+    }
+    if (justCalc && /[0-9.]/.test(k)) { expr = ''; histEl.textContent = ''; }
+    justCalc = false;
+    if (k === '.' ) {
+      const lastNum = expr.split(/[+\-*/%]/).pop();
+      if (lastNum.includes('.')) return;
+      if (lastNum === '') expr += '0';
+    }
+    expr += k;
+    render();
+  }
+  document.getElementById('keys').addEventListener('click', (e) => {
+    const b = e.target.closest('button.key');
+    if (b) input(b.dataset.k);
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); input('='); }
+    else if (e.key === 'Escape') input('c');
+    else if (e.key === 'Backspace') input('bs');
+    else if (/^[0-9.+\-*/%]$/.test(e.key)) input(e.key);
+  });
+  render();
+</script>
+</body>
+</html>
