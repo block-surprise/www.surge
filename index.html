@@ -400,7 +400,7 @@
 
     const goSearch = () => {
       const q = queryInput.value.trim();
-      if (q) location.assign(`https://duckduckgo.com/?q=${encodeURIComponent(q)}&kl=jp-jp`);
+      if (q) location.assign(`/search?q=${encodeURIComponent(q)}`);
     };
     queryInput.addEventListener("keydown", (e) => { if (e.key === "Enter") goSearch(); });
     document.getElementById("searchBtn").addEventListener("click", goSearch);
