@@ -326,6 +326,25 @@
     #micBtn { margin-left:8px; width:42px; height:42px; border-radius:50%; border:1px solid #dadce0; background:#fff; cursor:pointer; color:#5f6368; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
     #micBtn.rec { background:#d93025; color:#fff; border-color:#d93025; }
     #toTop { position:fixed; right:16px; bottom:20px; width:48px; height:48px; border-radius:50%; border:none; background:#1a73e8; color:#fff; font-size:18px; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; z-index:50; }
+
+    /* --- Scrappa検索結果 --- */
+    .result-item { margin-bottom: 26px; }
+    .result-url-line { display:flex; align-items:center; gap:10px; margin-bottom:3px; }
+    .result-favicon-box { width:26px; height:26px; background:#f1f3f4; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .result-favicon-box img { width:16px; height:16px; border-radius:2px; }
+    .result-url { font-size:13px; color:#202124; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .result-title { font-size:20px; color:var(--accent); text-decoration:none; line-height:1.3; display:inline-block; }
+    .result-title:hover { text-decoration:underline; }
+    .result-snippet { color:var(--text-sub); font-size:14px; line-height:1.58; margin-top:3px; }
+    .result-duration { display:inline-block; background:rgba(0,0,0,.8); color:#fff; font-size:11px; padding:1px 6px; border-radius:4px; margin-left:8px; vertical-align:2px; }
+    #imageGrid { display:none; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+    #imageGrid a { text-decoration:none; color:var(--text-main); }
+    #imageGrid .img-cell img { width:100%; height:130px; object-fit:cover; border-radius:8px; background:#f1f3f4; display:block; }
+    #imageGrid .img-title { font-size:12px; line-height:1.4; margin-top:5px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    #pager { display:none; gap:12px; margin:8px 0 30px; }
+    #pager button { padding:10px 20px; border:1px solid #dadce0; background:#fff; border-radius:20px; font-size:14px; cursor:pointer; color:#1a73e8; }
+    #pager button:hover { background:#f8f9fa; }
+    .results-message { color:var(--text-sub); font-size:14px; padding:10px 0 30px; }
   </style>
 </head>
 <body>
@@ -395,7 +414,12 @@
 
         <div id="videoNote">▶ 動画の検索結果（YouTube）を表示しています <a id="videoYtLink" href="#" target="_blank" rel="noopener">YouTubeで開く ↗</a></div>
         <div id="webResultsArea">
-          <div class="gcse-searchresults-only" data-gname="searchresults-only"></div>
+          <div id="imageGrid"></div>
+          <div id="resultsList"></div>
+          <div id="pager">
+            <button type="button" id="prevPage">← 前のページ</button>
+            <button type="button" id="nextPage">次のページ →</button>
+          </div>
         </div>
         <!-- admax -->
 <script src="https://adm.shinobi.jp/s/f0100ea8f9ed13270dc07e21237f9e39"></script>
@@ -496,30 +520,94 @@
       }
     });
 
+    const SEARCH_API = 'https://surge-search.proluce.workers.dev/';
+    let currentType = 'web';
+    let currentStart = 0;
+
+    function escHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function safeUrl(u) { return (typeof u === 'string' && /^https?:\/\//i.test(u)) ? u : '#'; }
+    function hostOf(u) { try { return new URL(u).hostname; } catch (e) { return ''; } }
+
+    async function runSearch(type, start) {
+      const q = document.getElementById('searchInput').value.trim();
+      if (!q) return;
+      currentType = type;
+      currentStart = start || 0;
+      const list = document.getElementById('resultsList');
+      const grid = document.getElementById('imageGrid');
+      const pager = document.getElementById('pager');
+      list.innerHTML = '<div class="results-message"><span class="pulse-loader">検索中...（少し時間がかかることがあります）</span></div>';
+      grid.style.display = 'none';
+      grid.innerHTML = '';
+      pager.style.display = 'none';
+      try {
+        let api = SEARCH_API + '?q=' + encodeURIComponent(q);
+        if (type === 'video') api += '&tbm=vid';
+        if (type === 'image') api += '&tbm=isch';
+        if (currentStart > 0) api += '&start=' + currentStart;
+        const res = await fetch(api);
+        const data = await res.json();
+        if (!res.ok) throw new Error('api');
+        if (type === 'image') {
+          const imgs = data.images_results || [];
+          if (!imgs.length) { list.innerHTML = '<div class="results-message">画像が見つかりませんでした。</div>'; return; }
+          list.innerHTML = '';
+          grid.style.display = 'grid';
+          grid.innerHTML = imgs.map(im => {
+            const src = im.thumbnail || im.original || '';
+            return '<a href="' + escHtml(safeUrl(im.link)) + '" target="_blank" rel="noopener"><div class="img-cell">' +
+              (src ? '<img src="' + escHtml(safeUrl(src)) + '" alt="" loading="lazy">' : '') +
+              '<div class="img-title">' + escHtml(im.title || '') + '</div></div></a>';
+          }).join('');
+          return;
+        }
+        const items = data.organic_results || [];
+        if (!items.length) { list.innerHTML = '<div class="results-message">検索結果が見つかりませんでした。</div>'; return; }
+        list.innerHTML = items.map(r => {
+          const host = hostOf(r.link);
+          const urlText = r.displayed_link || host;
+          const dur = (type === 'video' && r.duration) ? '<span class="result-duration">' + escHtml(r.duration) + '</span>' : '';
+          return '<div class="result-item">' +
+            '<div class="result-url-line"><span class="result-favicon-box">' + (host ? '<img src="https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(host) + '" alt="">' : '') + '</span><span class="result-url">' + escHtml(urlText) + '</span></div>' +
+            '<a class="result-title" href="' + escHtml(safeUrl(r.link)) + '" target="_blank" rel="noopener">' + escHtml(r.title || '') + '</a>' + dur +
+            '<div class="result-snippet">' + escHtml(r.snippet || '') + '</div></div>';
+        }).join('');
+        document.getElementById('prevPage').style.display = currentStart > 0 ? '' : 'none';
+        document.getElementById('nextPage').style.display = items.length >= 10 ? '' : 'none';
+        pager.style.display = 'flex';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (e) {
+        list.innerHTML = '<div class="results-message">検索結果を取得できませんでした。時間を置いて再度お試しください。</div>';
+      }
+    }
+
+    document.getElementById('prevPage').addEventListener('click', () => runSearch(currentType, Math.max(0, currentStart - 10)));
+    document.getElementById('nextPage').addEventListener('click', () => runSearch(currentType, currentStart + 10));
+
     function clickTab(el) {
       const type = el.getAttribute('data-type');
       const q = document.getElementById('searchInput').value.trim();
       if (!q) return;
-      if (type === 'image') { location.href = `https://www.surge.f5.si/search?q=${encodeURIComponent(q)}#gsc.tab=1&gsc.q=${encodeURIComponent(q)}`; return; }
-      
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active')); 
+
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
       el.classList.add('active');
-      
+
       const summaryBox = document.getElementById('aiSummaryBox');
       const aiModeArea = document.getElementById('aiModeContainer');
       const webArea = document.getElementById('webResultsArea');
-      const element = google.search.cse.element.getElement("searchresults-only");
 
       if (type === 'ai') {
         document.getElementById('videoNote').style.display = 'none';
-        webArea.style.display = 'none'; 
-        summaryBox.style.display = 'none'; 
+        webArea.style.display = 'none';
+        summaryBox.style.display = 'none';
         document.querySelectorAll('.utility-card').forEach(c => c.style.display = 'none');
         document.getElementById('knowledgePanel').style.display = 'none';
         aiModeArea.style.display = 'block';
         if (!document.getElementById('aiChatHistory').hasChildNodes()) sendAIFollowUp(q);
       } else {
-        aiModeArea.style.display = 'none'; 
+        aiModeArea.style.display = 'none';
         webArea.style.display = 'block';
         const videoNote = document.getElementById('videoNote');
         if (type === 'video') {
@@ -528,15 +616,19 @@
           document.getElementById('knowledgePanel').style.display = 'none';
           videoNote.style.display = 'flex';
           document.getElementById('videoYtLink').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
-          if (element) element.execute(q + ' site:youtube.com');
+          runSearch('video', 0);
+        } else if (type === 'image') {
+          summaryBox.style.display = 'none';
+          document.querySelectorAll('.utility-card').forEach(c => c.style.display = 'none');
+          document.getElementById('knowledgePanel').style.display = 'none';
+          videoNote.style.display = 'none';
+          runSearch('image', 0);
         } else {
           videoNote.style.display = 'none';
-          if (type === 'web') {
-            const isUtil = checkAndShowDictionary(q) || checkAndShowConvert(q) || checkAndShowTranslation(q);
-            summaryBox.style.display = isUtil ? 'none' : 'block';
-            if (!isUtil) { getAIResponse(q, 'aiSummaryContent'); searchWikipedia(q); }
-          }
-          if (element) element.execute(q);
+          const isUtil = checkAndShowDictionary(q) || checkAndShowConvert(q) || checkAndShowTranslation(q);
+          summaryBox.style.display = isUtil ? 'none' : 'block';
+          if (!isUtil) { getAIResponse(q, 'aiSummaryContent'); searchWikipedia(q); }
+          runSearch('web', 0);
         }
       }
     }
@@ -623,64 +715,20 @@
       } catch (e) { panel.style.display = 'none'; }
     }
 
-    window.__gcse = {
-      callback: function() {
-        const q = new URLSearchParams(location.search).get('q');
-        if (q) {
-          document.getElementById('searchInput').value = q;
-          const isUtil = checkAndShowDictionary(q) || checkAndShowConvert(q) || checkAndShowTranslation(q);
-          if (!isUtil) { 
-            document.getElementById('aiSummaryBox').style.display = 'block'; 
-            getAIResponse(q, 'aiSummaryContent'); searchWikipedia(q);
-          }
-          google.search.cse.element.execute(q);
-        }
+    /* 初期表示：?q= があれば検索を実行 */
+    (function initSearch() {
+      const q = new URLSearchParams(location.search).get('q');
+      if (!q) return;
+      document.getElementById('searchInput').value = q;
+      const isUtil = checkAndShowDictionary(q) || checkAndShowConvert(q) || checkAndShowTranslation(q);
+      if (!isUtil) {
+        document.getElementById('aiSummaryBox').style.display = 'block';
+        getAIResponse(q, 'aiSummaryContent'); searchWikipedia(q);
+      } else {
+        document.getElementById('aiSummaryBox').style.display = 'none';
       }
-    };
-
-    /* --- 🌟 ファビコンを配置して物理的にタイトルより上に移動させるロジック --- */
-const observer = new MutationObserver(() => {
-  const results = document.querySelectorAll('.gsc-webResult');
-
-  results.forEach(res => {
-    if (res.dataset.surgeDone === "1") return;
-    if (res.closest('.gsc-adBlock') || res.offsetHeight === 0) return;
-
-    const url = res.querySelector('.gs-visibleUrl');
-    const title = res.querySelector('.gs-title');
-
-    if (!title || !url) return;
-
-    /* =========================
-      URLだけ処理（安全領域）
-    ========================= */
-    if (!url.dataset.surgeDone) {
-      url.dataset.surgeDone = "1";
-      url.classList.add('surge-first-url');
-
-      let domain = "";
-      try {
-        let u = url.innerText.trim();
-        if (!u.startsWith('http')) u = 'http://' + u;
-        domain = new URL(u).hostname;
-      } catch (e) {}
-
-      if (domain && !url.querySelector('img')) {
-        const img = document.createElement('img');
-        img.src = `https://www.google.com/s2/favicons?sz=32&domain=${domain}`;
-        img.style.width = "16px";
-        img.style.height = "16px";
-        img.style.marginRight = "8px";
-        url.prepend(img);
-      }
-
-      title.parentNode.insertBefore(url, title);
-    }
-
-    res.dataset.surgeDone = "1";
-  });
-});
-    observer.observe(document.getElementById('webResultsArea'), { childList: true, subtree: true });
+      runSearch('web', 0);
+    })();
 
     /* 音声検索 */
     (function () {
@@ -718,6 +766,5 @@ const observer = new MutationObserver(() => {
       if (val) location.href = "?q=" + encodeURIComponent(val);
     });
   </script>
-  <script async src="https://cse.google.com/cse.js?cx=818be131768c247f3"></script>
 </body>
 </html>
