@@ -530,6 +530,40 @@
     function safeUrl(u) { return (typeof u === 'string' && /^https?:\/\//i.test(u)) ? u : '#'; }
     function hostOf(u) { try { return new URL(u).hostname; } catch (e) { return ''; } }
 
+    function renderResults(type, data) {
+      const list = document.getElementById('resultsList');
+      const grid = document.getElementById('imageGrid');
+      const pager = document.getElementById('pager');
+      if (type === 'image') {
+        const imgs = data.images_results || [];
+        if (!imgs.length) { list.innerHTML = '<div class="results-message">画像が見つかりませんでした。</div>'; return; }
+        list.innerHTML = '';
+        grid.style.display = 'grid';
+        grid.innerHTML = imgs.map(im => {
+          const src = im.thumbnail || im.original || '';
+          return '<a href="' + escHtml(safeUrl(im.link)) + '" target="_blank" rel="noopener"><div class="img-cell">' +
+            (src ? '<img src="' + escHtml(safeUrl(src)) + '" alt="" loading="lazy">' : '') +
+            '<div class="img-title">' + escHtml(im.title || '') + '</div></div></a>';
+        }).join('');
+        return;
+      }
+      const items = data.organic_results || [];
+      if (!items.length) { list.innerHTML = '<div class="results-message">検索結果が見つかりませんでした。</div>'; return; }
+      list.innerHTML = items.map(r => {
+        const host = hostOf(r.link);
+        const urlText = r.displayed_link || host;
+        const dur = (type === 'video' && r.duration) ? '<span class="result-duration">' + escHtml(r.duration) + '</span>' : '';
+        return '<div class="result-item">' +
+          '<div class="result-url-line"><span class="result-favicon-box">' + (host ? '<img src="https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(host) + '" alt="">' : '') + '</span><span class="result-url">' + escHtml(urlText) + '</span></div>' +
+          '<a class="result-title" href="' + escHtml(safeUrl(r.link)) + '" target="_blank" rel="noopener">' + escHtml(r.title || '') + '</a>' + dur +
+          '<div class="result-snippet">' + escHtml(r.snippet || '') + '</div></div>';
+      }).join('');
+      document.getElementById('prevPage').style.display = currentStart > 0 ? '' : 'none';
+      document.getElementById('nextPage').style.display = items.length >= 10 ? '' : 'none';
+      pager.style.display = 'flex';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     async function runSearch(type, start) {
       const q = document.getElementById('searchInput').value.trim();
       if (!q) return;
@@ -538,10 +572,18 @@
       const list = document.getElementById('resultsList');
       const grid = document.getElementById('imageGrid');
       const pager = document.getElementById('pager');
-      list.innerHTML = '<div class="results-message"><span class="pulse-loader">検索中...（少し時間がかかることがあります）</span></div>';
       grid.style.display = 'none';
       grid.innerHTML = '';
       pager.style.display = 'none';
+      const lsKey = 'surge_q_' + type + '_' + currentStart + '_' + q;
+      try {
+        const raw = localStorage.getItem(lsKey);
+        if (raw) {
+          const entry = JSON.parse(raw);
+          if (Date.now() - entry.ts < 3600 * 1000) { renderResults(type, entry.data); return; }
+        }
+      } catch (e) {}
+      list.innerHTML = '<div class="results-message"><span class="pulse-loader">検索中...（少し時間がかかることがあります）</span></div>';
       try {
         let api = SEARCH_API + '?q=' + encodeURIComponent(q);
         if (type === 'video') api += '&tbm=vid';
@@ -550,34 +592,8 @@
         const res = await fetch(api);
         const data = await res.json();
         if (!res.ok) throw new Error('api');
-        if (type === 'image') {
-          const imgs = data.images_results || [];
-          if (!imgs.length) { list.innerHTML = '<div class="results-message">画像が見つかりませんでした。</div>'; return; }
-          list.innerHTML = '';
-          grid.style.display = 'grid';
-          grid.innerHTML = imgs.map(im => {
-            const src = im.thumbnail || im.original || '';
-            return '<a href="' + escHtml(safeUrl(im.link)) + '" target="_blank" rel="noopener"><div class="img-cell">' +
-              (src ? '<img src="' + escHtml(safeUrl(src)) + '" alt="" loading="lazy">' : '') +
-              '<div class="img-title">' + escHtml(im.title || '') + '</div></div></a>';
-          }).join('');
-          return;
-        }
-        const items = data.organic_results || [];
-        if (!items.length) { list.innerHTML = '<div class="results-message">検索結果が見つかりませんでした。</div>'; return; }
-        list.innerHTML = items.map(r => {
-          const host = hostOf(r.link);
-          const urlText = r.displayed_link || host;
-          const dur = (type === 'video' && r.duration) ? '<span class="result-duration">' + escHtml(r.duration) + '</span>' : '';
-          return '<div class="result-item">' +
-            '<div class="result-url-line"><span class="result-favicon-box">' + (host ? '<img src="https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(host) + '" alt="">' : '') + '</span><span class="result-url">' + escHtml(urlText) + '</span></div>' +
-            '<a class="result-title" href="' + escHtml(safeUrl(r.link)) + '" target="_blank" rel="noopener">' + escHtml(r.title || '') + '</a>' + dur +
-            '<div class="result-snippet">' + escHtml(r.snippet || '') + '</div></div>';
-        }).join('');
-        document.getElementById('prevPage').style.display = currentStart > 0 ? '' : 'none';
-        document.getElementById('nextPage').style.display = items.length >= 10 ? '' : 'none';
-        pager.style.display = 'flex';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        try { localStorage.setItem(lsKey, JSON.stringify({ ts: Date.now(), data })); } catch (e) {}
+        renderResults(type, data);
       } catch (e) {
         list.innerHTML = '<div class="results-message">検索結果を取得できませんでした。時間を置いて再度お試しください。</div>';
       }
