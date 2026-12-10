@@ -348,9 +348,17 @@
     .results-message { color:var(--text-sub); font-size:14px; padding:10px 0 30px; }
     .topbar { display:flex; justify-content:space-between; align-items:center; padding:14px 20px 4px; background:#fff; }
     .topbar-logo { font-size:22px; font-weight:800; letter-spacing:2px; text-decoration:none; background:linear-gradient(90deg,#4285f4,#9b72cb,#d96570); -webkit-background-clip:text; background-clip:text; color:transparent; }
-    .account-btn { width:40px; height:40px; border-radius:50%; border:1px solid #dadce0; background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#5f6368; padding:0; overflow:hidden; flex-shrink:0; }
-    .account-btn:hover { background:#f8f9fa; }
-    .account-initial { width:100%; height:100%; align-items:center; justify-content:center; background:#1a73e8; color:#fff; font-size:17px; font-weight:600; }
+    .apps-btn { width:40px; height:40px; border-radius:50%; border:none; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#5f6368; padding:0; flex-shrink:0; }
+    .apps-btn:hover { background:#f0f0f0; }
+    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.4); display:none; align-items:flex-end; justify-content:center; z-index:1000; }
+    .modal { width:100%; max-width:500px; background:#fff; border-radius:24px 24px 0 0; padding-bottom:env(safe-area-inset-bottom, 20px); animation:slideUp 0.3s ease-out; }
+    @keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+    .modal-header { padding:1.2rem 1.5rem; border-bottom:1px solid #f0f0f0; display:flex; justify-content:space-between; align-items:center; }
+    .modal-body { padding:2rem 1.5rem; }
+    .list { display:grid; grid-template-columns:repeat(3, 1fr); gap:1.5rem; }
+    .app-item { text-decoration:none; color:var(--text-main); display:flex; flex-direction:column; align-items:center; gap:0.6rem; }
+    .app-item span { font-size:0.85rem; font-weight:500; }
+    .app-icon-placeholder { width:60px; height:60px; background:#f8f9fa; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:1.8rem; color:#1a73e8; }
     #lightbox { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:1000; flex-direction:column; }
     #lightbox.open { display:flex; }
     .lb-top { display:flex; justify-content:flex-end; padding:10px 14px; }
@@ -366,26 +374,15 @@
     .lb-actions a { color:#fff; border:1px solid #888; padding:9px 18px; border-radius:20px; text-decoration:none; font-size:14px; }
     .lb-actions a.primary { background:#1a73e8; border-color:#1a73e8; }
     #imageGrid .img-cell { cursor:pointer; }
-    #authModal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1001; align-items:center; justify-content:center; padding:20px; box-sizing:border-box; }
-    #authModal.open { display:flex; }
-    .auth-card { background:#fff; border-radius:16px; padding:10px 24px 26px; width:100%; max-width:340px; box-sizing:border-box; }
-    .auth-card h2 { margin:0 0 4px; font-size:20px; }
-    .auth-card .auth-sub { color:var(--text-sub); font-size:13px; margin-bottom:16px; word-break:break-all; }
-    .auth-card input { width:100%; padding:12px 14px; font-size:15px; border:1px solid #dadce0; border-radius:10px; margin-bottom:10px; box-sizing:border-box; }
-    .auth-btn { width:100%; padding:12px; border:none; border-radius:24px; background:#1a73e8; color:#fff; font-size:15px; font-weight:600; cursor:pointer; margin-top:2px; }
-    .auth-btn.secondary { background:#fff; color:#1a73e8; border:1px solid #dadce0; margin-top:10px; }
-    .auth-error { color:#d93025; font-size:13px; min-height:18px; margin:8px 0 0; }
-    .auth-close-row { text-align:right; }
-    .auth-close { background:none; border:none; font-size:22px; cursor:pointer; color:#5f6368; padding:4px; }
   </style>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
 <body>
 
   <div class="topbar">
     <a class="topbar-logo" href="/">SURGE</a>
-    <button type="button" id="accountBtn" class="account-btn" aria-label="アカウント">
-      <svg id="accountIconSvg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"></path></svg>
-      <span id="accountInitial" class="account-initial" style="display:none"></span>
+    <button type="button" class="apps-btn" id="openApps" aria-label="その他のアプリ">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
     </button>
   </div>
 
@@ -496,25 +493,67 @@
     </div>
   </div>
 
-  <div id="authModal" role="dialog" aria-label="アカウント">
-    <div class="auth-card">
-      <div class="auth-close-row"><button type="button" class="auth-close" id="authClose" aria-label="閉じる">×</button></div>
-      <div id="authLoggedOut">
-        <h2>SURGEにログイン</h2>
-        <div class="auth-sub">メールアドレスとパスワードでログインできます。</div>
-        <input type="email" id="authEmail" placeholder="メールアドレス" autocomplete="email">
-        <input type="password" id="authPassword" placeholder="パスワード" autocomplete="current-password">
-        <button type="button" class="auth-btn" id="authLoginBtn">ログイン</button>
-        <button type="button" class="auth-btn secondary" id="authSignupBtn">新規登録</button>
-        <p class="auth-error" id="authError"></p>
+  <div class="modal-backdrop" id="appsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span style="font-weight:600; font-size:1.1rem;">その他のアプリ</span>
+        <button type="button" id="closeApps" aria-label="閉じる" style="border:none; background:none; cursor:pointer; font-size:1.5rem; color:#5f6368;">✕</button>
       </div>
-      <div id="authLoggedIn" style="display:none">
-        <h2>ログイン中</h2>
-        <div class="auth-sub" id="authUserEmail"></div>
-        <button type="button" class="auth-btn secondary" id="authLogoutBtn">ログアウト</button>
+      <div class="modal-body">
+        <div class="list">
+          <a class="app-item" href="/memo">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-pen-to-square"></i></div>
+            <span>メモ</span>
+          </a>
+          <a class="app-item" href="/todo">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-check-double"></i></div>
+            <span>やること</span>
+          </a>
+          <a class="app-item" href="/timer">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-stopwatch"></i></div>
+            <span>タイマー</span>
+          </a>
+          <a class="app-item" href="https://surge.ad-hub.f5.si/dictionary">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-book"></i></div>
+            <span>辞書</span>
+          </a>
+          <a class="app-item" href="/calc">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-calculator"></i></div>
+            <span>電卓</span>
+          </a>
+          <a class="app-item" href="/earthquake/archive">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-house-chimney-crack"></i></div>
+            <span>地震情報</span>
+          </a>
+          <a class="app-item" href="https://surge.ad-hub.f5.si/ai/pro">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-rocket"></i></div>
+            <span>SURGE PRO</span>
+          </a>
+          <a class="app-item" href="/light.html">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-lightbulb"></i></div>
+            <span>ライト</span>
+          </a>
+          <a class="app-item" href="/scan.html">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-qrcode"></i></div>
+            <span>スキャン</span>
+          </a>
+          <a class="app-item" href="/conversion.html">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-file-code"></i></div>
+            <span>Markdown</span>
+          </a>
+          <a class="app-item" href="https://ad-hub.f5.si/tools/">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-toolbox"></i></div>
+            <span>便利ツール</span>
+          </a>
+          <a class="app-item" href="https://games.ad-hub.f5.si/">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-gamepad"></i></div>
+            <span>ゲーム</span>
+          </a>
+        </div>
       </div>
     </div>
   </div>
+
 <script>
     const WORKER_URL = "https://surge.proluce.workers.dev/";
     const RATES = { USD: 150.2, EUR: 162.5 };
@@ -734,6 +773,12 @@
     document.getElementById('lightbox').addEventListener('click', (e) => {
       if (e.target.id === 'lightbox' || e.target.classList.contains('lb-imgwrap')) closeLightbox();
     });
+
+    const appsModal = document.getElementById('appsModal');
+    document.getElementById('openApps').addEventListener('click', () => { appsModal.style.display = 'flex'; });
+    document.getElementById('closeApps').addEventListener('click', () => { appsModal.style.display = 'none'; });
+    appsModal.addEventListener('click', (e) => { if (e.target === appsModal) appsModal.style.display = 'none'; });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') appsModal.style.display = 'none'; });
     document.addEventListener('keydown', (e) => {
       if (!document.getElementById('lightbox').classList.contains('open')) return;
       if (e.key === 'Escape') closeLightbox();
@@ -919,70 +964,6 @@
       e.preventDefault();
       const val = document.getElementById('searchInput').value.trim();
       if (val) location.href = "?q=" + encodeURIComponent(val);
-    });
-  </script>
-  <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-    const firebaseConfig = {
-      apiKey: 'AIzaSyDFpQp6uHYBzjiIgtNNFJM0shX7rdXjyu8',
-      authDomain: 'yurufuwa-f1025.firebaseapp.com',
-      projectId: 'yurufuwa-f1025',
-      storageBucket: 'yurufuwa-f1025.firebasestorage.app',
-      messagingSenderId: '426691907824',
-      appId: '1:426691907824:web:394014aad4f9cc9ed0f235',
-      measurementId: 'G-V27LHLJL39'
-    };
-    const auth = getAuth(initializeApp(firebaseConfig));
-    const $ = (id) => document.getElementById(id);
-    const modal = $('authModal');
-    function openAuth() { modal.classList.add('open'); }
-    function closeAuth() { modal.classList.remove('open'); $('authError').textContent = ''; }
-    $('accountBtn').addEventListener('click', openAuth);
-    $('authClose').addEventListener('click', closeAuth);
-    modal.addEventListener('click', (e) => { if (e.target === modal) closeAuth(); });
-    function authErrorText(code) {
-      switch (code) {
-        case 'auth/invalid-credential': case 'auth/wrong-password': case 'auth/user-not-found': return 'メールアドレスかパスワードが違います。';
-        case 'auth/email-already-in-use': return 'このメールアドレスは登録済みです。ログインしてください。';
-        case 'auth/weak-password': return 'パスワードは6文字以上にしてください。';
-        case 'auth/invalid-email': return 'メールアドレスの形式が正しくありません。';
-        case 'auth/unauthorized-domain': return 'このサイトがFirebaseの承認済みドメインに未登録のため、まだログインできません。';
-        case 'auth/operation-not-allowed': return 'メール/パスワードログインが有効になっていません。';
-        case 'auth/too-many-requests': return '試行回数が多すぎます。しばらく待ってください。';
-        default: return 'エラーが発生しました（' + code + '）';
-      }
-    }
-    async function doAuth(signup) {
-      const email = $('authEmail').value.trim();
-      const pass = $('authPassword').value;
-      $('authError').textContent = '';
-      if (!email || !pass) { $('authError').textContent = 'メールアドレスとパスワードを入力してください。'; return; }
-      try {
-        if (signup) await createUserWithEmailAndPassword(auth, email, pass);
-        else await signInWithEmailAndPassword(auth, email, pass);
-        closeAuth();
-      } catch (e) { $('authError').textContent = authErrorText(e.code || ''); }
-    }
-    $('authLoginBtn').addEventListener('click', () => doAuth(false));
-    $('authSignupBtn').addEventListener('click', () => doAuth(true));
-    $('authLogoutBtn').addEventListener('click', async () => { await signOut(auth); closeAuth(); });
-    onAuthStateChanged(auth, (user) => {
-      const ini = $('accountInitial');
-      const svg = $('accountIconSvg');
-      if (user) {
-        ini.textContent = (user.email || '?').charAt(0).toUpperCase();
-        ini.style.display = 'flex';
-        svg.style.display = 'none';
-        $('authLoggedOut').style.display = 'none';
-        $('authLoggedIn').style.display = '';
-        $('authUserEmail').textContent = user.email || '';
-      } else {
-        ini.style.display = 'none';
-        svg.style.display = '';
-        $('authLoggedOut').style.display = '';
-        $('authLoggedIn').style.display = 'none';
-      }
     });
   </script>
 </body>
