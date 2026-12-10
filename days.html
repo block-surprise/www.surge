@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日数計算 | SURGE</title>
+<meta name="description" content="2つの日付の差、年齢と生きた日数、目標日までの日数を計算できる無料ツール。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Arial,sans-serif; background:#fff; color:#202124; }
+  .wrap { max-width:640px; margin:0 auto; padding:20px; }
+  .back { color:#1a73e8; text-decoration:none; font-size:14px; }
+  h1 { font-size:24px; margin:14px 0 4px; }
+  .sub { color:#4d5156; font-size:13px; margin-bottom:22px; }
+  section { border:1px solid #ebebeb; border-radius:16px; padding:18px; margin-bottom:16px; }
+  section h2 { font-size:17px; margin:0 0 12px; }
+  label { display:block; font-size:13px; color:#4d5156; margin:10px 0 4px; }
+  input[type="date"] { width:100%; font-size:16px; padding:12px; border:1px solid #dadce0; border-radius:10px; background:#fff; }
+  .out { margin-top:14px; font-size:16px; background:#f8f9fa; border-radius:10px; padding:12px 14px; min-height:48px; }
+  .out b { color:#1a73e8; font-size:20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/">← SURGE ホーム</a>
+  <h1>日数計算</h1>
+  <p class="sub">日付を選ぶと自動で計算します。</p>
+
+  <section>
+    <h2>2つの日付の差</h2>
+    <label>開始日</label>
+    <input type="date" id="d1">
+    <label>終了日</label>
+    <input type="date" id="d2">
+    <div class="out" id="outDiff">日付を選んでください</div>
+  </section>
+
+  <section>
+    <h2>年齢と生きた日数</h2>
+    <label>誕生日</label>
+    <input type="date" id="birth">
+    <div class="out" id="outAge">日付を選んでください</div>
+  </section>
+
+  <section>
+    <h2>目標日まであと何日</h2>
+    <label>目標日（誕生日・記念日・締切など）</label>
+    <input type="date" id="target">
+    <div class="out" id="outTarget">日付を選んでください</div>
+  </section>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const DAY = 86400000;
+  function parse(id) {
+    const v = $(id).value;
+    if (!v) return null;
+    const [y, m, d] = v.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  function today() { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); }
+  function diff() {
+    const a = parse('d1'), b = parse('d2');
+    if (!a || !b) { $('outDiff').textContent = '日付を選んでください'; return; }
+    const days = Math.round((b - a) / DAY);
+    const weeks = Math.floor(Math.abs(days) / 7), rem = Math.abs(days) % 7;
+    $('outDiff').innerHTML = '差は <b>' + days.toLocaleString() + '日</b>（' + (days >= 0 ? '' : 'マイナスは逆向き') + Math.abs(days).toLocaleString() + '日 ＝ ' + weeks + '週間と' + rem + '日）';
+  }
+  function age() {
+    const b = parse('birth');
+    if (!b) { $('outAge').textContent = '日付を選んでください'; return; }
+    const t = today();
+    let a = t.getFullYear() - b.getFullYear();
+    const md = (t.getMonth() - b.getMonth()) || (t.getDate() - b.getDate());
+    if (md < 0) a--;
+    const lived = Math.round((t - b) / DAY);
+    $('outAge').innerHTML = 'いま <b>' + a + '歳</b>、生まれてから <b>' + lived.toLocaleString() + '日</b> 経っています';
+  }
+  function target() {
+    const tg = parse('target');
+    if (!tg) { $('outTarget').textContent = '日付を選んでください'; return; }
+    const days = Math.round((tg - today()) / DAY);
+    if (days > 0) $('outTarget').innerHTML = 'あと <b>' + days.toLocaleString() + '日</b> です';
+    else if (days === 0) $('outTarget').innerHTML = '<b>今日</b> です！';
+    else $('outTarget').innerHTML = Math.abs(days).toLocaleString() + '日前に過ぎました';
+  }
+  const t = today();
+  const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  $('d1').value = iso(t); $('d2').value = iso(t);
+  ['d1', 'd2'].forEach(id => $(id).addEventListener('change', diff));
+  $('birth').addEventListener('change', age);
+  $('target').addEventListener('change', target);
+  diff();
+</script>
+</body>
+</html>

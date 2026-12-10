@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文字数カウント | SURGE</title>
+<meta name="description" content="文字数・行数・バイト数をリアルタイムで数える無料ツール。原稿用紙換算つき。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Arial,sans-serif; background:#fff; color:#202124; }
+  .wrap { max-width:640px; margin:0 auto; padding:20px; }
+  .back { color:#1a73e8; text-decoration:none; font-size:14px; }
+  h1 { font-size:24px; margin:14px 0 4px; }
+  .sub { color:#4d5156; font-size:13px; margin-bottom:22px; }
+  textarea { width:100%; font-size:16px; padding:14px; border:1px solid #dadce0; border-radius:12px; min-height:220px; resize:vertical; line-height:1.7; }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
+  .stat { background:#f8f9fa; border-radius:12px; padding:14px; }
+  .stat .num { font-size:24px; font-weight:700; }
+  .stat .lbl { font-size:12px; color:#4d5156; margin-top:2px; }
+  .btns { display:flex; gap:10px; margin-top:16px; }
+  .btn { flex:1; padding:12px; border-radius:24px; font-size:15px; font-weight:600; cursor:pointer; border:1px solid #dadce0; background:#fff; color:#1a73e8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/">← SURGE ホーム</a>
+  <h1>文字数カウント</h1>
+  <p class="sub">入力するとその場で数えます。</p>
+
+  <textarea id="txt" placeholder="ここに文章を入力（貼り付けでもOK）"></textarea>
+
+  <div class="stats">
+    <div class="stat"><div class="num" id="stChars">0</div><div class="lbl">文字数（改行ふくむ）</div></div>
+    <div class="stat"><div class="num" id="stNoSpace">0</div><div class="lbl">文字数（空白・改行なし）</div></div>
+    <div class="stat"><div class="num" id="stLines">0</div><div class="lbl">行数</div></div>
+    <div class="stat"><div class="num" id="stBytes">0</div><div class="lbl">バイト数（UTF-8）</div></div>
+    <div class="stat"><div class="num" id="stGenko">0</div><div class="lbl">原稿用紙（400字）換算・枚</div></div>
+    <div class="stat"><div class="num" id="stRead">0秒</div><div class="lbl">読む時間の目安（500字/分）</div></div>
+  </div>
+
+  <div class="btns">
+    <button class="btn" id="copyBtn" type="button">文章をコピー</button>
+    <button class="btn" id="clearBtn" type="button">クリア</button>
+  </div>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  function count() {
+    const t = $('txt').value;
+    const chars = [...t].length;
+    const noSpace = [...t.replace(/\s/g, '')].length;
+    const lines = t === '' ? 0 : t.split('\n').length;
+    const bytes = new TextEncoder().encode(t).length;
+    $('stChars').textContent = chars.toLocaleString();
+    $('stNoSpace').textContent = noSpace.toLocaleString();
+    $('stLines').textContent = lines.toLocaleString();
+    $('stBytes').textContent = bytes.toLocaleString();
+    $('stGenko').textContent = Math.ceil(noSpace / 400).toLocaleString();
+    const sec = Math.ceil(noSpace / 500 * 60);
+    $('stRead').textContent = sec >= 60 ? Math.floor(sec / 60) + '分' + (sec % 60) + '秒' : sec + '秒';
+  }
+  $('txt').addEventListener('input', count);
+  $('clearBtn').addEventListener('click', () => { $('txt').value = ''; count(); $('txt').focus(); });
+  $('copyBtn').addEventListener('click', async () => {
+    if (!$('txt').value) return;
+    try { await navigator.clipboard.writeText($('txt').value); $('copyBtn').textContent = 'コピー済み'; setTimeout(() => $('copyBtn').textContent = '文章をコピー', 1500); } catch (e) {}
+  });
+  count();
+</script>
+</body>
+</html>

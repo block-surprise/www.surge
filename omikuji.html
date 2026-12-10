@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>おみくじ | SURGE</title>
+<meta name="description" content="今日の運勢を占う無料おみくじ。ラッキーカラーとラッキーアイテムつき。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Arial,sans-serif; background:#fff; color:#202124; }
+  .wrap { max-width:640px; margin:0 auto; padding:20px; text-align:center; }
+  .back { color:#1a73e8; text-decoration:none; font-size:14px; display:block; text-align:left; }
+  h1 { font-size:24px; margin:14px 0 4px; }
+  .sub { color:#4d5156; font-size:13px; margin-bottom:26px; }
+  .box { background:linear-gradient(160deg,#fdf6ec,#fdeef0); border:1px solid #f3e2c7; border-radius:20px; padding:34px 20px; min-height:230px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .result { font-size:56px; font-weight:800; letter-spacing:6px; background:linear-gradient(90deg,#e8710a,#d96570); -webkit-background-clip:text; background-clip:text; color:transparent; display:none; }
+  .lucky { display:none; margin-top:16px; font-size:15px; line-height:2; color:#4d5156; }
+  .lucky b { color:#202124; }
+  .hint { color:#9aa0a6; font-size:14px; }
+  .btn { border:none; cursor:pointer; border-radius:24px; font-weight:600; width:100%; padding:15px; font-size:17px; color:#fff; background:linear-gradient(90deg,#e8710a,#d96570); margin-top:20px; }
+  .shake { animation:shake .5s ease; }
+  @keyframes shake { 0%,100% { transform:translateX(0); } 20% { transform:translateX(-7px) rotate(-1deg); } 40% { transform:translateX(6px) rotate(1deg); } 60% { transform:translateX(-4px); } 80% { transform:translateX(3px); } }
+  .fadein { animation:fadein .45s ease; }
+  @keyframes fadein { from { opacity:0; transform:scale(.92); } to { opacity:1; transform:scale(1); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/">← SURGE ホーム</a>
+  <h1>おみくじ</h1>
+  <p class="sub">今日の運勢をどうぞ。</p>
+
+  <div class="box" id="box">
+    <div class="hint" id="hint">ボタンを押すと結果が出ます</div>
+    <div class="result" id="result"></div>
+    <div class="lucky" id="lucky"></div>
+  </div>
+  <button class="btn" id="drawBtn" type="button">おみくじを引く</button>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const FORTUNES = [
+    ['大吉', 12], ['中吉', 20], ['小吉', 20], ['吉', 24], ['末吉', 16], ['凶', 8]
+  ];
+  const COLORS = ['赤', '青', '黄色', '緑', 'ピンク', '水色', 'オレンジ', '紫', '白', '金色'];
+  const ITEMS = ['ハンカチ', '腕時計', 'ノート', 'ペン', '鍵', 'イヤホン', 'マグカップ', '本', '傘', 'コインケース', 'スマホケース', '水筒'];
+  const MSGS = {
+    '大吉': '今日は絶好調。思い切って動いてみて。',
+    '中吉': '良い流れが来ています。丁寧に進めれば実ります。',
+    '小吉': '小さな幸運が重なる日。気づけるかが鍵。',
+    '吉': '穏やかで安定した一日。いつも通りが一番。',
+    '末吉': '後半に運気が上がります。焦らず待って。',
+    '凶': '今日は慎重に。無理せず早めに休むのが吉。'
+  };
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function draw() {
+    const box = $('box');
+    box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+    $('hint').style.display = 'none';
+    $('result').style.display = 'none';
+    $('lucky').style.display = 'none';
+    setTimeout(() => {
+      const total = FORTUNES.reduce((s, f) => s + f[1], 0);
+      let r = Math.random() * total, name = '吉';
+      for (const [n, w] of FORTUNES) { r -= w; if (r <= 0) { name = n; break; } }
+      const res = $('result');
+      res.textContent = name;
+      res.style.display = 'block';
+      res.classList.remove('fadein'); void res.offsetWidth; res.classList.add('fadein');
+      $('lucky').innerHTML = MSGS[name] + '<br>ラッキーカラー：<b>' + pick(COLORS) + '</b><br>ラッキーアイテム：<b>' + pick(ITEMS) + '</b>';
+      $('lucky').style.display = 'block';
+      $('drawBtn').textContent = 'もう一度引く';
+    }, 480);
+  }
+  $('drawBtn').addEventListener('click', draw);
+</script>
+</body>
+</html>

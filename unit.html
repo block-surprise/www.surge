@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>単位換算 | SURGE</title>
+<meta name="description" content="長さ・重さ・温度・面積の単位を換算できる無料ツール。坪・畳・ポンド・華氏にも対応。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Arial,sans-serif; background:#fff; color:#202124; }
+  .wrap { max-width:640px; margin:0 auto; padding:20px; }
+  .back { color:#1a73e8; text-decoration:none; font-size:14px; }
+  h1 { font-size:24px; margin:14px 0 4px; }
+  .sub { color:#4d5156; font-size:13px; margin-bottom:22px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+  .tab { padding:9px 18px; border-radius:20px; border:1px solid #dadce0; background:#fff; font-size:14px; cursor:pointer; }
+  .tab.active { background:#1a73e8; color:#fff; border-color:#1a73e8; font-weight:600; }
+  .conv { display:flex; align-items:flex-start; gap:10px; }
+  .grp { flex:1; }
+  .grp input { width:100%; font-size:20px; padding:13px; border:1px solid #dadce0; border-radius:12px; }
+  .grp select { width:100%; margin-top:8px; font-size:15px; padding:10px; border:1px solid #dadce0; border-radius:10px; background:#fff; }
+  .eq { font-size:22px; color:#9aa0a6; padding-top:10px; }
+  .note { color:#4d5156; font-size:12px; margin-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/">← SURGE ホーム</a>
+  <h1>単位換算</h1>
+  <p class="sub">どちら側に入力しても換算します。</p>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="conv">
+    <div class="grp">
+      <input type="number" id="in1" inputmode="decimal" placeholder="0">
+      <select id="sel1"></select>
+    </div>
+    <div class="eq">＝</div>
+    <div class="grp">
+      <input type="number" id="in2" inputmode="decimal" placeholder="0">
+      <select id="sel2"></select>
+    </div>
+  </div>
+  <p class="note" id="note"></p>
+</div>
+<script>
+  const CATS = {
+    '長さ': { units: { 'メートル': 1, 'センチ': 0.01, 'ミリ': 0.001, 'キロメートル': 1000, 'インチ': 0.0254, 'フィート': 0.3048, 'マイル': 1609.344 }, d1: 'メートル', d2: 'センチ', note: '' },
+    '重さ': { units: { 'キログラム': 1, 'グラム': 0.001, 'トン': 1000, 'ポンド': 0.45359237, 'オンス': 0.028349523125 }, d1: 'キログラム', d2: 'ポンド', note: '' },
+    '面積': { units: { '平方メートル': 1, '坪': 3.305785, '畳（江戸間）': 1.548, 'アール': 100, 'ヘクタール': 10000 }, d1: '平方メートル', d2: '坪', note: '※ 畳の大きさは地域で違います（江戸間=1.548㎡で計算）。' },
+    '温度': { units: { '摂氏（℃）': 'c', '華氏（℉）': 'f', 'ケルビン': 'k' }, d1: '摂氏（℃）', d2: '華氏（℉）', note: '', temp: true }
+  };
+  const $ = (id) => document.getElementById(id);
+  let cat = '長さ';
+
+  function buildTabs() {
+    $('tabs').innerHTML = Object.keys(CATS).map(k =>
+      '<button type="button" class="tab' + (k === cat ? ' active' : '') + '" data-cat="' + k + '">' + k + '</button>').join('');
+    $('tabs').querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { cat = b.dataset.cat; buildTabs(); buildSelects(); calc(1); }));
+  }
+  function buildSelects() {
+    const names = Object.keys(CATS[cat].units);
+    const html = names.map(n => '<option>' + n + '</option>').join('');
+    $('sel1').innerHTML = html; $('sel2').innerHTML = html;
+    $('sel1').value = CATS[cat].d1; $('sel2').value = CATS[cat].d2;
+    $('note').textContent = CATS[cat].note || '';
+  }
+  function toBase(v, u) {
+    const C = CATS[cat];
+    if (C.temp) { if (u === 'c') return v; if (u === 'f') return (v - 32) * 5 / 9; return v - 273.15; }
+    return v * C.units[u];
+  }
+  function fromBase(v, u) {
+    const C = CATS[cat];
+    if (C.temp) { if (u === 'c') return v; if (u === 'f') return v * 9 / 5 + 32; return v + 273.15; }
+    return v / C.units[u];
+  }
+  function unitKey(sel) {
+    const C = CATS[cat];
+    return C.temp ? C.units[sel.value] : sel.value;
+  }
+  function fmt(v) {
+    if (!isFinite(v)) return '';
+    return Math.round(v * 10000) / 10000;
+  }
+  function calc(from) {
+    const C = CATS[cat];
+    if (from === 1) {
+      const v = parseFloat($('in1').value);
+      $('in2').value = $('in1').value === '' ? '' : fmt(fromBase(toBase(v, unitKey($('sel1'))), unitKey($('sel2'))));
+    } else {
+      const v = parseFloat($('in2').value);
+      $('in1').value = $('in2').value === '' ? '' : fmt(fromBase(toBase(v, unitKey($('sel2'))), unitKey($('sel1'))));
+    }
+  }
+  $('in1').addEventListener('input', () => calc(1));
+  $('in2').addEventListener('input', () => calc(2));
+  $('sel1').addEventListener('change', () => calc(1));
+  $('sel2').addEventListener('change', () => calc(1));
+  buildTabs(); buildSelects();
+</script>
+</body>
+</html>

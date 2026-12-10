@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QRコード作成 | SURGE</title>
+<meta name="description" content="URLやテキストからQRコードを無料で作れるツール。作ったQRコードは画像で保存できます。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Arial,sans-serif; background:#fff; color:#202124; }
+  .wrap { max-width:640px; margin:0 auto; padding:20px; }
+  .back { color:#1a73e8; text-decoration:none; font-size:14px; }
+  h1 { font-size:24px; margin:14px 0 4px; }
+  .sub { color:#4d5156; font-size:13px; margin-bottom:22px; }
+  textarea { width:100%; font-size:16px; padding:14px; border:1px solid #dadce0; border-radius:12px; min-height:84px; resize:vertical; }
+  .btn { border:none; cursor:pointer; border-radius:24px; font-weight:600; }
+  .btn-main { width:100%; padding:14px; font-size:16px; color:#fff; background:linear-gradient(90deg,#4285f4,#9b72cb); margin:14px 0 20px; }
+  .btn-sub { display:none; width:100%; padding:12px; font-size:15px; background:#fff; color:#1a73e8; border:1px solid #dadce0; margin-top:14px; text-align:center; text-decoration:none; border-radius:24px; font-weight:600; }
+  #qrBox { display:flex; justify-content:center; padding:18px; background:#f8f9fa; border-radius:16px; min-height:120px; align-items:center; }
+  #qrBox img, #qrBox canvas { max-width:100%; }
+  .note { color:#4d5156; font-size:12px; margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/">← SURGE ホーム</a>
+  <h1>QRコード作成</h1>
+  <p class="sub">URLやテキストを入れるとQRコードを作ります。</p>
+
+  <textarea id="qrText" placeholder="https://example.com や 文字を入力"></textarea>
+  <button class="btn btn-main" id="makeBtn" type="button">QRコードを作る</button>
+
+  <div id="qrBox"><span style="color:#70757a; font-size:14px;">ここにQRコードが出ます</span></div>
+  <a class="btn-sub" id="dlBtn" download="qrcode.png">画像で保存する</a>
+  <p class="note">※ 入力した内容は外部に送信されません（あなたの端末の中で作っています）。</p>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  function make() {
+    const text = $('qrText').value.trim();
+    const box = $('qrBox');
+    box.innerHTML = '';
+    $('dlBtn').style.display = 'none';
+    if (!text) { box.innerHTML = '<span style="color:#70757a; font-size:14px;">先に文字を入力してください</span>'; return; }
+    new QRCode(box, { text: text, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M });
+    setTimeout(() => {
+      const canvas = box.querySelector('canvas');
+      if (canvas) { $('dlBtn').href = canvas.toDataURL('image/png'); $('dlBtn').style.display = 'block'; }
+    }, 60);
+  }
+  $('makeBtn').addEventListener('click', make);
+  $('qrText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) make(); });
+</script>
+</body>
+</html>
