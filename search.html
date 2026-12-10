@@ -346,7 +346,7 @@
     #pager button { padding:10px 20px; border:1px solid #dadce0; background:#fff; border-radius:20px; font-size:14px; cursor:pointer; color:#1a73e8; }
     #pager button:hover { background:#f8f9fa; }
     .results-message { color:var(--text-sub); font-size:14px; padding:10px 0 30px; }
-    .topbar { display:flex; justify-content:space-between; align-items:center; padding:0 20px 12px; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; padding:14px 20px 4px; background:#fff; }
     .topbar-logo { font-size:22px; font-weight:800; letter-spacing:2px; text-decoration:none; background:linear-gradient(90deg,#4285f4,#9b72cb,#d96570); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .account-btn { width:40px; height:40px; border-radius:50%; border:1px solid #dadce0; background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#5f6368; padding:0; overflow:hidden; flex-shrink:0; }
     .account-btn:hover { background:#f8f9fa; }
@@ -381,14 +381,15 @@
 </head>
 <body>
 
+  <div class="topbar">
+    <a class="topbar-logo" href="/">SURGE</a>
+    <button type="button" id="accountBtn" class="account-btn" aria-label="アカウント">
+      <svg id="accountIconSvg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"></path></svg>
+      <span id="accountInitial" class="account-initial" style="display:none"></span>
+    </button>
+  </div>
+
   <div class="header-wrapper">
-    <div class="topbar">
-      <a class="topbar-logo" href="/">SURGE</a>
-      <button type="button" id="accountBtn" class="account-btn" aria-label="アカウント">
-        <svg id="accountIconSvg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"></path></svg>
-        <span id="accountInitial" class="account-initial" style="display:none"></span>
-      </button>
-    </div>
     <div class="main-contents">
       <div class="search-container">
         <form id="searchForm" style="display:flex; align-items:center;">
