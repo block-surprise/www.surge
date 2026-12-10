@@ -414,6 +414,7 @@
 
         <div id="videoNote">▶ 動画の検索結果（YouTube）を表示しています <a id="videoYtLink" href="#" target="_blank" rel="noopener">YouTubeで開く ↗</a></div>
         <div id="webResultsArea">
+          <a id="ddgOpenBtn" href="#" rel="noopener" style="display:none; margin-bottom:16px; padding:12px 18px; background:#de5833; color:#fff; border-radius:10px; font-size:15px; font-weight:600; text-decoration:none; text-align:center;">DuckDuckGoで結果を開く（速い）↗</a>
           <div id="imageGrid"></div>
           <div id="resultsList"></div>
           <div id="pager">
@@ -736,6 +737,9 @@
       const q = new URLSearchParams(location.search).get('q');
       if (!q) return;
       document.getElementById('searchInput').value = q;
+      const ddgBtn = document.getElementById('ddgOpenBtn');
+      ddgBtn.href = 'https://duckduckgo.com/?q=' + encodeURIComponent(q) + '&kl=jp-jp';
+      ddgBtn.style.display = 'block';
       const isUtil = checkAndShowDictionary(q) || checkAndShowConvert(q) || checkAndShowTranslation(q);
       if (!isUtil) {
         document.getElementById('aiSummaryBox').style.display = 'block';
@@ -756,7 +760,7 @@
       rec.onresult = (ev) => {
         const text = ev.results[0][0].transcript;
         document.getElementById('searchInput').value = text;
-        location.href = '?q=' + encodeURIComponent(text);
+        location.href = 'https://duckduckgo.com/?q=' + encodeURIComponent(text) + '&kl=jp-jp';
       };
       rec.onend = () => btn.classList.remove('rec');
       rec.onerror = () => btn.classList.remove('rec');
@@ -779,7 +783,7 @@
     document.getElementById('searchForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const val = document.getElementById('searchInput').value.trim();
-      if (val) location.href = "?q=" + encodeURIComponent(val);
+      if (val) location.href = 'https://duckduckgo.com/?q=' + encodeURIComponent(val) + '&kl=jp-jp';
     });
   </script>
 </body>
