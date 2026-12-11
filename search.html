@@ -172,6 +172,27 @@
     .chat-send-btn:active { transform: scale(.9); }
     .chat-send-btn:disabled { opacity: .35; cursor: default; }
 
+    /* 地震カード */
+    #quakeCard { border: 1px solid #f3d9c8; background: linear-gradient(180deg, #fff8f2, #fff); border-radius: 16px; padding: 16px 18px; margin-bottom: 18px; }
+    .quake-head { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: #b3541e; margin-bottom: 10px; }
+    .quake-live { width: 8px; height: 8px; border-radius: 50%; background: #e8710a; animation: quakePulse 1.6s infinite; }
+    @keyframes quakePulse { 0% { box-shadow: 0 0 0 0 rgba(232,113,10,.45); } 70% { box-shadow: 0 0 0 7px rgba(232,113,10,0); } 100% { box-shadow: 0 0 0 0 rgba(232,113,10,0); } }
+    .quake-latest { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+    .quake-scale { background: #e8710a; color: #fff; border-radius: 12px; padding: 8px 12px; text-align: center; flex-shrink: 0; }
+    .quake-scale small { display: block; font-size: 10px; opacity: .9; }
+    .quake-scale b { font-size: 22px; line-height: 1.1; }
+    .quake-place { font-size: 17px; font-weight: 700; color: var(--text-main); }
+    .quake-meta { font-size: 13px; color: var(--text-sub); margin-top: 2px; }
+    .quake-tsunami { background: #fce8e6; color: #a50e0e; font-weight: 700; font-size: 13.5px; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
+    .quake-list { border-top: 1px solid #f3e2d3; }
+    .quake-row { display: flex; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid #f7ece1; font-size: 13.5px; }
+    .quake-row:last-child { border-bottom: none; }
+    .quake-row .q-time { color: var(--text-sub); flex-shrink: 0; }
+    .quake-row .q-place { flex: 1; color: var(--text-main); }
+    .quake-row .q-scale { font-weight: 700; color: #b3541e; flex-shrink: 0; }
+    .quake-foot { margin-top: 10px; font-size: 12.5px; }
+    .quake-foot a { color: #b3541e; text-decoration: none; font-weight: 600; }
+
     /* ニュース・リアルタイム */
     .news-item { display: flex; gap: 14px; margin-bottom: 22px; }
     .news-thumb { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; flex-shrink: 0; background: #f1f3f4; }
@@ -470,6 +491,8 @@
             <div id="transOutput" style="flex:1; font-size:18px; color:#1a73e8; font-weight:500; white-wrap: pre-wrap;">...</div>
           </div>
         </div>
+
+        <div id="quakeCard" style="display:none"></div>
 
         <div id="aiSummaryBox">
           <button class="copy-btn" id="copySummaryBtn">要約をコピー</button>
@@ -1066,10 +1089,52 @@
     }
 
     /* 初期表示：?q= があれば検索を実行 */
+    /* 地震カード（「地震」を含む検索で全タブの上部に表示） */
+    async function loadQuakeCard() {
+      const card = document.getElementById('quakeCard');
+      try {
+        const res = await fetch('https://api.p2pquake.net/v2/history?codes=551&limit=5');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!Array.isArray(data) || !data.length) return;
+        const scaleLabel = (s) => ({10:'1',20:'2',30:'3',40:'4',45:'5弱',50:'5強',55:'6弱',60:'6強',70:'7'})[s] || '-';
+        const fmtTime = (t) => {
+          const m = String(t || '').match(/(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})/);
+          return m ? (Number(m[2]) + '/' + Number(m[3]) + ' ' + m[4] + ':' + m[5]) : '';
+        };
+        const latest = data[0];
+        const eq = latest.earthquake || {};
+        const hypo = eq.hypocenter || {};
+        const tsunami = eq.domesticTsunami;
+        const tsunamiText = tsunami === 'Warning' ? '津波警報・注意報が発表されています'
+          : tsunami === 'Watch' ? '津波注意報が発表されています'
+          : tsunami === 'Checking' ? '津波の有無を調査中です' : '';
+        card.innerHTML =
+          '<div class="quake-head"><span class="quake-live"></span>地震情報（リアルタイム）</div>' +
+          (tsunamiText ? '<div class="quake-tsunami">' + escHtml(tsunamiText) + '</div>' : '') +
+          '<div class="quake-latest"><div class="quake-scale"><small>最大震度</small><b>' + escHtml(scaleLabel(eq.maxScale)) + '</b></div>' +
+          '<div><div class="quake-place">' + escHtml(hypo.name || '震源不明') + '</div>' +
+          '<div class="quake-meta">' + escHtml(fmtTime(latest.time)) + ' ・ M' + escHtml(String(hypo.magnitude ?? '-')) +
+          (hypo.depth > 0 ? ' ・ 深さ約' + escHtml(String(hypo.depth)) + 'km' : '') + '</div></div></div>' +
+          '<div class="quake-list">' + data.slice(1).map(e => {
+            const h = (e.earthquake || {}).hypocenter || {};
+            return '<div class="quake-row"><span class="q-time">' + escHtml(fmtTime(e.time)) + '</span>' +
+              '<span class="q-place">' + escHtml(h.name || '') + ' M' + escHtml(String(h.magnitude ?? '-')) + '</span>' +
+              '<span class="q-scale">震度' + escHtml(scaleLabel((e.earthquake || {}).maxScale)) + '</span></div>';
+          }).join('') + '</div>' +
+          '<div class="quake-foot"><a href="/earthquake/archive">地震情報の一覧を見る ↗</a></div>';
+        card.style.display = 'block';
+      } catch (e) {}
+    }
+
     (function initSearch() {
       const q = new URLSearchParams(location.search).get('q');
       if (!q) return;
       document.getElementById('searchInput').value = q;
+      if (q.includes('地震')) {
+        loadQuakeCard();
+        setInterval(loadQuakeCard, 60000);
+      }
       const isUtil = checkAndShowDictionary(q) || checkAndShowConvert(q) || checkAndShowTranslation(q);
       if (!isUtil) {
         document.getElementById('aiSummaryBox').style.display = 'block';
