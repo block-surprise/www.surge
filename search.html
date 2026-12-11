@@ -150,15 +150,49 @@
     }
     #aiSummaryContent { line-height: 1.6; color: var(--text-main); font-size: 15px; }
     
-    #aiModeContainer { display: none; }
-    #aiChatHistory { max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
-    .ai-bubble, .user-bubble { padding: 12px 16px; border-radius: 12px; max-width: 85%; line-height: 1.5; font-size: 15px; }
-    .ai-bubble { background: #f1f3f4; align-self: flex-start; color: var(--text-main); }
-    .user-bubble { background: #e8f0fe; color: #1967d2; align-self: flex-end; }
-    .chat-input-group { display: flex; gap: 10px; margin-top: 20px; }
-    .chat-input-style { flex: 1; padding: 12px 20px; border-radius: 24px; border: 1px solid #dadce0; outline: none; font-size: 15px; }
-    .chat-input-style:focus { border-color: #1a73e8; }
-    .chat-send-btn { background: #1a73e8; color: white; border: none; padding: 0 24px; border-radius: 24px; font-weight: 500; cursor: pointer; }
+    #aiModeContainer { display: none; border: none; box-shadow: none; padding: 4px 0 0; background: transparent; }
+    .ai-mode-head { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .ai-mode-icon { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #4285f4, #9b72cb, #d96570); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ai-mode-title { font-size: 17px; font-weight: 700; color: var(--text-main); }
+    .ai-mode-sub { font-size: 12.5px; color: var(--text-sub); }
+    #aiChatHistory { display: flex; flex-direction: column; gap: 20px; padding-bottom: 8px; }
+    .user-bubble { align-self: flex-end; background: linear-gradient(135deg, #4285f4, #9b72cb); color: #fff; padding: 12px 18px; border-radius: 22px 22px 6px 22px; max-width: 85%; line-height: 1.65; font-size: 15px; white-space: pre-wrap; word-break: break-word; }
+    .ai-row { display: flex; gap: 12px; width: 100%; }
+    .ai-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #4285f4, #9b72cb, #d96570); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    .ai-bubble { flex: 1; min-width: 0; line-height: 1.75; font-size: 15px; color: var(--text-main); white-space: pre-wrap; word-break: break-word; padding-top: 5px; }
+    .ai-sources { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0 46px; }
+    .ai-sources-label { width: 100%; font-size: 12px; color: var(--text-sub); font-weight: 600; }
+    .ai-source-chip { font-size: 12.5px; color: var(--text-sub); text-decoration: none; border: 1px solid #e3e8f2; border-radius: 999px; padding: 5px 11px; background: #f8f9fc; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ai-source-chip:hover { color: #4285f4; border-color: #4285f4; }
+    .chat-input-group { display: flex; gap: 8px; margin-top: 18px; align-items: center; background: #f4f6fb; border: 1px solid #e3e8f2; border-radius: 28px; padding: 5px 5px 5px 20px; transition: border-color .15s, box-shadow .15s, background .15s; }
+    .chat-input-group:focus-within { background: #fff; border-color: #b9cdf5; box-shadow: 0 2px 12px rgba(66,133,244,.14); }
+    .chat-input-style { flex: 1; border: none; outline: none; font-size: 15px; background: transparent; min-width: 0; }
+    .chat-send-btn { background: linear-gradient(135deg, #4285f4, #9b72cb); color: white; border: none; width: 44px; height: 44px; min-width: 44px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform .1s, filter .15s; }
+    .chat-send-btn:hover { filter: brightness(1.07); }
+    .chat-send-btn:active { transform: scale(.9); }
+    .chat-send-btn:disabled { opacity: .35; cursor: default; }
+
+    /* ニュース・リアルタイム */
+    .news-item { display: flex; gap: 14px; margin-bottom: 22px; }
+    .news-thumb { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; flex-shrink: 0; background: #f1f3f4; }
+    .news-body { flex: 1; min-width: 0; }
+    .news-meta { font-size: 12.5px; color: var(--text-sub); margin-bottom: 3px; }
+    .news-meta .news-source { color: #202124; font-weight: 600; }
+    .news-title { font-size: 17px; color: var(--accent); text-decoration: none; line-height: 1.4; display: inline-block; }
+    .news-title:hover { text-decoration: underline; }
+    .news-snippet { color: var(--text-sub); font-size: 13.5px; line-height: 1.55; margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .rt-item { display: flex; gap: 12px; margin-bottom: 20px; }
+    .rt-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #f1f3f4; }
+    .rt-body { flex: 1; min-width: 0; }
+    .rt-head { font-size: 13.5px; margin-bottom: 2px; }
+    .rt-name { font-weight: 700; color: var(--text-main); }
+    .rt-screen { color: var(--text-sub); }
+    .rt-time { color: var(--text-sub); }
+    .rt-text { font-size: 14.5px; line-height: 1.6; color: var(--text-main); white-space: pre-wrap; word-break: break-word; }
+    .rt-img { max-width: 100%; max-height: 280px; border-radius: 12px; margin-top: 8px; display: block; }
+    .rt-stats { display: flex; gap: 18px; font-size: 12.5px; color: var(--text-sub); margin-top: 6px; }
+    .rt-stats a { color: var(--text-sub); text-decoration: none; }
+    .rt-stats a:hover { color: #4285f4; }
 
     #webResultsArea {
       width: 100%;
@@ -399,6 +433,8 @@
         <div class="tab active" data-type="web" id="tab-web" onclick="clickTab(this)">すべて</div>
         <div class="tab" data-type="image" id="tab-image" onclick="clickTab(this)">画像</div>
         <div class="tab" data-type="video" onclick="clickTab(this)">動画</div>
+        <div class="tab" data-type="news" onclick="clickTab(this)">ニュース</div>
+        <div class="tab" data-type="realtime" onclick="clickTab(this)">リアルタイム</div>
         <div class="tab tab-ai" data-type="ai" id="tab-ai" onclick="clickTab(this)">✨ AIチャット</div>
       </div>
     </div>
@@ -442,10 +478,14 @@
         </div>
 
         <div id="aiModeContainer">
+          <div class="ai-mode-head">
+            <span class="ai-mode-icon"><svg width="17" height="17" viewBox="0 0 24 24"><path fill="#fff" d="M12 1.8 L14.3 9.7 L22.2 12 L14.3 14.3 L12 22.2 L9.7 14.3 L1.8 12 L9.7 9.7 Z"/></svg></span>
+            <span><span class="ai-mode-title">SURGE AI</span><br><span class="ai-mode-sub">検索して最新情報も踏まえて答えます</span></span>
+          </div>
           <div id="aiChatHistory"></div>
           <div class="chat-input-group">
             <input type="text" id="aiReplyInput" class="chat-input-style" placeholder="AIにさらに質問する..." onkeydown="if(event.key==='Enter'&&!event.isComposing) sendAIFollowUp()">
-            <button onclick="sendAIFollowUp()" class="chat-send-btn">送信</button>
+            <button onclick="sendAIFollowUp()" class="chat-send-btn" id="aiSendBtn" aria-label="送信"><svg width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M3.4 20.4l17.8-7.5c.8-.35.8-1.45 0-1.8L3.4 3.6c-.66-.29-1.39.2-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .72.73 1.2 1.39.91z"/></svg></button>
           </div>
         </div>
 
@@ -558,7 +598,8 @@
     const WORKER_URL = "https://surge.proluce.workers.dev/";
     const RATES = { USD: 150.2, EUR: 162.5 };
     
-    let chatContext = [];
+    let aiHistory = [];
+    let aiSending = false;
 
     function checkAndShowDictionary(q) {
       const card = document.getElementById('dictionaryCard');
@@ -642,6 +683,7 @@
     let lastFetchStart = 0;
     let currentImages = [];
     let lbIndex = 0;
+    let seenRtIds = new Set();
 
     function escHtml(s) {
       return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -673,6 +715,52 @@
           }).join('');
           if (append) grid.insertAdjacentHTML('beforeend', cells); else grid.innerHTML = cells;
         }
+      } else if (type === 'news') {
+        const items = data.news_results || [];
+        count = items.length;
+        if (!items.length) {
+          if (!append) { list.innerHTML = '<div class="results-message">ニュースが見つかりませんでした。</div>'; }
+        } else {
+          const html = items.map(r => {
+            return '<div class="news-item">' +
+              (r.thumbnail ? '<img class="news-thumb" src="' + escHtml(safeUrl(r.thumbnail)) + '" alt="" loading="lazy">' : '') +
+              '<div class="news-body"><div class="news-meta"><span class="news-source">' + escHtml(r.source || '') + '</span>' + (r.date ? ' ・ ' + escHtml(r.date) : '') + '</div>' +
+              '<a class="news-title" href="' + escHtml(safeUrl(r.link)) + '" target="_blank" rel="noopener">' + escHtml(r.title || '') + '</a>' +
+              '<div class="news-snippet">' + escHtml(r.snippet || '') + '</div></div></div>';
+          }).join('');
+          if (append) list.insertAdjacentHTML('beforeend', html);
+          else { list.innerHTML = html; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        }
+      } else if (type === 'realtime') {
+        let items = data.realtime_results || [];
+        if (!append) seenRtIds = new Set();
+        items = items.filter(r => !r.id || !seenRtIds.has(r.id));
+        items.forEach(r => { if (r.id) seenRtIds.add(r.id); });
+        count = (data.realtime_results || []).length;
+        if (!items.length) {
+          if (!append) { list.innerHTML = '<div class="results-message">投稿が見つかりませんでした。</div>'; }
+        } else {
+          const relTime = (ts) => {
+            if (!ts) return '';
+            const diff = Math.floor(Date.now() / 1000) - ts;
+            if (diff < 60) return 'たった今';
+            if (diff < 3600) return Math.floor(diff / 60) + '分前';
+            if (diff < 86400) return Math.floor(diff / 3600) + '時間前';
+            const d = new Date(ts * 1000);
+            return (d.getMonth() + 1) + '/' + d.getDate();
+          };
+          const html = items.map(r => {
+            return '<div class="rt-item">' +
+              (r.profile_image ? '<img class="rt-avatar" src="' + escHtml(safeUrl(r.profile_image)) + '" alt="" loading="lazy">' : '<span class="rt-avatar"></span>') +
+              '<div class="rt-body"><div class="rt-head"><span class="rt-name">' + escHtml(r.name || '') + '</span> <span class="rt-screen">@' + escHtml(r.screen_name || '') + '</span> <span class="rt-time">・ ' + escHtml(relTime(r.created_at)) + '</span></div>' +
+              '<div class="rt-text">' + escHtml(r.text || '') + '</div>' +
+              (r.image ? '<img class="rt-img" src="' + escHtml(safeUrl(r.image)) + '" alt="" loading="lazy">' : '') +
+              '<div class="rt-stats"><span>返信 ' + (r.reply_count || 0) + '</span><span>リポスト ' + (r.rt_count || 0) + '</span><span>いいね ' + (r.likes_count || 0) + '</span>' +
+              (r.link ? '<a href="' + escHtml(safeUrl(r.link)) + '" target="_blank" rel="noopener">Xで見る ↗</a>' : '') + '</div></div></div>';
+          }).join('');
+          if (append) list.insertAdjacentHTML('beforeend', html);
+          else { list.innerHTML = html; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        }
       } else {
         const items = data.organic_results || [];
         count = items.length;
@@ -694,7 +782,7 @@
       }
       const info = data.search_information || {};
       if (info.next_start != null) nextStart = info.next_start;
-      else if (count >= 10) nextStart = lastFetchStart + 10;
+      else if (count >= 10 && type !== 'news' && type !== 'realtime') nextStart = lastFetchStart + 10;
       else nextStart = null;
       moreBtn.disabled = false;
       moreBtn.textContent = 'もっと表示';
@@ -733,6 +821,8 @@
         let api = SEARCH_API + '?q=' + encodeURIComponent(q);
         if (type === 'video') api += '&tbm=vid';
         if (type === 'image') api += '&tbm=isch';
+        if (type === 'news') api += '&tbm=nws';
+        if (type === 'realtime') api += '&tbm=rt';
         if (currentStart > 0) api += '&start=' + currentStart;
         const res = await fetch(api);
         const data = await res.json();
@@ -817,12 +907,12 @@
           videoNote.style.display = 'flex';
           document.getElementById('videoYtLink').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
           runSearch('video', 0);
-        } else if (type === 'image') {
+        } else if (type === 'image' || type === 'news' || type === 'realtime') {
           summaryBox.style.display = 'none';
           document.querySelectorAll('.utility-card').forEach(c => c.style.display = 'none');
           document.getElementById('knowledgePanel').style.display = 'none';
           videoNote.style.display = 'none';
-          runSearch('image', 0);
+          runSearch(type, 0);
         } else {
           videoNote.style.display = 'none';
           const isUtil = checkAndShowDictionary(q) || checkAndShowConvert(q) || checkAndShowTranslation(q);
@@ -849,35 +939,95 @@
     }
 
     async function sendAIFollowUp(customQ) {
+      if (aiSending) return;
       const input = document.getElementById('aiReplyInput');
       const q = customQ || input.value.trim();
       if (!q) return;
+      aiSending = true;
+      const sendBtn = document.getElementById('aiSendBtn');
+      if (sendBtn) sendBtn.disabled = true;
 
       const hist = document.getElementById('aiChatHistory');
-      hist.innerHTML += `<div class="user-bubble">${q}</div>`;
-      if(!customQ) input.value = "";
-      
+      const userDiv = document.createElement('div');
+      userDiv.className = 'user-bubble';
+      userDiv.textContent = q;
+      hist.appendChild(userDiv);
+      if (!customQ) input.value = "";
+
+      const row = document.createElement('div');
+      row.className = 'ai-row';
+      row.innerHTML = '<span class="ai-avatar"><svg width="17" height="17" viewBox="0 0 24 24"><path fill="#fff" d="M12 1.8 L14.3 9.7 L22.2 12 L14.3 14.3 L12 22.2 L9.7 14.3 L1.8 12 L9.7 9.7 Z"/></svg></span>';
       const aiDiv = document.createElement('div');
-      aiDiv.className = 'ai-bubble'; 
-      aiDiv.innerHTML = '<span class="pulse-loader">・ ・ ・</span>';
-      hist.appendChild(aiDiv);
-      hist.scrollTop = hist.scrollHeight;
+      aiDiv.className = 'ai-bubble';
+      aiDiv.innerHTML = '<span class="pulse-loader">考え中...</span>';
+      row.appendChild(aiDiv);
+      hist.appendChild(row);
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
 
-      chatContext.push({ role: "user", content: q });
-
+      let aiText = "";
+      let sources = [];
       try {
-        const res = await fetch(WORKER_URL, { 
-          method: "POST", 
-          headers: { "Content-Type": "application/json" }, 
-          body: JSON.stringify({ inputs: q, context: chatContext }) 
+        const res = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ inputs: q, history: aiHistory, stream: true })
         });
-        const data = await res.json();
-        let aiText = (Array.isArray(data) ? data[0].generated_text : data.generated_text) || "";
-        aiText = aiText.split("AI:").pop().trim();
-        aiDiv.innerText = aiText;
-        chatContext.push({ role: "assistant", content: aiText });
-      } catch (e) { aiDiv.innerText = "エラー: 接続に失敗しました。もう一度メッセージを送信してください。"; }
-      hist.scrollTop = hist.scrollHeight;
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('text/event-stream')) {
+          const data = await res.json().catch(() => null);
+          if (!data || !data[0]) throw new Error('bad response');
+          aiText = (data[0].generated_text || "").replace(/^AI:\s*/, "");
+          sources = data[0].sources || [];
+          aiDiv.textContent = aiText;
+        } else {
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+          let started = false;
+          const handleLine = (line) => {
+            if (!line.startsWith('data:')) return;
+            const jsonStr = line.slice(5).trim();
+            if (!jsonStr || jsonStr === '[DONE]') return;
+            try {
+              const chunk = JSON.parse(jsonStr);
+              if (chunk.text) {
+                if (!started) { started = true; aiDiv.textContent = ""; }
+                aiText += chunk.text;
+                aiDiv.textContent = aiText;
+              }
+              if (chunk.sources) sources = chunk.sources;
+            } catch (e) {}
+          };
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop();
+            lines.forEach(handleLine);
+          }
+          buffer += decoder.decode();
+          buffer.split('\n').forEach(handleLine);
+          if (!aiText) aiText = "応答なし";
+          aiDiv.textContent = aiText;
+        }
+        if (sources.length) {
+          const box = document.createElement('div');
+          box.className = 'ai-sources';
+          box.innerHTML = '<div class="ai-sources-label">出典</div>' + sources.slice(0, 8).map((s, i) =>
+            '<a class="ai-source-chip" href="' + escHtml(safeUrl(s.uri)) + '" target="_blank" rel="noopener noreferrer">' + (i + 1) + '. ' + escHtml(s.title) + '</a>'
+          ).join('');
+          hist.appendChild(box);
+        }
+        aiHistory.push({ role: "user", parts: [{ text: q }] });
+        aiHistory.push({ role: "model", parts: [{ text: aiText }] });
+      } catch (e) {
+        if (!aiText) aiDiv.textContent = "接続に失敗しました。もう一度メッセージを送信してください。";
+      } finally {
+        aiSending = false;
+        if (sendBtn) sendBtn.disabled = false;
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+      }
     }
 
     async function searchWikipedia(query) {
