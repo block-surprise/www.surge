@@ -623,6 +623,7 @@
     
     let aiHistory = [];
     let aiSending = false;
+    let summaryLoadedQ = null;
 
     function checkAndShowDictionary(q) {
       const card = document.getElementById('dictionaryCard');
@@ -940,14 +941,15 @@
           videoNote.style.display = 'none';
           const isUtil = checkAndShowDictionary(q) || checkAndShowConvert(q) || checkAndShowTranslation(q);
           summaryBox.style.display = isUtil ? 'none' : 'block';
-          if (!isUtil) { getAIResponse(q, 'aiSummaryContent'); searchWikipedia(q); }
+          if (!isUtil && summaryLoadedQ !== q) { getAIResponse(q, 'aiSummaryContent'); searchWikipedia(q); }
           runSearch('web', 0);
         }
       }
     }
 
     async function getAIResponse(q, id) {
-      const target = document.getElementById(id); 
+      summaryLoadedQ = q;
+      const target = document.getElementById(id);
       target.innerHTML = '<span class="pulse-loader">思考中...</span>';
       try {
         const res = await fetch(WORKER_URL, { 
