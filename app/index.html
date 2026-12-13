@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>SURGE</title>
+<meta name="description" content="SURGEアプリ。検索もAIも道具も、ホーム画面からすぐ。">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SURGE">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#f4f6fb;--card:#fff;--ink:#14181f;--sub:#6b7280;--line:#e5e8f0;--accent:#2563eb;
+--grad:linear-gradient(135deg,#2563eb,#7c3aed 55%,#db2777)}
+html[data-theme="dark"]{--bg:#0f1115;--card:#1a1e28;--ink:#eef1f6;--sub:#9aa3b2;--line:#262c3a}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+#statusbar-shield{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:3000;pointer-events:none}
+header{padding:calc(env(safe-area-inset-top) + 14px) 20px 8px;display:flex;align-items:center;gap:10px}
+.logo{font-size:26px;font-weight:900;letter-spacing:.04em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+header .date{margin-left:auto;color:var(--sub);font-size:13px;font-weight:600}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 16px 24px}
+.page{display:none;animation:fade .25s ease}
+.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.searchbar{display:flex;gap:8px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 6px 6px 18px;box-shadow:0 6px 24px rgba(20,30,60,.08);margin:10px 0 14px}
+.searchbar input{flex:1;border:none;outline:none;background:none;font-size:16px;color:var(--ink);min-width:0}
+.searchbar button{border:none;background:var(--grad);color:#fff;font-weight:800;border-radius:999px;padding:11px 20px;font-size:15px;cursor:pointer}
+.tabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--sub);font-size:14px;font-weight:700;cursor:pointer}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:16px;line-height:1.5}
+.card h3 a{color:var(--ink);text-decoration:none}
+.card p{margin:0;color:var(--sub);font-size:13.5px;line-height:1.7}
+.card .src{margin-top:8px;font-size:12px;color:var(--accent);font-weight:600;word-break:break-all}
+.ai-summary{background:linear-gradient(135deg,rgba(37,99,235,.1),rgba(219,39,119,.1));border:1.5px solid rgba(124,58,237,.35)}
+.ai-summary .tag{font-size:12px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:6px}
+.ai-summary p{color:var(--ink);font-size:14.5px}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.quick a{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 4px;text-align:center;text-decoration:none;color:var(--ink);font-size:12px;font-weight:700}
+.quick svg{width:26px;height:26px;display:block;margin:0 auto 6px}
+.sec{font-size:15px;font-weight:800;margin:20px 2px 10px}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 10px}
+.apps a{text-align:center;text-decoration:none;color:var(--ink);font-size:11.5px;font-weight:600}
+.apps .ic{width:56px;height:56px;border-radius:15px;margin:0 auto 5px;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px rgba(20,30,60,.18)}
+.apps .ic svg{width:28px;height:28px}
+.chatlog{display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.bubble{max-width:86%;padding:12px 15px;border-radius:18px;font-size:15px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.bubble.me{align-self:flex-end;background:var(--grad);color:#fff;border-bottom-right-radius:6px}
+.bubble.ai{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.bubble.ai a{color:var(--accent)}
+.sources{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sources a{font-size:11.5px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--sub);text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.greet{text-align:center;padding:34px 10px 10px}
+.greet h2{font-size:23px;margin:0 0 8px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.greet p{color:var(--sub);font-size:14px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.chips button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 15px;font-size:13.5px;font-weight:600;cursor:pointer}
+.composer{display:none;gap:8px;padding:10px 14px calc(env(safe-area-inset-bottom) + 8px);background:var(--bg)}
+.composer.on{display:flex}
+.composer textarea{flex:1;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:22px;padding:12px 16px;font-size:16px;resize:none;outline:none;max-height:110px;font-family:inherit}
+.composer button{width:48px;height:48px;flex:none;border:none;border-radius:50%;background:var(--grad);color:#fff;font-size:19px;cursor:pointer;align-self:flex-end}
+.composer button:disabled{opacity:.4}
+nav.tabbar{display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
+nav.tabbar button{flex:1;background:none;border:none;color:var(--sub);font-size:11px;font-weight:700;padding:5px 0 2px;cursor:pointer;border-radius:12px}
+nav.tabbar svg{width:24px;height:24px;display:block;margin:0 auto 2px}
+nav.tabbar button.on{color:var(--accent)}
+.row{display:flex;align-items:center;gap:12px;padding:15px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.row:last-child{border-bottom:none}
+.row .grow{flex:1}
+.row small{display:block;color:var(--sub);font-size:12.5px;margin-top:2px;line-height:1.6}
+.switch{width:52px;height:31px;border-radius:999px;background:var(--line);border:none;position:relative;cursor:pointer;flex:none;transition:.2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:.2s}
+.switch.on{background:#34c759}
+.switch.on::after{left:24px}
+.install{background:var(--grad);color:#fff;border:none}
+.install h3{color:#fff}
+.install p{color:#e0e7ff}
+.install ol{margin:10px 0 0;padding-left:20px;font-size:14px;line-height:1.9}
+.empty{text-align:center;color:var(--sub);padding:36px 16px;font-size:14px;line-height:1.8}
+.loading{text-align:center;color:var(--sub);padding:28px;font-size:14px}
+.more{width:100%;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:15px;cursor:pointer;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div id="statusbar-shield"></div>
+<header>
+  <div class="logo">SURGE</div>
+  <div class="date" id="today"></div>
+</header>
+
+<main id="main">
+  <!-- ホーム -->
+  <section class="page on" id="page-home">
+    <form class="searchbar" id="homeSearch">
+      <input type="search" id="homeQ" placeholder="検索する" enterkeyhint="search">
+      <button type="submit">検索</button>
+    </form>
+    <div class="quick">
+      <a href="#" data-go="ai"><svg viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>AIに聞く</a>
+      <a href="#" data-search="地震"><svg viewBox="0 0 24 24" fill="none" stroke="#db2777" stroke-width="2"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg>地震情報</a>
+      <a href="#" data-search="今日のニュース"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><rect x="3" y="5" width="15" height="14" rx="2"/><path d="M18 9h2a1 1 0 011 1v7a2 2 0 01-2 2M7 9h7M7 13h7M7 17h4"/></svg>ニュース</a>
+      <a href="#" data-search="天気"><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg>天気</a>
+    </div>
+    <div class="sec">最近の検索</div>
+    <div id="historyBox"><div class="empty">まだ検索履歴がありません</div></div>
+    <div class="sec">アプリ</div>
+    <div class="apps" id="homeApps"></div>
+  </section>
+
+  <!-- 検索 -->
+  <section class="page" id="page-search">
+    <form class="searchbar" id="searchForm">
+      <input type="search" id="q" placeholder="検索する" enterkeyhint="search">
+      <button type="submit">検索</button>
+    </form>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-t="web">すべて</button>
+      <button class="tab" data-t="nws">ニュース</button>
+      <button class="tab" data-t="rt">リアルタイム</button>
+      <button class="tab" data-t="isch">画像</button>
+      <button class="tab" data-t="vid">動画</button>
+    </div>
+    <div id="results"><div class="empty">キーワードを入れて検索してください</div></div>
+  </section>
+
+  <!-- AI -->
+  <section class="page" id="page-ai">
+    <div class="chatlog" id="chatlog">
+      <div class="greet" id="greet">
+        <h2>何でも聞いてください</h2>
+        <p>最新情報は出典付きで答えます</p>
+        <div class="chips">
+          <button data-ask="今日のニュースを教えて">今日のニュース</button>
+          <button data-ask="電車は遅延してる？">電車の遅延</button>
+          <button data-ask="ドル円のレートは？">ドル円レート</button>
+          <button data-ask="明日の天気は？">明日の天気</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- アプリ -->
+  <section class="page" id="page-apps">
+    <div class="sec">その他のアプリ</div>
+    <div class="apps" id="allApps"></div>
+    <div class="sec">リンク</div>
+    <div class="card">
+      <div class="row"><div class="grow">SURGE PRO<small>出典付きAIチャットのフル版</small></div><a href="https://surge.ad-hub.f5.si/ai/pro.html" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:none">開く ›</a></div>
+      <div class="row"><div class="grow">SURGE検索（ウェブ版）<small>ブラウザ版の検索ページ</small></div><a href="../" style="color:var(--accent);font-weight:700;text-decoration:none">開く ›</a></div>
+      <div class="row"><div class="grow">SURGEブログ<small>検索とデジタルの便利ワザ</small></div><a href="https://surge-blog.f5.si/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:none">開く ›</a></div>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section class="page" id="page-settings">
+    <div class="sec">設定</div>
+    <div class="card install" id="installCard">
+      <h3>ホーム画面に追加</h3>
+      <p>アプリのように全画面で使えます。</p>
+      <ol>
+        <li>下の共有ボタン（□に↑）をタップ</li>
+        <li>「ホーム画面に追加」を選ぶ</li>
+        <li>右上の「追加」をタップ</li>
+      </ol>
+    </div>
+    <div class="card">
+      <div class="row"><div class="grow">ダークモード<small>画面を暗くします</small></div><button class="switch" id="themeSwitch" aria-label="ダークモード"></button></div>
+      <div class="row"><div class="grow">検索履歴を消す<small>ホームの最近の検索を削除します</small></div><button id="clearHistory" style="border:none;background:none;color:#e53935;font-weight:700;font-size:15px;cursor:pointer">消す</button></div>
+      <div class="row"><div class="grow">バージョン<small id="verText">SURGE App 1.0</small></div></div>
+    </div>
+  </section>
+</main>
+
+<form class="composer" id="composer">
+  <textarea id="chatInput" rows="1" placeholder="メッセージを入力" enterkeyhint="send"></textarea>
+  <button type="submit" id="sendBtn" aria-label="送信">↑</button>
+</form>
+
+<nav class="tabbar" id="tabbar">
+  <button data-page="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg>ホーム</button>
+  <button data-page="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>検索</button>
+  <button data-page="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>AI</button>
+  <button data-page="apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>アプリ</button>
+  <button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg>設定</button>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const SEARCH_API='https://surge-search.proluce.workers.dev';
+const AI_API='https://surge.proluce.workers.dev';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// 日付
+const now=new Date();
+$('today').textContent=`${now.getMonth()+1}月${now.getDate()}日（${'日月火水木金土'[now.getDay()]}）`;
+
+// テーマ
+function applyTheme(t){
+  document.documentElement.dataset.theme=t;
+  document.querySelector('meta[name=theme-color]').content = t==='dark' ? '#0f1115' : '#ffffff';
+  $('themeSwitch').classList.toggle('on', t==='dark');
+  localStorage.setItem('surge_app_theme', t);
+}
+applyTheme(localStorage.getItem('surge_app_theme') || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('themeSwitch').onclick=()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+
+// ホーム画面から起動していたら案内を隠す
+if(matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('installCard').style.display='none';
+
+// タブ切り替え
+function go(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on', p.id==='page-'+page));
+  document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on', b.dataset.page===page));
+  $('composer').classList.toggle('on', page==='ai');
+  $('main').scrollTop = page==='ai' ? $('main').scrollHeight : 0;
+}
+document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>go(b.dataset.page));
+document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();go(a.dataset.go);});
+document.querySelectorAll('[data-search]').forEach(a=>a.onclick=e=>{e.preventDefault();startSearch(a.dataset.search);});
+
+// アプリ一覧
+const APPS=[
+ ['メモ','../memo.html','#f59e0b','M6 3h9l5 5v13H6z M15 3v5h5'],
+ ['やること','../todo.html','#22c55e','M4 12l5 5L20 6'],
+ ['タイマー','../timer.html','#06b6d4','M12 21a8 8 0 100-16 8 8 0 000 16z M12 9v4l3 2 M9 2h6'],
+ ['辞書','../dictionary/','#8b5cf6','M4 4a2 2 0 012-2h14v18H6a2 2 0 00-2 2z M4 20a2 2 0 012-2h14'],
+ ['電卓','../conversion.html','#64748b','M6 3h12v18H6z M9 7h6 M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01'],
+ ['地震情報','../earthquake.html','#ef4444','M3 12h4l2.5-6 4 12L16 12h5'],
+ ['パスワード','../password.html','#0ea5e9','M6 11V8a6 6 0 1112 0v3 M5 11h14v10H5z M12 15v2'],
+ ['QR作成','../qr.html','#14181f','M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h3v3h-3z M20 16v4h-4'],
+ ['文字数','../count.html','#ec4899','M5 5h14 M12 5v14 M8 19h8'],
+ ['単位換算','../unit.html','#14b8a6','M7 4v13 M4 14l3 3 3-3 M17 20V7 M14 10l3-3 3 3'],
+ ['日数計算','../days.html','#f97316','M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4'],
+ ['おみくじ','../omikuji.html','#dc2626','M12 3l3 6 6 1-4.5 4L18 20l-6-3-6 3 1.5-6L3 10l6-1z']
+];
+function appHTML([name,url,color,path]){
+  return `<a href="${url}" target="_blank" rel="noopener"><div class="ic" style="background:${color}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></div>${name}</a>`;
+}
+$('homeApps').innerHTML=APPS.slice(0,8).map(appHTML).join('');
+$('allApps').innerHTML=APPS.map(appHTML).join('');
+
+// 検索履歴
+function getHistory(){ try{return JSON.parse(localStorage.getItem('surge_app_history'))||[]}catch(e){return[]} }
+function renderHistory(){
+  const h=getHistory();
+  $('historyBox').innerHTML = h.length
+    ? '<div class="card" style="padding:4px 16px">'+h.map(q=>`<div class="row" data-hist="${esc(q)}" style="cursor:pointer"><div class="grow">${esc(q)}</div><span style="color:var(--sub)">›</span></div>`).join('')+'</div>'
+    : '<div class="empty">まだ検索履歴がありません</div>';
+  document.querySelectorAll('[data-hist]').forEach(el=>el.onclick=()=>startSearch(el.dataset.hist));
+}
+renderHistory();
+$('clearHistory').onclick=()=>{ localStorage.removeItem('surge_app_history'); renderHistory(); };
+
+// 検索
+let curQuery='', curType='web', nextStart=null, summaryQ='';
+function startSearch(q){
+  q=(q||'').trim(); if(!q) return;
+  $('q').value=q; go('search'); doSearch(q, curType, 0);
+  const h=[q, ...getHistory().filter(x=>x!==q)].slice(0,8);
+  localStorage.setItem('surge_app_history', JSON.stringify(h)); renderHistory();
+}
+$('homeSearch').onsubmit=e=>{e.preventDefault();startSearch($('homeQ').value);};
+$('searchForm').onsubmit=e=>{e.preventDefault();startSearch($('q').value);};
+document.querySelectorAll('#tabs .tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on'); curType=t.dataset.t;
+  if(curQuery) doSearch(curQuery, curType, 0);
+});
+
+async function doSearch(q, type, start){
+  curQuery=q;
+  const box=$('results');
+  if(start===0) box.innerHTML='<div class="loading">検索中…</div>';
+  try{
+    const params=new URLSearchParams({q, start});
+    if(type!=='web') params.set('tbm', type);
+    const res=await fetch(`${SEARCH_API}/?${params}`);
+    const data=await res.json();
+    const items=data.organic_results||data.news_results||data.timeline||data.images_results||data.video_results||[];
+    nextStart=data.search_information?.next_start ?? null;
+    let html='';
+    if(start===0 && type==='web') html+='<div id="aiSummary"></div>';
+    if(!items.length && start===0) html+='<div class="empty">結果が見つかりませんでした</div>';
+    html+=items.map(it=>{
+      const title=it.title||it.text||'';
+      const link=it.link||it.url||'#';
+      const desc=it.snippet||it.description||'';
+      const src=it.source||it.displayed_link||'';
+      const thumb=it.thumbnail||it.image||'';
+      return `<div class="card">${thumb?`<img src="${esc(thumb)}" alt="" loading="lazy" style="width:100%;border-radius:10px;margin-bottom:10px">`:''}<h3><a href="${esc(link)}" target="_blank" rel="noopener">${esc(title)}</a></h3>${desc?`<p>${esc(desc)}</p>`:''}${src?`<div class="src">${esc(src)}</div>`:''}</div>`;
+    }).join('');
+    if(nextStart) html+=`<button class="more" id="moreBtn">もっと表示</button>`;
+    if(start===0) box.innerHTML=html; else { $('moreBtn')?.remove(); box.insertAdjacentHTML('beforeend', html); }
+    const mb=$('moreBtn'); if(mb) mb.onclick=()=>doSearch(q, type, nextStart);
+    if(start===0 && type==='web' && summaryQ!==q){ summaryQ=q; loadSummary(q); }
+  }catch(e){
+    if(start===0) box.innerHTML='<div class="empty">検索できませんでした。通信を確認してください。</div>';
+  }
+}
+async function loadSummary(q){
+  try{
+    const res=await fetch(AI_API,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({inputs:q})});
+    const data=await res.json();
+    const text=(data[0]?.generated_text||'').replace(/^AI:\s*/,'').trim();
+    const el=$('aiSummary');
+    if(el && text) el.innerHTML=`<div class="card ai-summary"><div class="tag">AI要約</div><p>${esc(text)}</p></div>`;
+  }catch(e){}
+}
+
+// AIチャット
+let aiHistory=[];
+function addBubble(role, text){
+  $('greet')?.remove();
+  const d=document.createElement('div');
+  d.className='bubble '+(role==='user'?'me':'ai');
+  d.textContent=text;
+  $('chatlog').appendChild(d);
+  $('main').scrollTop=$('main').scrollHeight;
+  return d;
+}
+function renderRich(el, text){
+  el.innerHTML=esc(text).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+}
+async function askAI(text){
+  text=(text||'').trim(); if(!text) return;
+  addBubble('user', text);
+  aiHistory.push({role:'user',parts:[{text}]});
+  const bubble=addBubble('ai','…');
+  $('sendBtn').disabled=true;
+  try{
+    const res=await fetch(AI_API,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({inputs:text, history:aiHistory, stream:true})});
+    let full='', sources=[];
+    if(res.body && (res.headers.get('content-type')||'').includes('text/event-stream')){
+      const reader=res.body.getReader(), dec=new TextDecoder();
+      let buf='';
+      for(;;){
+        const {done,value}=await reader.read(); if(done) break;
+        buf+=dec.decode(value,{stream:true});
+        const lines=buf.split('\n'); buf=lines.pop();
+        for(const line of lines){
+          if(!line.startsWith('data:')) continue;
+          const payload=line.slice(5).trim();
+          if(!payload || payload==='[DONE]') continue;
+          try{
+            const j=JSON.parse(payload);
+            if(j.text){ full+=j.text; renderRich(bubble, full); $('main').scrollTop=$('main').scrollHeight; }
+            if(j.sources) sources=j.sources;
+          }catch(e){}
+        }
+      }
+    } else {
+      const data=await res.json();
+      full=(data[0]?.generated_text||'').replace(/^AI:\s*/,'');
+      sources=data[0]?.sources||[];
+      renderRich(bubble, full);
+    }
+    if(sources.length){
+      const s=document.createElement('div'); s.className='sources';
+      s.innerHTML=sources.slice(0,8).map(x=>`<a href="${esc(x.url||x.link||'#')}" target="_blank" rel="noopener">${esc(x.title||x.url||'出典')}</a>`).join('');
+      bubble.appendChild(s);
+    }
+    aiHistory.push({role:'model',parts:[{text:full}]});
+  }catch(e){
+    bubble.textContent='通信エラーが発生しました。もう一度お試しください。';
+  }
+  $('sendBtn').disabled=false;
+  $('main').scrollTop=$('main').scrollHeight;
+}
+$('composer').onsubmit=e=>{
+  e.preventDefault();
+  const v=$('chatInput').value; $('chatInput').value=''; $('chatInput').style.height='auto';
+  askAI(v);
+};
+$('chatInput').addEventListener('input',e=>{
+  e.target.style.height='auto'; e.target.style.height=Math.min(110,e.target.scrollHeight)+'px';
+});
+document.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>askAI(b.dataset.ask));
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
