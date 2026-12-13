@@ -93,6 +93,8 @@ nav.tabbar button.on{color:var(--ink)}
 .empty{color:var(--sub);padding:28px 0;font-size:14px}
 .loading{color:var(--sub);padding:24px 0;font-size:14px}
 .more{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--accent);font-weight:700;font-size:15px;cursor:pointer;margin-bottom:11px}
+.card .src{display:flex;align-items:center;gap:7px}
+.card .fav{width:16px;height:16px;border-radius:4px;flex:none}
 </style>
 </head>
 <body>
@@ -303,8 +305,10 @@ async function doSearch(q, type, start){
       const link=it.link||it.url||'#';
       const desc=it.snippet||it.description||'';
       const src=it.source||it.displayed_link||'';
+      let fav='';
+      try{ const host=new URL(link).hostname; fav=`<img class="fav" src="https://www.google.com/s2/favicons?domain=${host}&sz=64" alt="" loading="lazy" onerror="this.remove()">`; }catch(e){}
       const thumb=it.thumbnail||it.image||'';
-      return `<div class="card">${thumb?`<img src="${esc(thumb)}" alt="" loading="lazy" style="width:100%;border-radius:10px;margin-bottom:10px">`:''}<h3><a href="${esc(link)}" target="_blank" rel="noopener">${esc(title)}</a></h3>${desc?`<p>${esc(desc)}</p>`:''}${src?`<div class="src">${esc(src)}</div>`:''}</div>`;
+      return `<div class="card">${thumb?`<img src="${esc(thumb)}" alt="" loading="lazy" style="width:100%;border-radius:10px;margin-bottom:10px">`:''}<h3><a href="${esc(link)}" target="_blank" rel="noopener">${esc(title)}</a></h3>${desc?`<p>${esc(desc)}</p>`:''}<div class="src">${fav}<span>${esc(src)}</span></div></div>`;
     }).join('');
     if(nextStart) html+=`<button class="more" id="moreBtn">もっと表示</button>`;
     if(start===0) box.innerHTML=html; else { $('moreBtn')?.remove(); box.insertAdjacentHTML('beforeend', html); }
