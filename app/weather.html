@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>天気 | SURGE</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#fff;--ink:#1a1d24;--sub:#707684;--line:#e8eaef;--accent:#1a73e8;--fill:#eef0f4}
+@media(prefers-color-scheme:dark){:root{--bg:#202124;--ink:#eceef2;--sub:#9aa1af;--line:#3c4043;--accent:#8ab4f8;--fill:#303134}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans",sans-serif}
+header{padding:calc(env(safe-area-inset-top) + 16px) 22px 10px;display:flex;align-items:center;gap:14px}
+header a{color:var(--ink);text-decoration:none;font-size:20px}
+header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.04em}
+main{padding:6px 22px 40px;max-width:720px;margin:0 auto}
+.places{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.places::-webkit-scrollbar{display:none}
+.place{flex:none;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--sub);font-size:14px;font-weight:600;cursor:pointer}
+.place.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.now{text-align:center;padding:30px 0 22px}
+.now .loc{font-size:15px;font-weight:700;color:var(--sub);letter-spacing:.08em}
+.now .temp{font-size:76px;font-weight:200;line-height:1.15}
+.now .cond{font-size:17px;font-weight:700}
+.now .range{color:var(--sub);font-size:14px;margin-top:5px}
+.sec{font-size:12px;font-weight:700;letter-spacing:.18em;color:var(--sub);margin:28px 0 12px}
+.hours{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.hours::-webkit-scrollbar{display:none}
+.hour{flex:none;width:58px;text-align:center;padding:12px 0;background:var(--fill);border-radius:13px}
+.hour .t{font-size:12px;color:var(--sub);font-weight:600}
+.hour .i{font-size:21px;margin:7px 0}
+.hour .v{font-size:15px;font-weight:700}
+.hour .r{font-size:11px;color:var(--accent);margin-top:3px}
+.day{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
+.day .d{width:86px;font-weight:700}
+.day .i{font-size:20px;width:32px;text-align:center}
+.day .r{width:52px;color:var(--accent);font-size:13px}
+.day .bar{flex:1;height:5px;border-radius:3px;background:var(--fill);position:relative}
+.day .bar i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#4da3ff,#ffb03a)}
+.day .tv{width:76px;text-align:right;font-weight:700}
+.day .tv span{color:var(--sub);font-weight:500}
+.loading,.empty{color:var(--sub);padding:30px 0;font-size:14px;text-align:center}
+.note{color:var(--sub);font-size:12px;margin-top:22px;text-align:center}
+</style>
+</head>
+<body>
+<header><a href="./index.html" aria-label="戻る">←</a><h1>天気</h1></header>
+<main>
+  <div class="places" id="places"></div>
+  <div id="content"><div class="loading">読み込み中…</div></div>
+  <p class="note">データ：Open-Meteo</p>
+</main>
+<script>
+const PLACES=[
+ ['現在地',null,null],['東京',35.68,139.69],['大阪',34.69,135.50],['名古屋',35.18,136.91],
+ ['福岡',33.59,130.40],['札幌',43.06,141.35],['仙台',38.27,140.87],['広島',34.39,132.46],
+ ['京都',35.01,135.77],['横浜',35.44,139.64],['那覇',26.21,127.68]
+];
+const WMO={0:['快晴','☀️'],1:['晴れ','🌤️'],2:['晴れ時々曇り','⛅'],3:['曇り','☁️'],45:['霧','🌫️'],48:['霧','🌫️'],
+51:['弱い霧雨','🌦️'],53:['霧雨','🌦️'],55:['強い霧雨','🌧️'],61:['弱い雨','🌦️'],63:['雨','🌧️'],65:['強い雨','🌧️'],
+71:['弱い雪','🌨️'],73:['雪','❄️'],75:['強い雪','❄️'],77:['雪','❄️'],80:['にわか雨','🌦️'],81:['にわか雨','🌧️'],
+82:['激しいにわか雨','⛈️'],85:['にわか雪','🌨️'],86:['にわか雪','❄️'],95:['雷雨','⛈️'],96:['雷雨','⛈️'],99:['雷雨','⛈️']};
+const cond=c=>WMO[c]||['—','🌡️'];
+const $=id=>document.getElementById(id);
+
+async function load(name,lat,lon){
+  $('content').innerHTML='<div class="loading">読み込み中…</div>';
+  try{
+    const url='https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({
+      latitude:lat,longitude:lon,timezone:'Asia/Tokyo',
+      current:'temperature_2m,weather_code',
+      hourly:'temperature_2m,weather_code,precipitation_probability',
+      daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+      forecast_days:7});
+    const d=await (await fetch(url)).json();
+    const nowH=new Date().getHours();
+    const hours=d.hourly.time.map((t,i)=>({t,h:+t.slice(11,13),day:t.slice(0,10),
+      temp:d.hourly.temperature_2m[i],code:d.hourly.weather_code[i],rain:d.hourly.precipitation_probability[i]}))
+      .filter(x=>x.day===d.hourly.time[nowH].slice(0,10)?x.h>=nowH:true).slice(0,24);
+    const weekMin=Math.min(...d.daily.temperature_2m_min), weekMax=Math.max(...d.daily.temperature_2m_max);
+    const span=Math.max(1,weekMax-weekMin);
+    $('content').innerHTML=`
+      <div class="now">
+        <div class="loc">${name}</div>
+        <div class="temp">${Math.round(d.current.temperature_2m)}°</div>
+        <div class="cond">${cond(d.current.weather_code)[1]} ${cond(d.current.weather_code)[0]}</div>
+        <div class="range">最高 ${Math.round(d.daily.temperature_2m_max[0])}° ／ 最低 ${Math.round(d.daily.temperature_2m_min[0])}°</div>
+      </div>
+      <div class="sec">時間ごと</div>
+      <div class="hours">${hours.map(x=>`
+        <div class="hour"><div class="t">${x.h}時</div><div class="i">${cond(x.code)[1]}</div>
+        <div class="v">${Math.round(x.temp)}°</div><div class="r">${x.rain??0}%</div></div>`).join('')}
+      </div>
+      <div class="sec">7日間</div>
+      ${d.daily.time.map((t,i)=>{
+        const dt=new Date(t+'T00:00:00');
+        const label=i===0?'今日':`${dt.getMonth()+1}/${dt.getDate()}（${'日月火水木金土'[dt.getDay()]}）`;
+        const lo=d.daily.temperature_2m_min[i],hi=d.daily.temperature_2m_max[i];
+        return `<div class="day"><div class="d">${label}</div><div class="i">${cond(d.daily.weather_code[i])[1]}</div>
+          <div class="r">${d.daily.precipitation_probability_max[i]??0}%</div>
+          <div class="bar"><i style="left:${(lo-weekMin)/span*100}%;width:${(hi-lo)/span*100}%"></i></div>
+          <div class="tv"><span>${Math.round(lo)}°</span> ${Math.round(hi)}°</div></div>`;
+      }).join('')}`;
+  }catch(e){ $('content').innerHTML='<div class="empty">読み込めませんでした。通信を確認してください。</div>'; }
+}
+function select(i){
+  document.querySelectorAll('.place').forEach((el,j)=>el.classList.toggle('on',i===j));
+  const [name,lat,lon]=PLACES[i];
+  if(lat===null){
+    if(!navigator.geolocation){ load('東京',35.68,139.69); return; }
+    $('content').innerHTML='<div class="loading">現在地を取得中…</div>';
+    navigator.geolocation.getCurrentPosition(
+      p=>load('現在地',p.coords.latitude,p.coords.longitude),
+      ()=>{ select(1); },
+      {timeout:8000});
+  } else load(name,lat,lon);
+}
+$('places').innerHTML=PLACES.map((p,i)=>`<button class="place" data-i="${i}">${p[0]}</button>`).join('');
+document.querySelectorAll('.place').forEach(b=>b.onclick=()=>select(+b.dataset.i));
+select(1);
+</script>
+</body>
+</html>

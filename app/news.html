@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ニュース | SURGE</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#fff;--ink:#1a1d24;--sub:#707684;--line:#e8eaef;--accent:#1a73e8;--fill:#eef0f4}
+@media(prefers-color-scheme:dark){:root{--bg:#202124;--ink:#eceef2;--sub:#9aa1af;--line:#3c4043;--accent:#8ab4f8;--fill:#303134}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans",sans-serif}
+header{padding:calc(env(safe-area-inset-top) + 16px) 22px 10px;display:flex;align-items:center;gap:14px}
+header a{color:var(--ink);text-decoration:none;font-size:20px}
+header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.04em}
+main{padding:6px 22px 40px;max-width:720px;margin:0 auto}
+.tabs{display:flex;gap:20px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:8px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:10px 2px;border:none;background:none;color:var(--sub);font-size:14.5px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent}
+.tab.on{color:var(--ink);border-bottom-color:var(--ink)}
+.item{display:block;padding:17px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.item h2{font-size:16.5px;line-height:1.6;margin:0 0 6px;font-weight:700}
+.item p{margin:0;color:var(--sub);font-size:13.5px;line-height:1.7}
+.item .meta{margin-top:7px;font-size:12px;color:var(--sub)}
+.loading,.empty{color:var(--sub);padding:30px 0;font-size:14px}
+</style>
+</head>
+<body>
+<header><a href="./index.html" aria-label="戻る">←</a><h1>ニュース</h1></header>
+<main>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-q="ニュース">トップ</button>
+    <button class="tab" data-q="政治 ニュース">政治</button>
+    <button class="tab" data-q="経済 ニュース">経済</button>
+    <button class="tab" data-q="スポーツ ニュース">スポーツ</button>
+    <button class="tab" data-q="エンタメ ニュース">エンタメ</button>
+    <button class="tab" data-q="テクノロジー ニュース">テクノロジー</button>
+    <button class="tab" data-q="国際 ニュース">国際</button>
+  </div>
+  <div id="list"><div class="loading">読み込み中…</div></div>
+</main>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function load(q){
+  const box=document.getElementById('list');
+  box.innerHTML='<div class="loading">読み込み中…</div>';
+  try{
+    const res=await fetch('https://surge-search.proluce.workers.dev/?'+new URLSearchParams({q,tbm:'nws',start:0}));
+    const data=await res.json();
+    const items=data.news_results||data.organic_results||[];
+    box.innerHTML=items.length?items.map(it=>`
+      <a class="item" href="${esc(it.link||it.url||'#')}" target="_blank" rel="noopener">
+        <h2>${esc(it.title||'')}</h2>
+        ${it.snippet?`<p>${esc(it.snippet)}</p>`:''}
+        <div class="meta">${esc(it.source||it.displayed_link||'')}${it.date?' ・ '+esc(it.date):''}</div>
+      </a>`).join(''):'<div class="empty">ニュースが見つかりませんでした</div>';
+  }catch(e){ box.innerHTML='<div class="empty">読み込めませんでした。通信を確認してください。</div>'; }
+}
+document.querySelectorAll('#tabs .tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on'); load(t.dataset.q);
+});
+load('ニュース');
+</script>
+</body>
+</html>
