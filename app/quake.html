@@ -18,7 +18,15 @@ header .date{margin-left:auto;color:var(--sub);font-size:13px;font-weight:600}
 main{padding:6px 22px 110px;max-width:720px;margin:0 auto}
 h1{font-size:19px;margin:14px 0 4px}
 .updated{color:var(--sub);font-size:12.5px;margin-bottom:8px}
-.item{display:flex;gap:14px;padding:17px 0;border-bottom:1px solid var(--line)}
+.item{padding:17px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.item .row{display:flex;gap:14px}
+.detail{display:none;margin-top:14px;background:var(--fill);border-radius:14px;padding:16px 18px;font-size:13.5px;line-height:1.9}
+.item.open .detail{display:block}
+.detail h3{margin:12px 0 4px;font-size:13px;letter-spacing:.08em;color:var(--sub)}
+.detail h3:first-child{margin-top:0}
+.detail .pts{line-height:1.85}
+.chev{margin-left:auto;color:var(--sub);flex:none;align-self:center;font-size:15px;transition:transform .2s}
+.item.open .chev{transform:rotate(90deg)}
 .scale{flex:none;width:58px;height:58px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800}
 .scale small{font-size:9.5px;font-weight:700;opacity:.9}
 .scale b{font-size:21px;line-height:1.15}
@@ -68,10 +76,28 @@ async function load(){
       const prefs=[...new Set((d.points||[]).filter(p=>p.scale===e.maxScale).map(p=>p.pref))].join('・');
       const tsu=e.domesticTsunami&&e.domesticTsunami!=='None'&&e.domesticTsunami!=='Unknown'
         ?'<span class="tsunami">津波情報あり</span>':'';
-      return `<div class="item">
+      const byScale={};
+      (d.points||[]).forEach(pt=>{(byScale[pt.scale]=byScale[pt.scale]||[]).push(pt);});
+      const ptsHtml=Object.keys(byScale).sort((a,b)=>b-a).map(sc=>{
+        const byPref={};
+        byScale[sc].forEach(pt=>{(byPref[pt.pref]=byPref[pt.pref]||[]).push(pt.addr);});
+        return `<h3>震度${SCALE[sc]||sc}</h3><div class="pts">`+
+          Object.entries(byPref).map(([pref,addrs])=>`<b>${esc(pref)}</b>　${addrs.map(esc).join('、')}`).join('<br>')+'</div>';
+      }).join('');
+      const tsuText={'None':'津波の心配はありません','Unknown':'不明','Checking':'調査中','NonEffective':'若干の海面変動の可能性があります','Watch':'津波注意報','Warning':'津波警報'}[e.domesticTsunami]||e.domesticTsunami||'-';
+      return `<div class="item" onclick="this.classList.toggle('open')">
+        <div class="row">
         <div class="scale ${sclass(e.maxScale||10)}"><small>最大震度</small><b>${SCALE[e.maxScale]||'-'}</b></div>
         <div class="info"><h2>${esc(h.name||'震源不明')}</h2>
         <div class="meta">${t} 発生<br>マグニチュード ${h.magnitude??'-'} ・ 深さ ${h.depth===0?'ごく浅い':(h.depth??'-')+'km'}${prefs?'<br>最大震度：'+esc(prefs):''}</div>${tsu}</div>
+        <span class="chev">›</span></div>
+        <div class="detail">
+          <h3>震源</h3>
+          <div>${esc(h.name||'-')}（北緯${h.latitude??'-'}度・東経${h.longitude??'-'}度）<br>深さ ${h.depth===0?'ごく浅い':(h.depth??'-')+'km'} ・ マグニチュード ${h.magnitude??'-'}</div>
+          <h3>津波</h3><div>${esc(tsuText)}</div>
+          ${ptsHtml||'<h3>各地の震度</h3><div>情報がありません</div>'}
+          <h3>発表</h3><div>${esc(d.issue?.source||'気象庁')}　${esc((d.issue?.time||'').replace(/^(\d+)\/(\d+)\/(\d+) (\d+):(\d+).*/,'$2月$3日 $4:$5'))} 発表</div>
+        </div>
       </div>`;
     }).join(''):'<div class="empty">地震情報がありません</div>';
   }catch(e){ box.innerHTML='<div class="empty">読み込めませんでした。通信を確認してください。</div>'; }
