@@ -231,6 +231,9 @@ function go(page){
 document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>go(b.dataset.page));
 document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();go(a.dataset.go);});
 document.querySelectorAll('[data-search]').forEach(a=>a.onclick=e=>{e.preventDefault();startSearch(a.dataset.search);});
+// ニュース/天気ページのナビから来たとき、指定タブを開く
+const startPage=location.hash.replace('#','');
+if(['search','ai','apps','settings'].includes(startPage)) go(startPage);
 
 // アプリ一覧
 const APPS=[
