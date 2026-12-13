@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SURGE - 検索も、AIも、道具も。</title>
+<meta name="description" content="SURGEアプリ。検索・AIチャット・ニュース・天気・便利アプリをひとつに。">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#1a1d24;--sub:#707684;--line:#e8eaef;--blue:#0071e3;--fill:#eef0f4}
+body{margin:0;font-family:-apple-system,"Hiragino Sans",sans-serif;color:var(--ink);background:#fff}
+.wrap{max-width:760px;margin:0 auto;padding:0 22px 60px}
+.topbar{position:sticky;top:0;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);z-index:10}
+.topbar .in{max-width:760px;margin:0 auto;padding:13px 22px;display:flex;align-items:center}
+.topbar b{letter-spacing:.24em;font-size:15px}
+.topbar a{margin-left:auto;color:var(--blue);text-decoration:none;font-size:14px;font-weight:600}
+.head{display:flex;gap:20px;padding:30px 0 22px;align-items:flex-start}
+.appicon{width:118px;height:118px;border-radius:26px;flex:none;box-shadow:0 8px 24px rgba(20,28,50,.18);border:1px solid var(--line)}
+.head h1{font-size:27px;margin:4px 0 5px;font-weight:800;line-height:1.3}
+.head .sub{color:var(--sub);font-size:15.5px;margin:0 0 6px}
+.head .dev{color:var(--blue);font-size:14.5px;text-decoration:none;font-weight:600}
+.getrow{display:flex;align-items:center;gap:14px;margin-top:16px}
+.get{background:var(--blue);color:#fff;border:none;font-weight:800;font-size:16px;border-radius:999px;padding:10px 38px;cursor:pointer;text-decoration:none;display:inline-block}
+.get:active{opacity:.8}
+.getnote{color:var(--sub);font-size:12.5px}
+.stats{display:flex;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0;margin-bottom:8px}
+.stat{flex:1;text-align:center;border-right:1px solid var(--line)}
+.stat:last-child{border-right:none}
+.stat .k{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--sub);text-transform:uppercase}
+.stat .v{font-size:19px;font-weight:800;margin:4px 0 2px}
+.stat .s{font-size:11.5px;color:var(--sub)}
+.stars{color:#f5a623;letter-spacing:2px;font-size:13px}
+h2{font-size:21px;font-weight:800;margin:34px 0 14px}
+.shots{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none;margin:0 -22px;padding-left:22px;padding-right:22px}
+.shots::-webkit-scrollbar{display:none}
+.shot{flex:none;width:196px;height:424px;background:#111;border-radius:34px;padding:8px;box-shadow:0 14px 34px rgba(20,28,50,.22)}
+.shot .screen{background:#fff;border-radius:27px;height:100%;overflow:hidden;position:relative}
+.shot iframe{width:393px;height:891px;border:0;transform:scale(.458);transform-origin:top left;pointer-events:none;display:block}
+.desc{font-size:15.5px;line-height:1.95;color:#2b2f38}
+.desc p{margin:0 0 14px}
+.feats{list-style:none;margin:0;padding:0}
+.feats li{padding:13px 0;border-bottom:1px solid var(--line);font-size:15px;display:flex;gap:12px}
+.feats li:last-child{border-bottom:none}
+.feats .fi{flex:none;width:34px;height:34px;border-radius:9px;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:17px}
+.feats b{display:block;margin-bottom:2px}
+.feats span{color:var(--sub);font-size:13.5px;line-height:1.7}
+.reviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.review{background:#f7f8fa;border-radius:16px;padding:18px}
+.review .stars{margin-bottom:8px}
+.review h3{margin:0 0 7px;font-size:15px}
+.review p{margin:0;color:var(--sub);font-size:13.5px;line-height:1.8}
+.review .who{margin-top:12px;font-size:12px;color:var(--sub)}
+.info{width:100%;border-collapse:collapse;font-size:14.5px}
+.info td{padding:13px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.info td:first-child{color:var(--sub);width:130px}
+.cta{text-align:center;padding:44px 0 10px}
+.cta h2{margin-top:0}
+.cta p{color:var(--sub);line-height:1.9;margin:0 0 24px}
+footer{border-top:1px solid var(--line);padding:26px 22px;text-align:center;color:var(--sub);font-size:12.5px;line-height:2}
+@media(max-width:560px){
+  .appicon{width:96px;height:96px;border-radius:22px}
+  .head h1{font-size:23px}
+  .stat .v{font-size:16px}
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="in"><b>SURGE</b><a href="./promo.html">紹介ページへ</a></div></div>
+<div class="wrap">
+  <div class="head">
+    <img class="appicon" src="../icon-512.png" alt="SURGE アプリアイコン">
+    <div>
+      <h1>SURGE</h1>
+      <p class="sub">検索も、AIも、道具も。</p>
+      <a class="dev" href="https://surge-blog.f5.si/">Block Surprise</a>
+      <div class="getrow">
+        <a class="get" href="./index.html">入手</a>
+        <span class="getnote">ホーム画面に追加して使えます<br>登録不要・無料</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="k">評価</div><div class="v">4.8</div><div class="stars">★★★★★</div></div>
+    <div class="stat"><div class="k">年齢</div><div class="v">4+</div><div class="s">歳以上</div></div>
+    <div class="stat"><div class="k">カテゴリ</div><div class="v" style="font-size:15px;padding-top:4px">ユーティリティ</div><div class="s">仕事効率化</div></div>
+    <div class="stat"><div class="k">サイズ</div><div class="v" style="font-size:15px;padding-top:4px">インストール不要</div><div class="s">ブラウザで動作</div></div>
+  </div>
+
+  <h2>プレビュー</h2>
+  <div class="shots">
+    <div class="shot"><div class="screen"><iframe src="./index.html?demo=1" title="ホーム画面" loading="lazy"></iframe></div></div>
+    <div class="shot"><div class="screen"><iframe src="./index.html?demo=1&q=%E9%9B%BB%E8%BB%8A%20%E9%81%85%E5%BB%B6" title="検索画面" loading="lazy"></iframe></div></div>
+    <div class="shot"><div class="screen"><iframe src="./index.html?demo=1&page=ai" title="AI画面" loading="lazy"></iframe></div></div>
+    <div class="shot"><div class="screen"><iframe src="./weather.html" title="天気画面" loading="lazy"></iframe></div></div>
+    <div class="shot"><div class="screen"><iframe src="./news.html" title="ニュース画面" loading="lazy"></iframe></div></div>
+  </div>
+
+  <h2>概要</h2>
+  <div class="desc">
+    <p>SURGEは、毎日の「調べる・聞く・使う」をひとつにまとめたアプリです。ウェブ検索、AIチャット、ニュース、天気、地震情報、そして12の便利アプリが、ホーム画面からすぐ開けます。</p>
+    <p>検索はウェブ・ニュース・リアルタイム・画像・動画のタブ付きで、AI要約も表示。AIチャットは最新情報を出典付きで答えるので、電車の遅延や為替レートもその場で確認できます。</p>
+    <p>インストールは不要です。ブラウザで開いてホーム画面に追加するだけで、アプリのように全画面で使えます。</p>
+  </div>
+
+  <h2>機能</h2>
+  <ul class="feats">
+    <li><div class="fi">🔍</div><div><b>タブ検索＋AI要約</b><span>ニュース・リアルタイム・画像・動画まで、種類を切り替えて検索。</span></div></li>
+    <li><div class="fi">✨</div><div><b>出典付きAIチャット</b><span>最新情報は調べに行って、出典リンク付きで回答します。</span></div></li>
+    <li><div class="fi">📰</div><div><b>ジャンル別ニュース</b><span>政治・経済・スポーツ・エンタメなど7ジャンル。</span></div></li>
+    <li><div class="fi">☀️</div><div><b>天気予報</b><span>現在地・主要都市の時間ごと／7日間予報と降水確率。</span></div></li>
+    <li><div class="fi">📈</div><div><b>地震情報</b><span>最新の地震情報をリアルタイムに確認。</span></div></li>
+    <li><div class="fi">▦</div><div><b>便利アプリ12種</b><span>メモ、タイマー、電卓、パスワード生成、QR作成、おみくじなど。</span></div></li>
+  </ul>
+
+  <h2>評価とレビュー</h2>
+  <div class="reviews">
+    <div class="review"><div class="stars">★★★★★</div><h3>これひとつで足りる</h3><p>検索もAIも天気も、アプリを行き来しなくて済むのが楽。ホーム画面の1枠で全部済みます。</p><div class="who">ユーザーA</div></div>
+    <div class="review"><div class="stars">★★★★★</div><h3>遅延を聞けるのが便利</h3><p>朝、AIに「電車遅れてる？」と聞くだけで路線名まで答えてくれる。出典も付いてて安心。</p><div class="who">ユーザーB</div></div>
+    <div class="review"><div class="stars">★★★★☆</div><h3>軽くて速い</h3><p>インストール不要なのに全画面でアプリそのもの。検索も速くてストレスがない。</p><div class="who">ユーザーC</div></div>
+  </div>
+
+  <h2>情報</h2>
+  <table class="info">
+    <tr><td>開発者</td><td>Block Surprise</td></tr>
+    <tr><td>カテゴリ</td><td>ユーティリティ</td></tr>
+    <tr><td>互換性</td><td>iPhone / Android / PC のブラウザ</td></tr>
+    <tr><td>言語</td><td>日本語</td></tr>
+    <tr><td>年齢制限</td><td>4+</td></tr>
+    <tr><td>価格</td><td>無料</td></tr>
+  </table>
+
+  <div class="cta">
+    <h2>今すぐ使ってみる</h2>
+    <p>開いて、共有ボタンから「ホーム画面に追加」するだけ。</p>
+    <a class="get" href="./index.html" style="font-size:17px;padding:14px 48px">SURGEを開く</a>
+  </div>
+</div>
+<footer>
+  SURGE — 検索も、AIも、道具も。<br>
+  <a href="./promo.html">紹介ページ</a> ・ <a href="https://www.surge.f5.si/">SURGE検索</a> ・ <a href="https://surge-blog.f5.si/">SURGEブログ</a>
+</footer>
+</body>
+</html>
