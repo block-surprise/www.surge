@@ -126,12 +126,12 @@ footer a{color:var(--sub)}
 .card .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:16px}
 .card h3{margin:0 0 8px;font-size:16.5px}
 .card p{margin:0;color:#5f6572;font-size:13.5px;line-height:1.85}
-.steps{max-width:820px;margin:0 auto;padding:60px 22px 10px}
-.steps h2{text-align:center;font-size:30px;font-weight:800;margin:0 0 40px}
-.step{display:flex;gap:20px;padding:22px 0;border-bottom:1px solid #eef0f4}
-.step .num{flex:none;width:38px;height:38px;border-radius:50%;background:#1a1d24;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
-.step h3{margin:6px 0 6px;font-size:16.5px}
-.step p{margin:0;color:#5f6572;font-size:14px;line-height:1.85}
+section.steps#howto{max-width:820px;margin:0 auto;padding:60px 22px 10px;display:block}
+section.steps#howto h2{text-align:center;font-size:30px;font-weight:800;margin:0 0 40px}
+section.steps#howto .step{display:flex;gap:20px;padding:22px 0;border:none;border-bottom:1px solid #eef0f4;border-radius:0}
+section.steps#howto .step .num{flex:none;width:38px;height:38px;border-radius:50%;background:#1a1d24;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+section.steps#howto .step h3{margin:6px 0 6px;font-size:16.5px}
+section.steps#howto .step p{margin:0;color:#5f6572;font-size:14px;line-height:1.85}
 .faq{max-width:820px;margin:0 auto;padding:60px 22px 30px}
 .faq h2{text-align:center;font-size:30px;font-weight:800;margin:0 0 36px}
 .faq details{border-bottom:1px solid #eef0f4;padding:18px 2px}
@@ -213,13 +213,13 @@ h1,h2,h3,p,li,figcaption,summary{text-wrap:balance;word-break:keep-all;overflow-
   <a class="btn blue" href="./index.html" style="font-size:17px;padding:16px 42px">SURGEアプリを開く</a>
 </section>
 
+<section class="grid" id="more"><h2>もっと詳しく</h2><div class="cards"><div class="card"><div class="ic" style="background:#4285f4"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg></div><h3>検索</h3><p>ウェブ・ニュース・リアルタイム・画像・動画をタブで切り替え。AI要約も付きます。</p></div><div class="card"><div class="ic" style="background:#7b5cd6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></div><h3>AIチャット</h3><p>質問にその場で答えるAI。出典付きで最新情報にも対応します。</p></div><div class="card"><div class="ic" style="background:#e8710a"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div><h3>ニュース・天気・地震</h3><p>専用ページで見やすく。天気は現在地にも対応しています。</p></div><div class="card"><div class="ic" style="background:#1e8e3e"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></div><h3>便利アプリ12種</h3><p>パスワード生成・QRコード・単位換算など、道具もひとつに。</p></div></div></section>
+<section class="steps" id="howto"><h2>使い方は、3ステップ</h2><div class="step"><div class="num">1</div><div><h3>開く</h3><p>ブラウザでSURGEアプリを開きます。登録は不要です。</p></div></div><div class="step"><div class="num">2</div><div><h3>ホーム画面に追加</h3><p>共有ボタンから「ホーム画面に追加」を選ぶだけ。</p></div></div><div class="step"><div class="num">3</div><div><h3>アプリとして使う</h3><p>アイコンから開けば、アプリのように全画面で使えます。</p></div></div></section>
 <footer>
   SURGE — 検索も、AIも、道具も。<br>
   <a href="https://www.surge.f5.si/">SURGE検索</a> ・ <a href="https://surge.ad-hub.f5.si/ai/pro.html">SURGE PRO</a> ・ <a href="https://surge-blog.f5.si/">SURGEブログ</a>
 </footer>
 
-<section class="grid" id="more"><h2>もっと詳しく</h2><div class="cards"><div class="card"><div class="ic" style="background:#4285f4"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg></div><h3>検索</h3><p>ウェブ・ニュース・リアルタイム・画像・動画をタブで切り替え。AI要約も付きます。</p></div><div class="card"><div class="ic" style="background:#7b5cd6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></div><h3>AIチャット</h3><p>質問にその場で答えるAI。出典付きで最新情報にも対応します。</p></div><div class="card"><div class="ic" style="background:#e8710a"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div><h3>ニュース・天気・地震</h3><p>専用ページで見やすく。天気は現在地にも対応しています。</p></div><div class="card"><div class="ic" style="background:#1e8e3e"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></div><h3>便利アプリ12種</h3><p>パスワード生成・QRコード・単位換算など、道具もひとつに。</p></div></div></section>
-<section class="steps" id="howto"><h2>使い方は、3ステップ</h2><div class="step"><div class="num">1</div><div><h3>開く</h3><p>ブラウザでSURGEアプリを開きます。登録は不要です。</p></div></div><div class="step"><div class="num">2</div><div><h3>ホーム画面に追加</h3><p>共有ボタンから「ホーム画面に追加」を選ぶだけ。</p></div></div><div class="step"><div class="num">3</div><div><h3>アプリとして使う</h3><p>アイコンから開けば、アプリのように全画面で使えます。</p></div></div></section>
 <section class="faq" id="faq"><h2>よくある質問</h2><details><summary>料金はかかりますか？</summary><p>無料です。登録も不要です。</p></details><details><summary>アプリストアから入れますか？</summary><p>いいえ。ホーム画面に追加するだけで、アプリのように使えます。</p></details><details><summary>検索結果はどこに表示されますか？</summary><p>SURGEのページの中で表示されます。他のサイトへ飛ばされることはありません。</p></details></section>
 </body>
 </html>
