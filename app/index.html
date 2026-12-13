@@ -53,8 +53,8 @@ html[data-theme="dark"] .ai-summary{background:#182238;border-color:#2a3a5f}
 .sec{font-size:12px;font-weight:700;letter-spacing:.18em;color:var(--sub);margin:32px 0 14px}
 .apps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px;padding-top:4px}
 .apps a{text-align:center;text-decoration:none;color:var(--ink);font-size:11.5px;font-weight:500}
-.apps .ic{width:56px;height:56px;border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25);margin:0 auto 5px;display:flex;align-items:center;justify-content:center}
-.apps .ic svg{width:26px;height:26px}
+.apps .ic{width:56px;height:56px;border-radius:14px;background:var(--fill)!important;border:1px solid var(--line);margin:0 auto 5px;display:flex;align-items:center;justify-content:center}
+.apps .ic svg{width:26px;height:26px;stroke:var(--ink)!important}
 .chatlog{display:flex;flex-direction:column;gap:12px;padding-bottom:8px}
 .bubble{max-width:87%;padding:11px 14px;border-radius:17px;font-size:15px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
 .bubble.me{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:5px}
@@ -111,9 +111,9 @@ nav.tabbar button.on{color:var(--ink)}
     </form>
     <div class="quick">
       <a href="#" data-go="ai"><svg viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>AIに聞く</a>
-      <a href="#" data-search="地震"><svg viewBox="0 0 24 24" fill="none" stroke="#e0245e" stroke-width="2"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg>地震情報</a>
-      <a href="#" data-search="今日のニュース"><svg viewBox="0 0 24 24" fill="none" stroke="#1a56db" stroke-width="2"><rect x="3" y="5" width="15" height="14" rx="2"/><path d="M18 9h2a1 1 0 011 1v7a2 2 0 01-2 2M7 9h7M7 13h7M7 17h4"/></svg>ニュース</a>
-      <a href="#" data-search="天気"><svg viewBox="0 0 24 24" fill="none" stroke="#e8930c" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg>天気</a>
+      <a href="../earthquake.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="#e0245e" stroke-width="2"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg>地震情報</a>
+      <a href="../search.html?q=%E3%83%8B%E3%83%A5%E3%83%BC%E3%82%B9&tbm=nws" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="#1a56db" stroke-width="2"><rect x="3" y="5" width="15" height="14" rx="2"/><path d="M18 9h2a1 1 0 011 1v7a2 2 0 01-2 2M7 9h7M7 13h7M7 17h4"/></svg>ニュース</a>
+      <a href="../search.html?q=%E5%A4%A9%E6%B0%97" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="#e8930c" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg>天気</a>
     </div>
     <div class="sec">最近の検索</div>
     <div id="historyBox"><div class="empty">まだ検索履歴がありません</div></div>
