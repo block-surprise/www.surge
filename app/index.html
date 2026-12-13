@@ -393,6 +393,7 @@ $('chatInput').addEventListener('input',e=>{
 document.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>askAI(b.dataset.ask));
 
 const _params=new URLSearchParams(location.search);
+if(_params.get('demo')) $('today').textContent='1月1日（木）';
 if(_params.get('q')) startSearch(_params.get('q'));
 else if(_params.get('page')) go(_params.get('page'));
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
