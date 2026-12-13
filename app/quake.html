@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>地震情報 | SURGE</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#fff;--ink:#1a1d24;--sub:#707684;--line:#e8eaef;--fill:#eef0f4}
+@media(prefers-color-scheme:dark){:root{--bg:#202124;--ink:#eceef2;--sub:#9aa1af;--line:#3c4043;--fill:#303134}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans",sans-serif}
+#statusbar-shield{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:3000;pointer-events:none}
+header{padding:calc(env(safe-area-inset-top) + 20px) 22px 6px;display:flex;align-items:center;gap:9px}
+.logo{font-size:21px;font-weight:800;letter-spacing:.28em}
+header .date{margin-left:auto;color:var(--sub);font-size:13px;font-weight:600}
+main{padding:6px 22px 110px;max-width:720px;margin:0 auto}
+h1{font-size:19px;margin:14px 0 4px}
+.updated{color:var(--sub);font-size:12.5px;margin-bottom:8px}
+.item{display:flex;gap:14px;padding:17px 0;border-bottom:1px solid var(--line)}
+.scale{flex:none;width:58px;height:58px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800}
+.scale small{font-size:9.5px;font-weight:700;opacity:.9}
+.scale b{font-size:21px;line-height:1.15}
+.s1{background:#7fb3d5}.s2{background:#5b9bd5}.s3{background:#3f8f5f}.s4{background:#d9a400}
+.s5{background:#e07b24}.s6{background:#d64541}.s7{background:#8e2323}
+.info{min-width:0}
+.info h2{font-size:16.5px;margin:1px 0 5px;line-height:1.5}
+.info .meta{color:var(--sub);font-size:13px;line-height:1.75}
+.tsunami{display:inline-block;background:#d64541;color:#fff;font-size:11.5px;font-weight:800;border-radius:6px;padding:2px 8px;margin-top:5px}
+.loading,.empty{color:var(--sub);padding:30px 0;font-size:14px}
+nav.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);z-index:20}
+nav.tabbar a{flex:1;text-align:center;text-decoration:none;color:var(--sub);font-size:10.5px;font-weight:600;padding:5px 0 2px}
+nav.tabbar svg{width:23px;height:23px;display:block;margin:0 auto 2px}
+nav.tabbar a.on{color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="statusbar-shield"></div>
+<header><div class="logo">SURGE</div><div class="date" id="today"></div></header>
+<main>
+  <h1>地震情報</h1>
+  <div class="updated" id="updated"></div>
+  <div id="list"><div class="loading">読み込み中…</div></div>
+</main>
+<nav class="tabbar">
+  <a href="./index.html" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg>ホーム</a>
+  <a href="./index.html#search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>検索</a>
+  <a href="./index.html#ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>AI</a>
+  <a href="./index.html#apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>アプリ</a>
+  <a href="./index.html#settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg>設定</a>
+</nav>
+<script>
+const now=new Date();
+document.getElementById('today').textContent=`${now.getMonth()+1}月${now.getDate()}日（${'日月火水木金土'[now.getDay()]}）`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SCALE={10:'1',20:'2',30:'3',40:'4',45:'5弱',50:'5強',55:'6弱',60:'6強',70:'7'};
+const sclass=v=>v>=70?'s7':v>=55?'s6':v>=45?'s5':v>=40?'s4':v>=30?'s3':v>=20?'s2':'s1';
+async function load(){
+  const box=document.getElementById('list');
+  try{
+    const res=await fetch('https://api.p2pquake.net/v2/history?codes=551&limit=30');
+    const data=await res.json();
+    document.getElementById('updated').textContent='気象庁発表 ・ 1分ごとに自動更新';
+    box.innerHTML=data.length?data.map(d=>{
+      const e=d.earthquake||{},h=e.hypocenter||{};
+      const t=(e.time||'').replace(/^(\d+)\/(\d+)\/(\d+) (\d+):(\d+).*/,'$2月$3日 $4:$5');
+      const prefs=[...new Set((d.points||[]).filter(p=>p.scale===e.maxScale).map(p=>p.pref))].join('・');
+      const tsu=e.domesticTsunami&&e.domesticTsunami!=='None'&&e.domesticTsunami!=='Unknown'
+        ?'<span class="tsunami">津波情報あり</span>':'';
+      return `<div class="item">
+        <div class="scale ${sclass(e.maxScale||10)}"><small>最大震度</small><b>${SCALE[e.maxScale]||'-'}</b></div>
+        <div class="info"><h2>${esc(h.name||'震源不明')}</h2>
+        <div class="meta">${t} 発生<br>マグニチュード ${h.magnitude??'-'} ・ 深さ ${h.depth===0?'ごく浅い':(h.depth??'-')+'km'}${prefs?'<br>最大震度：'+esc(prefs):''}</div>${tsu}</div>
+      </div>`;
+    }).join(''):'<div class="empty">地震情報がありません</div>';
+  }catch(e){ box.innerHTML='<div class="empty">読み込めませんでした。通信を確認してください。</div>'; }
+}
+load(); setInterval(load,60000);
+</script>
+</body>
+</html>
