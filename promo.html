@@ -214,6 +214,27 @@ body{background:#fff}
 .tile .chips span{font-size:12px;font-weight:700;background:#fff;border:1px solid #e3e8f2;border-radius:999px;padding:6px 12px;color:#1d1d1f}
 .tile.dark .chips span{background:rgba(255,255,255,.14);border-color:transparent;color:#fff}
 @media(max-width:820px){.bento-grid{grid-template-columns:1fr 1fr}.tile.wide{grid-column:span 2}}
+
+/* 細部の整え */
+h1,h2,h3,.lead,.sub{text-wrap:balance}
+.nb{white-space:nowrap}
+@media(max-width:640px){
+  .big-hero{padding:72px 20px 16px}
+  .big-hero h1{font-size:40px;line-height:1.3}
+  .big-hero p{font-size:15.5px}
+  .showcase{padding:64px 20px;gap:36px}
+  .showcase h2{font-size:33px}
+  .showcase .lead{font-size:15px}
+  .spec{gap:12px 16px}
+  .bento{padding:24px 16px 64px}
+  .bento h2{font-size:30px}
+  .tile{padding:22px}
+  .tile h3{font-size:18px}
+  .tile .big{font-size:42px}
+  .final{padding:64px 20px 72px}
+  .phone{width:272px;height:556px}
+  .screen iframe{transform:scale(.638)}
+}
 </style>
 </head>
 <body id="top">
@@ -229,14 +250,14 @@ body{background:#fff}
 </nav>
 <section class="big-hero">
   <div class="kicker">SURGEシリーズ</div>
-  <h1>検索も、AIも、<span class="grad">道具も。</span></h1>
+  <h1><span class="nb">検索も、</span><span class="nb">AIも、</span><span class="nb grad">道具も。</span></h1>
   <p>作ってきたSURGEの仲間たち。どれも登録なし・無料で、開いた瞬間から使えます。</p>
 </section>
 
 <section class="showcase reveal">
   <div class="txt">
     <div class="tag reveal" style="color:#1a73e8">SURGE検索</div>
-    <h2>速くて、見やすい検索。</h2>
+    <h2><span class="nb">速くて、</span><span class="nb">見やすい検索。</span></h2>
     <div class="price">無料・登録不要</div><p class="lead">ウェブ・ニュース・リアルタイム・画像・動画をタブで切り替え。AIが要点をまとめて、結果はすべてページの中で表示されます。</p>
     <ul class="spec">
       <li>5つのタブ<small>目的に合わせて切り替え</small></li>
@@ -252,7 +273,7 @@ body{background:#fff}
 <div class="band"><section class="showcase rev reveal">
   <div class="txt">
     <div class="tag reveal" style="color:#7b5cd6">SURGE PRO</div>
-    <h2>開いて、すぐ話せるAI。</h2>
+    <h2><span class="nb">開いて、</span><span class="nb">すぐ話せるAI。</span></h2>
     <div class="price">無料・登録不要</div><p class="lead">文章でも声でも会話できるAIチャット。Liveなら電話みたいに話せて、声は8種類から選べます。最新情報は出典付きで。</p>
     <ul class="spec">
       <li>Live音声会話<small>割り込みOK、声8種類</small></li>
@@ -268,7 +289,7 @@ body{background:#fff}
 <section class="showcase reveal">
   <div class="txt">
     <div class="tag reveal" style="color:#1e8e3e">SURGEアプリ</div>
-    <h2>ひとつのアプリに、全部入り。</h2>
+    <h2><span class="nb">ひとつのアプリに、</span><span class="nb">全部入り。</span></h2>
     <div class="price">無料・登録不要</div><p class="lead">検索・AI・ニュース・天気・地震・便利アプリをひとつに。ホーム画面に追加するだけで、アプリのように使えます。</p>
     <ul class="spec">
       <li>検索とAI<small>タブ検索＋AI要約・チャット</small></li>
@@ -283,7 +304,7 @@ body{background:#fff}
 
 
 <section class="bento reveal">
-  <h2>知れば知るほど、<span class="grad">便利。</span></h2>
+  <h2><span class="nb">知れば知るほど、</span><span class="nb grad">便利。</span></h2>
   <p class="sub">検索、AI、道具。日常の「調べたい」「聞きたい」「片付けたい」を、ひとつのシリーズで。</p>
   <div class="bento-grid">
     <div class="tile wide purple">
@@ -330,7 +351,7 @@ body{background:#fff}
   </div>
 </section>
 <section class="final reveal">
-  <h2>まずは、開いてみてください。</h2>
+  <h2><span class="nb">まずは、</span><span class="nb">開いてみてください。</span></h2>
   <p>どれも登録なし・無料です。</p>
   <a class="btn blue" href="./index.html">SURGEを開く</a>
 </section>
