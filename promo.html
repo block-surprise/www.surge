@@ -241,6 +241,21 @@ h1,h2,h3,.lead,.sub{text-wrap:balance}
   .tile.blue{grid-column:span 2}
   .tile p{font-size:13px}
 }
+
+/* 比較ボックス */
+.compare{max-width:1080px;margin:0 auto;padding:30px 22px 80px}
+.compare h2{font-size:clamp(30px,5.4vw,44px);font-weight:800;letter-spacing:-.015em;text-align:center;margin:0 0 14px}
+.compare .sub{text-align:center;color:var(--sub);font-size:16px;line-height:1.9;margin:0 auto 40px;max-width:560px}
+.cmp-box{background:#f5f5f7;border-radius:26px;padding:14px 26px;overflow-x:auto}
+.cmp{width:100%;border-collapse:collapse;min-width:560px}
+.cmp th,.cmp td{padding:17px 12px;text-align:center;font-size:14.5px;border-bottom:1px solid #e3e3e8}
+.cmp tr:last-child td{border-bottom:none}
+.cmp th{font-size:15px}
+.cmp td:first-child,.cmp th:first-child{text-align:left;font-weight:700}
+.cmp .surge-col{background:#fff;border-radius:14px;font-weight:800;color:#1a73e8}
+.cmp .yes{color:#1e8e3e;font-weight:800}
+.cmp .no{color:#b0b3b8}
+.cmp-note{color:#6e6e73;font-size:12px;line-height:1.9;margin-top:16px;text-align:center}
 </style>
 </head>
 <body id="top">
@@ -252,7 +267,7 @@ h1,h2,h3,.lead,.sub{text-wrap:balance}
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 12 16 19 9"/></svg>
     </button>
   </div>
-  <div class="panel"><div class="panel-in"><div><h4>SURGEシリーズ</h4><a href="https://www.surge.f5.si/search-promo.html">SURGE検索<small>検索エンジン</small></a><a href="https://surge.ad-hub.f5.si/ai/promo.html">SURGE PRO<small>AIチャット</small></a><a href="https://www.surge.f5.si/app/promo.html">SURGEアプリ<small>検索もAIも道具も</small></a><a href="https://www.surge.f5.si/promo.html">まとめ<small>宣伝ページ一覧</small></a></div></div></div>
+  <div class="panel"><div class="panel-in"><div><h4>SURGEシリーズ</h4><a href="https://www.surge.f5.si/search-promo.html">SURGE検索<small>検索エンジン</small></a><a href="https://surge.ad-hub.f5.si/ai/promo.html">SURGE PRO<small>AIチャット</small></a><a href="https://www.surge.f5.si/app/promo.html">SURGEアプリ<small>検索もAIも道具も</small></a><a href="https://www.surge.f5.si/promo.html">まとめ<small>SURGEシリーズ</small></a></div></div></div>
 </nav>
 <section class="big-hero">
   <div class="kicker">SURGEシリーズ</div>
@@ -355,6 +370,16 @@ h1,h2,h3,.lead,.sub{text-wrap:balance}
       <div class="chips"><span>SURGE検索</span><span>SURGE PRO</span><span>SURGEアプリ</span></div>
     </div>
   </div>
+</section>
+
+<section class="compare reveal">
+  <h2><span class="nb">比べてみると、</span><span class="nb grad">SURGE。</span></h2>
+  <p class="sub">一般的なAIチャットや検索アプリと比べた、SURGEシリーズの特長です。</p>
+  <div class="cmp-box"><table class="cmp">
+    <tr><th></th><th class="surge-col">SURGEシリーズ</th><th>一般的なAIチャット</th><th>一般的な検索アプリ</th></tr>
+    <tr><td>登録なしで使える</td><td class="surge-col"><span class="yes">○</span></td><td class="no">△</td><td class="no">△</td></tr><tr><td>料金</td><td class="surge-col"><span class="yes">無料</span></td><td class="no">無料〜有料</td><td class="no">無料〜有料</td></tr><tr><td>声で会話できる</td><td class="surge-col"><span class="yes">○</span></td><td class="no">△</td><td class="no">△</td></tr><tr><td>最新情報＋出典</td><td class="surge-col"><span class="yes">○</span></td><td class="no">△</td><td class="no">○</td></tr><tr><td>画像を複数添付</td><td class="surge-col"><span class="yes">○</span></td><td class="no">△</td><td class="no">△</td></tr><tr><td>検索・AI・道具がひとつに</td><td class="surge-col"><span class="yes">○</span></td><td class="no">△</td><td class="no">△</td></tr><tr><td>ホーム画面に追加してアプリ化</td><td class="surge-col"><span class="yes">○</span></td><td class="no">○</td><td class="no">○</td></tr>
+  </table></div>
+  <p class="cmp-note">○：対応　△：サービスやプランによる　※一般的な傾向との比較です</p>
 </section>
 <section class="final reveal">
   <h2><span class="nb">まずは、</span><span class="nb">開いてみてください。</span></h2>
