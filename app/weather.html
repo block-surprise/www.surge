@@ -11,9 +11,10 @@
 :root{--bg:#fff;--ink:#1a1d24;--sub:#707684;--line:#e8eaef;--accent:#1a73e8;--fill:#eef0f4}
 @media(prefers-color-scheme:dark){:root{--bg:#202124;--ink:#eceef2;--sub:#9aa1af;--line:#3c4043;--accent:#8ab4f8;--fill:#303134}}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans",sans-serif}
-header{padding:calc(env(safe-area-inset-top) + 16px) 22px 10px;display:flex;align-items:center;gap:14px}
-header a{color:var(--ink);text-decoration:none;font-size:20px}
-header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.04em}
+#statusbar-shield{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:3000;pointer-events:none}
+header{padding:calc(env(safe-area-inset-top) + 20px) 22px 6px;display:flex;align-items:center;gap:9px}
+.logo{font-size:21px;font-weight:800;letter-spacing:.28em;color:var(--ink)}
+header .date{margin-left:auto;color:var(--sub);font-size:13px;font-weight:600}
 main{padding:6px 22px 110px;max-width:720px;margin:0 auto}
 .places{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
 .places::-webkit-scrollbar{display:none}
@@ -49,7 +50,11 @@ nav.tabbar a.on{color:var(--ink)}
 </style>
 </head>
 <body>
-<header><a href="./index.html" aria-label="戻る">←</a><h1>天気</h1></header>
+<div id="statusbar-shield"></div>
+<header>
+  <div class="logo">SURGE</div>
+  <div class="date" id="today"></div>
+</header>
 <main>
   <div class="places" id="places"></div>
   <div id="content"><div class="loading">読み込み中…</div></div>
@@ -64,6 +69,8 @@ nav.tabbar a.on{color:var(--ink)}
 </nav>
 
 <script>
+const now=new Date();
+document.getElementById('today').textContent=`${now.getMonth()+1}月${now.getDate()}日（${'日月火水木金土'[now.getDay()]}）`;
 const PLACES=[
  ['現在地',null,null],['東京',35.68,139.69],['大阪',34.69,135.50],['名古屋',35.18,136.91],
  ['福岡',33.59,130.40],['札幌',43.06,141.35],['仙台',38.27,140.87],['広島',34.39,132.46],

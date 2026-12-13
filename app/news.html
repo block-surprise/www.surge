@@ -11,9 +11,10 @@
 :root{--bg:#fff;--ink:#1a1d24;--sub:#707684;--line:#e8eaef;--accent:#1a73e8;--fill:#eef0f4}
 @media(prefers-color-scheme:dark){:root{--bg:#202124;--ink:#eceef2;--sub:#9aa1af;--line:#3c4043;--accent:#8ab4f8;--fill:#303134}}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans",sans-serif}
-header{padding:calc(env(safe-area-inset-top) + 16px) 22px 10px;display:flex;align-items:center;gap:14px}
-header a{color:var(--ink);text-decoration:none;font-size:20px}
-header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.04em}
+#statusbar-shield{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:3000;pointer-events:none}
+header{padding:calc(env(safe-area-inset-top) + 20px) 22px 6px;display:flex;align-items:center;gap:9px}
+.logo{font-size:21px;font-weight:800;letter-spacing:.28em;color:var(--ink)}
+header .date{margin-left:auto;color:var(--sub);font-size:13px;font-weight:600}
 main{padding:6px 22px 110px;max-width:720px;margin:0 auto}
 .tabs{display:flex;gap:20px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:8px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
@@ -31,7 +32,11 @@ nav.tabbar a.on{color:var(--ink)}
 </style>
 </head>
 <body>
-<header><a href="./index.html" aria-label="戻る">←</a><h1>ニュース</h1></header>
+<div id="statusbar-shield"></div>
+<header>
+  <div class="logo">SURGE</div>
+  <div class="date" id="today"></div>
+</header>
 <main>
   <div class="tabs" id="tabs">
     <button class="tab on" data-q="ニュース">トップ</button>
@@ -53,6 +58,8 @@ nav.tabbar a.on{color:var(--ink)}
 </nav>
 
 <script>
+const now=new Date();
+document.getElementById('today').textContent=`${now.getMonth()+1}月${now.getDate()}日（${'日月火水木金土'[now.getDay()]}）`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function load(q){
   const box=document.getElementById('list');
