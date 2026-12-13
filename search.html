@@ -1130,6 +1130,29 @@
     }
 
     (function initSearch() {
+      // 宣伝ページ用デモ（API・AIを一切呼ばない）
+      const demo = new URLSearchParams(location.search).get('demo');
+      if (demo) {
+        const samples = {
+          web: { q: '富士山 高さ', summary: '富士山の標高は3,776mで、日本で一番高い山です。静岡県と山梨県にまたがっています。',
+            data: { organic_results: [
+              { title: '富士山 - Wikipedia', link: 'https://ja.wikipedia.org/wiki/%E5%AF%8C%E5%A3%AB%E5%B1%B1', displayed_link: 'ja.wikipedia.org', snippet: '富士山は、静岡県と山梨県にまたがる活火山。標高3,776.12mで、日本最高峰の独立峰である。' },
+              { title: '富士登山オフィシャルサイト', link: 'https://www.fujisan-climb.jp/', displayed_link: 'fujisan-climb.jp', snippet: '富士山の登山シーズンやルート、山小屋の情報を紹介しています。' },
+              { title: '富士山の標高はなぜ3,776m？', link: 'https://www.gsi.go.jp/', displayed_link: 'gsi.go.jp', snippet: '国土地理院による測量の歴史と、標高の決まり方を解説します。' }
+            ] } },
+          rt: { q: '電車 遅延', summary: '現在、首都圏の主要路線では大きな遅延は報告されていません。',
+            data: { organic_results: [
+              { title: '運行情報 - Yahoo!路線情報', link: 'https://transit.yahoo.co.jp/', displayed_link: 'transit.yahoo.co.jp', snippet: '関東エリアの運行情報をリアルタイムで確認できます。' },
+              { title: 'JR東日本 運行情報', link: 'https://traininfo.jreast.co.jp/', displayed_link: 'traininfo.jreast.co.jp', snippet: 'JR東日本各線の運行状況・遅延証明書はこちら。' }
+            ] } }
+        };
+        const sm = samples[demo] || samples.web;
+        document.getElementById('searchInput').value = sm.q;
+        document.getElementById('aiSummaryBox').style.display = 'block';
+        document.getElementById('aiSummaryContent').innerText = sm.summary;
+        renderResults('web', sm.data, false);
+        return;
+      }
       const q = new URLSearchParams(location.search).get('q');
       if (!q) return;
       document.getElementById('searchInput').value = q;
