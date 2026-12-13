@@ -39,7 +39,29 @@ h2{font-size:21px;font-weight:800;margin:34px 0 14px}
 .shot p{margin:0 0 16px;font-size:12.5px;opacity:.75;font-weight:600}
 .shot .mini{width:172px;height:372px;background:#111;border-radius:30px;padding:7px;margin:0 auto;box-shadow:0 16px 36px rgba(20,28,50,.3)}
 .shot .screen{background:#fff;border-radius:24px;height:100%;overflow:hidden;position:relative}
-.shot iframe{width:393px;height:905px;border:0;transform:scale(.402);transform-origin:top left;pointer-events:none;display:block}
+.shot .mini{overflow:hidden}
+.mscreen{background:#fff;height:100%;text-align:left;padding:16px 13px;font-size:11px;color:#1a1d24}
+.mscreen .mlogo{font-weight:800;letter-spacing:.24em;font-size:13px}
+.mscreen .mdate{float:right;color:#707684;font-size:9px;font-weight:600;margin-top:3px}
+.mscreen .msearch{clear:both;display:flex;align-items:center;border-radius:999px;box-shadow:0 1px 5px rgba(32,33,36,.2);padding:4px 4px 4px 12px;margin:12px 0;color:#707684;font-size:11px}
+.mscreen .msearch b{margin-left:auto;background:#1a1d24;color:#fff;border-radius:999px;padding:6px 11px;font-size:10px}
+.mscreen .mquick{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:8.5px;font-weight:600;gap:4px}
+.mscreen .mquick .qi{width:34px;height:34px;border-radius:50%;background:#eef0f4;display:flex;align-items:center;justify-content:center;margin:0 auto 4px;font-size:15px}
+.mscreen .msec{font-size:8.5px;font-weight:700;letter-spacing:.16em;color:#707684;margin:15px 0 8px}
+.mscreen .mchips span{display:inline-block;border:1px solid #e8eaef;border-radius:999px;padding:4px 9px;font-size:9px;margin:0 3px 5px 0}
+.mscreen .mapps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 4px;text-align:center;font-size:8px}
+.mscreen .mapps .ic{width:36px;height:36px;border-radius:10px;background:#eef0f4;border:1px solid #e8eaef;display:flex;align-items:center;justify-content:center;margin:0 auto 3px;font-size:16px}
+.mscreen .mresult{padding:10px 0;border-bottom:1px solid #e8eaef}
+.mscreen .mresult b{color:#1a73e8;font-size:11.5px;line-height:1.5;display:block}
+.mscreen .mresult p{margin:3px 0 0;color:#707684;font-size:9.5px;line-height:1.6}
+.mscreen .mbubble{max-width:86%;padding:8px 10px;border-radius:13px;font-size:10.5px;line-height:1.6;margin-bottom:8px}
+.mscreen .mbubble.me{margin-left:auto;background:#1a1d24;color:#fff;border-bottom-right-radius:4px}
+.mscreen .mbubble.ai{background:#eef0f4;border-bottom-left-radius:4px}
+.shot.first{background:#fff;border:1px solid var(--line);text-align:left;padding:28px 20px 0}
+.shot.first h3{font-size:23px;line-height:1.45;color:#174ea6}
+.shot.first ul{list-style:none;margin:18px 0 0;padding:0;font-size:14px;font-weight:700}
+.shot.first li{padding:11px 0;border-bottom:1px solid var(--line)}
+.shot.first .mini{position:absolute;right:-34px;bottom:-46px;transform:rotate(11deg)}
 .desc{font-size:15.5px;line-height:1.95;color:#2b2f38}
 .desc p{margin:0 0 14px}
 .feats{list-style:none;margin:0;padding:0}
@@ -93,11 +115,40 @@ footer{border-top:1px solid var(--line);padding:26px 22px;text-align:center;colo
 
   <h2>プレビュー</h2><div style="color:var(--sub);font-size:13px;font-weight:600;margin:-6px 0 12px">iPhone</div>
   <div class="shots">
-    <div class="shot" style="background:#e8f0fe;color:#174ea6"><h3>検索も、AIも、道具も。</h3><p>ひとつのアプリに</p><div class="mini"><div class="screen"><iframe src="./index.html?demo=1" title="ホーム" loading="lazy"></iframe></div></div></div>
-    <div class="shot" style="background:#1a1d24;color:#fff"><h3>答えに、最短で。</h3><p>タブ検索＋AI要約</p><div class="mini"><div class="screen"><iframe src="./index.html?demo=1&q=%E9%9B%BB%E8%BB%8A%20%E9%81%85%E5%BB%B6" title="検索" loading="lazy"></iframe></div></div></div>
-    <div class="shot" style="background:#f3e8fd;color:#5b21b6"><h3>聞けば、調べて答える。</h3><p>出典付きAIチャット</p><div class="mini"><div class="screen"><iframe src="./index.html?demo=1&page=ai" title="AI" loading="lazy"></iframe></div></div></div>
-    <div class="shot" style="background:#e6f4ea;color:#137333"><h3>今日の天気、ひと目で。</h3><p>時間ごと・7日間予報</p><div class="mini"><div class="screen"><iframe src="./weather.html" title="天気" loading="lazy"></iframe></div></div></div>
-    <div class="shot" style="background:#fce8e6;color:#a50e0e"><h3>ニュースも、ここで。</h3><p>ジャンル別に最新情報</p><div class="mini"><div class="screen"><iframe src="./news.html" title="ニュース" loading="lazy"></iframe></div></div></div>
+    <div class="shot first"><h3>調べものは<br>アプリ1つで完結</h3>
+      <ul><li>🔍　検索</li><li>✨　AIチャット</li><li>📰　ニュース</li><li>☀️　天気</li></ul>
+      <div class="mini"><div class="screen"><div class="mscreen"><span class="mlogo">SURGE</span><span class="mdate">1月1日（木）</span>
+<div class="msearch">検索する<b>検索</b></div>
+<div class="mquick"><div><div class="qi">✨</div>AIに聞く</div><div><div class="qi">📈</div>地震情報</div><div><div class="qi">📰</div>ニュース</div><div><div class="qi">☀️</div>天気</div></div>
+<div class="msec">最近の検索</div><div class="mchips"><span>電車 遅延</span><span>ドル円</span></div>
+<div class="msec">アプリ</div>
+<div class="mapps"><div><div class="ic">📝</div>メモ</div><div><div class="ic">✅</div>やること</div><div><div class="ic">⏱️</div>タイマー</div><div><div class="ic">📖</div>辞書</div><div><div class="ic">🧮</div>電卓</div><div><div class="ic">🔑</div>パスワード</div><div><div class="ic">🔳</div>QR作成</div><div><div class="ic">⛩️</div>おみくじ</div></div></div></div></div></div>
+    <div class="shot" style="background:#e8f0fe;color:#174ea6"><h3>答えに、最短で。</h3><p>タブ検索＋AI要約</p><div class="mini"><div class="screen"><div class="mscreen"><span class="mlogo">SURGE</span>
+<div class="msearch">電車 遅延<b>検索</b></div>
+<div style="display:flex;gap:13px;font-size:10.5px;font-weight:600;color:#707684;border-bottom:1px solid #e8eaef;padding-bottom:7px"><span style="color:#1a1d24;border-bottom:2.5px solid #1a1d24;padding-bottom:5px">すべて</span><span>ニュース</span><span>リアルタイム</span></div>
+<div class="mresult"><b>運行情報 | JR東日本</b><p>現在の運行状況と遅延情報をお知らせします。</p></div>
+<div class="mresult"><b>Yahoo!路線情報 運行情報</b><p>遅延・運転見合わせのある路線を一覧で確認できます。</p></div>
+<div class="mresult"><b>東京メトロ 運行情報</b><p>各路線の運転状況をリアルタイムに表示。</p></div></div></div></div></div>
+    <div class="shot" style="background:#f3e8fd;color:#5b21b6"><h3>聞けば、調べて答える。</h3><p>出典付きAIチャット</p><div class="mini"><div class="screen"><div class="mscreen"><span class="mlogo">SURGE</span>
+<div style="margin-top:16px"><div class="mbubble me">電車は遅延してる？</div>
+<div class="mbubble ai">現在、東海道本線で列車遅延、京成本線で運転見合わせが発生しています。</div>
+<div class="mbubble me">ありがとう！</div>
+<div class="mbubble ai">どういたしまして。お気をつけて行ってらっしゃい。</div></div></div></div></div></div>
+    <div class="shot" style="background:#e6f4ea;color:#137333"><h3>今日の天気、ひと目で。</h3><p>時間ごと・7日間予報</p><div class="mini"><div class="screen"><div class="mscreen"><b style="font-size:13px">←　天気</b>
+<div style="text-align:center;padding:20px 0 6px"><div style="color:#707684;font-weight:700;font-size:11px;letter-spacing:.1em">東京</div>
+<div style="font-size:52px;font-weight:200;line-height:1.2">14°</div><div style="font-weight:700">☀️ 晴れ</div>
+<div style="color:#707684;font-size:10.5px;margin-top:3px">最高 16° ／ 最低 7°</div></div>
+<div class="msec">時間ごと</div>
+<div style="display:flex;gap:4px;text-align:center;font-size:9.5px">
+<div style="flex:1;background:#eef0f4;border-radius:9px;padding:8px 0">14時<br>☀️<br><b>14°</b></div>
+<div style="flex:1;background:#eef0f4;border-radius:9px;padding:8px 0">15時<br>☀️<br><b>14°</b></div>
+<div style="flex:1;background:#eef0f4;border-radius:9px;padding:8px 0">16時<br>🌤️<br><b>13°</b></div>
+<div style="flex:1;background:#eef0f4;border-radius:9px;padding:8px 0">17時<br>🌤️<br><b>11°</b></div></div></div></div></div></div>
+    <div class="shot" style="background:#fce8e6;color:#a50e0e"><h3>ニュースも、ここで。</h3><p>ジャンル別に最新情報</p><div class="mini"><div class="screen"><div class="mscreen"><b style="font-size:13px">←　ニュース</b>
+<div style="display:flex;gap:13px;font-size:10.5px;font-weight:600;color:#707684;border-bottom:1px solid #e8eaef;padding:12px 0 7px"><span style="color:#1a1d24;border-bottom:2.5px solid #1a1d24;padding-bottom:5px">トップ</span><span>政治</span><span>経済</span><span>スポーツ</span></div>
+<div class="mresult"><b>今日の主要ニュース</b><p>最新の出来事をまとめてお届けします。</p></div>
+<div class="mresult"><b>経済指標が発表</b><p>市場は小幅な値動きとなっています。</p></div>
+<div class="mresult"><b>週末の天気は晴れ</b><p>全国的に穏やかな週末になりそうです。</p></div></div></div></div></div>
   </div>
 
   <h2>概要</h2>
