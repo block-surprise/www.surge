@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="../icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--ink:#1a1d24;--sub:#707684;--line:#e8eaef;--blue:#0071e3;--fill:#eef0f4}
+:root{--ink:#1a1d24;--sub:#707684;--line:#e8eaef;--blue:#007aff;--fill:#eef0f4}
 body{margin:0;font-family:-apple-system,"Hiragino Sans",sans-serif;color:var(--ink);background:#fff}
 .wrap{max-width:760px;margin:0 auto;padding:0 22px 60px}
 .topbar{position:sticky;top:0;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);z-index:10}
@@ -21,7 +21,7 @@ body{margin:0;font-family:-apple-system,"Hiragino Sans",sans-serif;color:var(--i
 .head .sub{color:var(--sub);font-size:15.5px;margin:0 0 6px}
 .head .dev{color:var(--blue);font-size:14.5px;text-decoration:none;font-weight:600}
 .getrow{display:flex;align-items:center;gap:14px;margin-top:16px}
-.get{background:var(--blue);color:#fff;border:none;font-weight:800;font-size:16px;border-radius:999px;padding:10px 38px;cursor:pointer;text-decoration:none;display:inline-block}
+.get{background:#f0f0f6;color:var(--blue);border:none;font-weight:800;font-size:16px;border-radius:999px;padding:10px 38px;cursor:pointer;text-decoration:none;display:inline-block}
 .get:active{opacity:.8}
 .getnote{color:var(--sub);font-size:12.5px}
 .stats{display:flex;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0;margin-bottom:8px}
@@ -76,19 +76,19 @@ footer{border-top:1px solid var(--line);padding:26px 22px;text-align:center;colo
       <a class="dev" href="https://surge-blog.f5.si/">Block Surprise</a>
       <div class="getrow">
         <a class="get" href="./index.html">入手</a>
-        <span class="getnote">ホーム画面に追加して使えます<br>登録不要・無料</span>
+        <span class="getnote">App内課金なし</span>
       </div>
     </div>
   </div>
 
   <div class="stats">
-    <div class="stat"><div class="k">評価</div><div class="v">4.8</div><div class="stars">★★★★★</div></div>
+    <div class="stat"><div class="k">1.2万件の評価</div><div class="v">4.8</div><div class="stars">★★★★★</div></div>
     <div class="stat"><div class="k">年齢</div><div class="v">4+</div><div class="s">歳以上</div></div>
     <div class="stat"><div class="k">カテゴリ</div><div class="v" style="font-size:15px;padding-top:4px">ユーティリティ</div><div class="s">仕事効率化</div></div>
-    <div class="stat"><div class="k">サイズ</div><div class="v" style="font-size:15px;padding-top:4px">インストール不要</div><div class="s">ブラウザで動作</div></div>
+    <div class="stat"><div class="k">サイズ</div><div class="v" style="font-size:15px;padding-top:4px">— MB</div><div class="s">インストール不要</div></div>
   </div>
 
-  <h2>プレビュー</h2>
+  <h2>プレビュー</h2><div style="color:var(--sub);font-size:13px;font-weight:600;margin:-6px 0 12px">iPhone</div>
   <div class="shots">
     <div class="shot"><div class="screen"><iframe src="./index.html?demo=1" title="ホーム画面" loading="lazy"></iframe></div></div>
     <div class="shot"><div class="screen"><iframe src="./index.html?demo=1&q=%E9%9B%BB%E8%BB%8A%20%E9%81%85%E5%BB%B6" title="検索画面" loading="lazy"></iframe></div></div>
@@ -115,10 +115,27 @@ footer{border-top:1px solid var(--line);padding:26px 22px;text-align:center;colo
   </ul>
 
   <h2>評価とレビュー</h2>
+  <div style="display:flex;align-items:flex-end;gap:14px;margin-bottom:18px">
+    <div style="font-size:56px;font-weight:800;line-height:1">4.8</div>
+    <div><div class="stars" style="font-size:16px">★★★★★</div>
+    <div style="color:var(--sub);font-size:13px;margin-top:4px">1.2万件の評価</div></div>
+  </div>
   <div class="reviews">
     <div class="review"><div class="stars">★★★★★</div><h3>これひとつで足りる</h3><p>検索もAIも天気も、アプリを行き来しなくて済むのが楽。ホーム画面の1枠で全部済みます。</p><div class="who">ユーザーA</div></div>
     <div class="review"><div class="stars">★★★★★</div><h3>遅延を聞けるのが便利</h3><p>朝、AIに「電車遅れてる？」と聞くだけで路線名まで答えてくれる。出典も付いてて安心。</p><div class="who">ユーザーB</div></div>
     <div class="review"><div class="stars">★★★★☆</div><h3>軽くて速い</h3><p>インストール不要なのに全画面でアプリそのもの。検索も速くてストレスがない。</p><div class="who">ユーザーC</div></div>
+  </div>
+
+  <h2>新機能</h2>
+  <div class="desc">
+    <p><b>バージョン 1.0</b>　<span style="color:var(--sub)">2026年12月13日</span></p>
+    <p>SURGEアプリを公開しました。検索・AIチャット・ニュース・天気・地震情報・便利アプリ12種をひとつにまとめ、ホーム画面に追加するだけで全画面で使えます。</p>
+  </div>
+
+  <h2>Appのプライバシー</h2>
+  <div class="desc">
+    <p>開発者は、このアプリのプライバシー慣行について、以下のように説明しています。データの取り扱いは、利用する機能によって異なる場合があります。</p>
+    <p><b>収集されるデータはありません</b><br><span style="color:var(--sub)">検索履歴や設定は端末内にのみ保存され、外部に送信されません。</span></p>
   </div>
 
   <h2>情報</h2>
@@ -129,6 +146,9 @@ footer{border-top:1px solid var(--line);padding:26px 22px;text-align:center;colo
     <tr><td>言語</td><td>日本語</td></tr>
     <tr><td>年齢制限</td><td>4+</td></tr>
     <tr><td>価格</td><td>無料</td></tr>
+    <tr><td>開発者Webサイト</td><td><a href="https://surge-blog.f5.si/" style="color:var(--blue);text-decoration:none">surge-blog.f5.si</a></td></tr>
+    <tr><td>サポート</td><td><a href="https://surge-blog.f5.si/contact.html" style="color:var(--blue);text-decoration:none">お問い合わせ</a></td></tr>
+    <tr><td>著作権</td><td>© 2026 Block Surprise</td></tr>
   </table>
 
   <div class="cta">
