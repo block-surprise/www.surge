@@ -31,7 +31,9 @@ header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.88);backdro
 .phone-wrap::before{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:#e8f0fe;top:50%;left:50%;transform:translate(-50%,-50%)}
 .phone{position:relative;width:288px;height:590px;background:#111;border-radius:46px;padding:11px;box-shadow:0 34px 70px rgba(20,28,50,.32),inset 0 0 0 2px #333;transform:rotate(2deg)}
 .phone::before{content:"";position:absolute;top:11px;left:50%;transform:translateX(-50%);width:96px;height:24px;background:#111;border-radius:0 0 16px 16px;z-index:3}
-.screen{background:#fff;border-radius:36px;height:100%;overflow:hidden;display:flex;flex-direction:column;font-size:13px}
+.screen{background:#fff;border-radius:36px;height:100%;overflow:hidden;position:relative}
+.screen iframe{width:390px;height:844px;border:0;transform:scale(.682);transform-origin:top left;pointer-events:none}
+.phone.small .screen iframe{transform:scale(.554)}
 .s-head{padding:38px 18px 4px;display:flex;align-items:center}
 .s-logo{font-size:18px;font-weight:800;letter-spacing:.24em}
 .s-date{margin-left:auto;color:#707684;font-size:11px;font-weight:600}
@@ -122,40 +124,7 @@ footer a{color:var(--sub)}
     <div class="note">登録不要・無料。インストールも不要です。</div>
   </div>
   <div class="phone-wrap">
-    <div class="phone">
-      <div class="screen">
-        <div class="s-head"><div class="s-logo">SURGE</div><div class="s-date">12月13日（日）</div></div>
-        <div class="s-body">
-          <div class="s-search">検索する<b>検索</b></div>
-          <div class="s-quick">
-            <div><div class="qi">✨</div>AIに聞く</div>
-            <div><div class="qi">📈</div>地震情報</div>
-            <div><div class="qi">📰</div>ニュース</div>
-            <div><div class="qi">☀️</div>天気</div>
-          </div>
-          <div class="s-sec">最近の検索</div>
-          <div class="s-chips"><span>電車 遅延</span><span>ドル円</span><span>明日の天気</span></div>
-          <div class="s-sec">アプリ</div>
-          <div class="s-apps">
-            <div><div class="ic">📝</div>メモ</div>
-            <div><div class="ic">✅</div>やること</div>
-            <div><div class="ic">⏱️</div>タイマー</div>
-            <div><div class="ic">📖</div>辞書</div>
-            <div><div class="ic">🧮</div>電卓</div>
-            <div><div class="ic">🔑</div>パスワード</div>
-            <div><div class="ic">🔳</div>QR作成</div>
-            <div><div class="ic">⛩️</div>おみくじ</div>
-          </div>
-        </div>
-        <div class="s-tabbar">
-          <div class="on"><span class="ti">⌂</span>ホーム</div>
-          <div><span class="ti">🔍</span>検索</div>
-          <div><span class="ti">✨</span>AI</div>
-          <div><span class="ti">▦</span>アプリ</div>
-          <div><span class="ti">⚙️</span>設定</div>
-        </div>
-      </div>
-    </div>
+    <div class="phone"><div class="screen"><iframe src="./index.html" title="SURGEアプリ ホーム画面" loading="lazy"></iframe></div></div>
   </div>
 </section>
 
@@ -177,54 +146,15 @@ footer a{color:var(--sub)}
     <h2>画面イメージ</h2>
     <div class="phones">
       <figure>
-        <div class="phone small"><div class="screen">
-          <div class="s-head"><div class="s-logo">SURGE</div></div>
-          <div class="s-body">
-            <div class="s-search">電車 遅延<b>検索</b></div>
-            <div style="display:flex;gap:16px;font-size:12px;font-weight:600;color:#707684;border-bottom:1px solid #e8eaef;padding-bottom:8px">
-              <span style="color:#1a1d24;border-bottom:3px solid #1a1d24;padding-bottom:6px">すべて</span><span>ニュース</span><span>リアルタイム</span><span>画像</span>
-            </div>
-            <div class="result"><b>運行情報 | JR東日本</b><p>現在の運行状況と遅延情報をお知らせします。</p></div>
-            <div class="result"><b>Yahoo!路線情報 運行情報</b><p>遅延・運転見合わせのある路線を一覧で確認できます。</p></div>
-            <div class="result"><b>東京メトロ 運行情報</b><p>各路線の運転状況をリアルタイムに表示。</p></div>
-          </div>
-          <div class="s-tabbar"><div><span class="ti">⌂</span>ホーム</div><div class="on"><span class="ti">🔍</span>検索</div><div><span class="ti">✨</span>AI</div><div><span class="ti">▦</span>アプリ</div><div><span class="ti">⚙️</span>設定</div></div>
-        </div></div>
+        <div class="phone small"><div class="screen"><iframe src="./index.html?q=%E9%9B%BB%E8%BB%8A%20%E9%81%85%E5%BB%B6" title="検索画面" loading="lazy"></iframe></div></div>
         <figcaption>検索<small>タブとAI要約で、答えに最短で</small></figcaption>
       </figure>
       <figure>
-        <div class="phone small"><div class="screen">
-          <div class="s-head"><div class="s-logo">SURGE</div></div>
-          <div class="s-body">
-            <div class="bubble me">電車は遅延してる？</div>
-            <div class="bubble ai">現在、東海道本線で列車遅延、京成本線で運転見合わせが発生しています。詳しくは出典をご確認ください。</div>
-            <div class="bubble me">ありがとう！</div>
-            <div class="bubble ai">どういたしまして。お気をつけて行ってらっしゃい。</div>
-          </div>
-          <div class="s-tabbar"><div><span class="ti">⌂</span>ホーム</div><div><span class="ti">🔍</span>検索</div><div class="on"><span class="ti">✨</span>AI</div><div><span class="ti">▦</span>アプリ</div><div><span class="ti">⚙️</span>設定</div></div>
-        </div></div>
+        <div class="phone small"><div class="screen"><iframe src="./index.html?page=ai" title="AI画面" loading="lazy"></iframe></div></div>
         <figcaption>AIチャット<small>最新情報は出典付きで回答</small></figcaption>
       </figure>
       <figure>
-        <div class="phone small"><div class="screen">
-          <div class="s-head"><div style="font-weight:800;font-size:15px">←　天気</div></div>
-          <div class="s-body">
-            <div class="w-now">
-              <div class="loc">東京</div>
-              <div class="temp">14°</div>
-              <div class="cond">☀️ 晴れ</div>
-              <div style="color:#707684;font-size:12px;margin-top:4px">最高 16° ／ 最低 7°</div>
-            </div>
-            <div class="w-hours">
-              <div>14時<br>☀️<b>14°</b></div><div>15時<br>☀️<b>14°</b></div><div>16時<br>🌤️<b>13°</b></div><div>17時<br>🌤️<b>11°</b></div><div>18時<br>☁️<b>10°</b></div>
-            </div>
-            <div class="s-sec">7日間</div>
-            <div class="result" style="display:flex;justify-content:space-between"><span>今日　☀️</span><b style="color:#1a1d24">7° – 16°</b></div>
-            <div class="result" style="display:flex;justify-content:space-between"><span>明日　🌤️</span><b style="color:#1a1d24">8° – 15°</b></div>
-            <div class="result" style="display:flex;justify-content:space-between"><span>火曜　🌧️</span><b style="color:#1a1d24">9° – 13°</b></div>
-          </div>
-          <div class="s-tabbar"><div class="on"><span class="ti">⌂</span>ホーム</div><div><span class="ti">🔍</span>検索</div><div><span class="ti">✨</span>AI</div><div><span class="ti">▦</span>アプリ</div><div><span class="ti">⚙️</span>設定</div></div>
-        </div></div>
+        <div class="phone small"><div class="screen"><iframe src="./weather.html" title="天気画面" loading="lazy"></iframe></div></div>
         <figcaption>天気<small>時間ごと・7日間までひと目で</small></figcaption>
       </figure>
     </div>
