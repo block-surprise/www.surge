@@ -217,7 +217,7 @@ document.getElementById('descMore').onclick=function(){
 };
 </script>
 
-<div id="lb" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);align-items:center;justify-content:center;padding:20px" onclick="this.style.display='none'"><div id="lb-in" style="max-width:92vw;max-height:88vh;overflow:auto;border-radius:24px"></div></div>
+<div id="lb" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);align-items:center;justify-content:center;padding:20px" onclick="this.style.display='none'"><button id="lb-close" style="position:absolute;top:18px;left:18px;width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.18);color:#fff;font-size:22px;cursor:pointer">×</button><div id="lb-in" style="max-width:92vw;max-height:88vh;overflow:auto;border-radius:24px"></div></div>
 <script>
 document.querySelectorAll('.shot').forEach(function(el){ el.style.cursor='zoom-in'; el.onclick=function(){ var lb=document.getElementById('lb'); var inn=document.getElementById('lb-in'); inn.innerHTML=''; var c=el.cloneNode(true); c.style.width='min(92vw,420px)'; inn.appendChild(c); lb.style.display='flex'; }; });
 </script>
