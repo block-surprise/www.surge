@@ -216,5 +216,10 @@ document.getElementById('descMore').onclick=function(){
   this.textContent=open?'さらに表示':'閉じる';
 };
 </script>
+
+<div id="lb" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);align-items:center;justify-content:center;padding:20px" onclick="this.style.display='none'"><div id="lb-in" style="max-width:92vw;max-height:88vh;overflow:auto;border-radius:24px"></div></div>
+<script>
+document.querySelectorAll('.shot').forEach(function(el){ el.style.cursor='zoom-in'; el.onclick=function(){ var lb=document.getElementById('lb'); var inn=document.getElementById('lb-in'); inn.innerHTML=''; var c=el.cloneNode(true); c.style.width='min(92vw,420px)'; inn.appendChild(c); lb.style.display='flex'; }; });
+</script>
 </body>
 </html>
