@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>記事 | SURGEニュース</title>
+<meta name="description" content="SURGEニュースの記事ページ">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#222;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+a{color:#222;text-decoration:none}
+a:hover{color:#0b57a4;text-decoration:underline}
+.topbar{background:#fff;border-bottom:1px solid #ddd}
+.topbar-in{max-width:1120px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:22px}
+.logo{font-size:24px;font-weight:900;color:#d93025;white-space:nowrap}
+.logo span{color:#222}
+.topnav{display:flex;gap:18px;font-size:13px;font-weight:600}
+.topdate{margin-left:auto;color:#666;font-size:12.5px;white-space:nowrap}
+@media(max-width:640px){.topnav{display:none}}
+main{max-width:760px;margin:0 auto;padding:28px 20px 70px}
+h1{font-size:29px;line-height:1.55;margin:0 0 12px;font-weight:800}
+.meta{color:#888;font-size:13px;margin-bottom:20px}
+img.main{width:100%;border-radius:12px;display:block;margin-bottom:24px;background:#eee}
+p{font-size:17px;line-height:2.05;margin:0 0 1.1em}
+body.bigfont p{font-size:19.5px}
+.sharebtn{display:block;width:100%;text-align:center;border:none;border-radius:10px;padding:15px;font-weight:800;color:#fff;margin:30px 0 10px;background:#d93025;cursor:pointer;font-size:15px}
+.orig{display:block;text-align:center;border:1px solid #ddd;border-radius:10px;padding:14px;font-weight:700;color:#555;margin:0 0 6px}
+.srcnote{color:#999;font-size:12px;line-height:1.8;text-align:center}
+.loading,.empty{color:#888;padding:44px 0;text-align:center}
+.rel{max-width:760px;margin:0 auto;padding:0 20px 70px}
+.rel h2{font-size:18px;border-bottom:2px solid #d93025;padding-bottom:10px}
+.rel a{display:block;padding:14px 0;border-bottom:1px solid #eee;font-size:15.5px;font-weight:600;line-height:1.6}
+.rel .m{font-size:12px;color:#888;margin-top:4px;font-weight:400}
+footer{border-top:1px solid #ddd;padding:24px 16px;text-align:center;color:#777;font-size:12.5px;line-height:2}
+footer a{color:#777}
+@media(max-width:640px){h1{font-size:23px}p{font-size:16.5px}main{padding:22px 18px 60px}}
+@media(prefers-color-scheme:dark){
+  body{background:#121212;color:#e8e8e8}
+  .topbar,footer{background:#1c1c1c;border-color:#333}
+  a{color:#e8e8e8}.logo span{color:#e8e8e8}
+  .orig{border-color:#444;color:#ccc}
+  .rel a{border-bottom-color:#2c2c2c}
+  footer{color:#999}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <a class="logo" href="./news.html">SURGE<span>ニュース</span></a>
+  <nav class="topnav">
+    <a href="./news.html">ニュース</a>
+    <a href="./weather.html">天気</a>
+    <a href="./app/quake.html">地震</a>
+    <a href="./search.html">検索</a>
+  </nav>
+  <div class="topdate" id="today"></div>
+</div></div>
+
+<main id="article"><div class="loading">記事を読み込み中…</div></main>
+<section class="rel" id="related" style="display:none">
+  <h2>注目のニュース</h2>
+  <div id="relatedList"></div>
+</section>
+
+<footer>
+  <a href="./news.html">SURGEニュース</a> ｜ <a href="./weather.html">SURGE天気</a> ｜ <a href="./search.html">SURGE検索</a><br>
+  SURGEニュース
+</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=new Date();
+$('today').textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${'日月火水木金土'[now.getDay()]}）`;
+if(localStorage.getItem('surge_news_bigfont')) document.body.classList.add('bigfont');
+
+const params=new URLSearchParams(location.search);
+const link=params.get('a')||'';
+const source=params.get('s')||'';
+const date=params.get('d')||'';
+let curTitle=params.get('t')||'';
+
+function shareArticle(){
+  const url=location.href;
+  if(navigator.share) navigator.share({title:curTitle||'SURGEニュース',text:curTitle||'',url}).catch(()=>{});
+  else if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>alert('共有リンクをコピーしました'));
+}
+
+async function loadArticle(){
+  if(!link){ $('article').innerHTML='<div class="empty">記事が指定されていません。<br><br><a href="./news.html" style="color:#0b57a4;font-weight:700">SURGEニュース トップへ</a></div>'; return; }
+  try{
+    const res=await fetch('https://surge-search.proluce.workers.dev/?article='+encodeURIComponent(link));
+    const data=await res.json();
+    if(!data.article||!data.article.paragraphs||!data.article.paragraphs.length) throw new Error('no article');
+    const a=data.article;
+    curTitle=curTitle||(a.title||'').replace(/\s*-\s*Yahoo!ニュース$/,'');
+    document.title=curTitle+' | SURGEニュース';
+    $('article').innerHTML=`
+      <h1>${esc(curTitle)}</h1>
+      <div class="meta">${esc(source)}${date?' ・ '+esc(date):''}</div>
+      ${a.image?`<img class="main" src="${esc(a.image)}" alt="" onerror="this.remove()">`:''}
+      ${a.paragraphs.map(t=>`<p>${esc(t)}</p>`).join('')}
+      <button type="button" class="sharebtn" onclick="shareArticle()">この記事を共有する</button>
+      <a class="orig" href="${esc(link)}" target="_blank" rel="noopener">配信元の記事を開く${source?'（'+esc(source)+'）':''}</a>
+      <p class="srcnote">記事の著作権は配信元に帰属します。</p>`;
+  }catch(e){
+    $('article').innerHTML=`
+      <h1>${esc(curTitle||'記事')}</h1>
+      <div class="meta">${esc(source)}${date?' ・ '+esc(date):''}</div>
+      <p>この記事の本文はSURGE内で取得できませんでした。</p>
+      <a class="orig" href="${esc(link)}" target="_blank" rel="noopener">配信元の記事を開く</a>`;
+  }
+}
+
+async function loadRelated(){
+  try{
+    const res=await fetch('https://surge-search.proluce.workers.dev/?'+new URLSearchParams({q:'注目 ニュース',tbm:'nws',start:0}));
+    const data=await res.json();
+    const items=(data.news_results||[]).filter(it=>(it.link||it.url)!==link).slice(0,8);
+    if(!items.length) return;
+    $('relatedList').innerHTML=items.map(it=>{
+      const href='./article.html?a='+encodeURIComponent(it.link||it.url||'')+'&t='+encodeURIComponent(it.title||'')+'&s='+encodeURIComponent(it.source||'')+'&d='+encodeURIComponent(it.date||'');
+      return `<a href="${esc(href)}">${esc(it.title||'')}<div class="m">${esc(it.source||'')}${it.date?' ・ '+esc(it.date):''}</div></a>`;
+    }).join('');
+    $('related').style.display='block';
+  }catch(e){}
+}
+
+loadArticle();
+loadRelated();
+</script>
+</body>
+</html>
