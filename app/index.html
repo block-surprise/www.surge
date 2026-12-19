@@ -301,17 +301,18 @@ function sponsorHtml(q, items){
   if(/yahoo|ヤフー/i.test(q)) mentioned.push('yahoo');
   if(!shopWords.test(q) && !hasShopResult && !mentioned.length) return '';
   const enc=encodeURIComponent(q);
+  const core=q.replace(/楽天市場|楽天|amazon|アマゾン|yahoo!ショッピング|yahoo|ヤフーショッピング|ヤフー/gi,'').replace(/\s+/g,' ').trim();
   const rakuten='https://hb.afl.rakuten.co.jp/ichiba/59d791a1.cd449464.59d791a2.d2fcfff4/?pc='+encodeURIComponent('https://search.rakuten.co.jp/search/mall/'+enc+'/');
   const amazon='https://www.amazon.co.jp/s?k='+enc+'&tag=yurufuwa02-22';
   const yahoo='https://shopping.yahoo.co.jp/search?p='+enc;
   const card=(key,name,url,plainUrl,domain,snippet)=>(mentioned.length && !mentioned.includes(key))?'':
-    `<div class="card"><h3><a href="${esc(plainUrl)}" data-aff="${esc(url)}" target="_blank" rel="sponsored noopener">「${esc(q)}」を${name}で探す</a></h3><p>${snippet}</p><div class="src"><img class="fav" src="https://www.google.com/s2/favicons?domain=${domain}&sz=64" alt="" loading="lazy" onerror="this.remove()"><span>${name}</span><span class="sponsor-badge">スポンサー</span></div></div>`;
+    `<div class="card"><h3><a href="${esc(plainUrl)}" data-aff="${esc(url)}" target="_blank" rel="sponsored noopener">${core?`「${esc(core)}」を${name}で探す`:`${name}で買い物する`}</a></h3><p>${snippet}</p><div class="src"><img class="fav" src="https://www.google.com/s2/favicons?domain=${domain}&sz=64" alt="" loading="lazy" onerror="this.remove()"><span>${name}</span><span class="sponsor-badge">スポンサー</span></div></div>`;
   return card('rakuten','楽天市場',rakuten,'https://search.rakuten.co.jp/search/mall/'+enc+'/','rakuten.co.jp',
-      `「${esc(q)}」を楽天市場で探せます。ポイント還元やクーポン、送料無料の商品もあわせてチェックして、価格やレビューの評価を比べながら選べます。`)
+      `${core?`「${esc(core)}」を楽天市場で探せます。`:`楽天市場で買い物ができます。`}ポイント還元やクーポン、送料無料の商品もあわせてチェックして、価格やレビューの評価を比べながら選べます。`)
     + card('amazon','Amazon',amazon,'https://www.amazon.co.jp/s?k='+enc,'amazon.co.jp',
-      `「${esc(q)}」をAmazonで探せます。プライム配送の対象か、タイムセールやクーポンがあるか、レビューの評価はどうかを確認しながら選べます。`)
+      `${core?`「${esc(core)}」をAmazonで探せます。`:`Amazonで買い物ができます。`}プライム配送の対象か、タイムセールやクーポンがあるか、レビューの評価はどうかを確認しながら選べます。`)
     + card('yahoo','Yahoo!ショッピング',yahoo,yahoo,'shopping.yahoo.co.jp',
-      `「${esc(q)}」をYahoo!ショッピングで探せます。PayPayポイントの還元やクーポン、送料の条件もあわせてチェックして、価格を比べながら選べます。`);
+      `${core?`「${esc(core)}」をYahoo!ショッピングで探せます。`:`Yahoo!ショッピングで買い物ができます。`}PayPayポイントの還元やクーポン、送料の条件もあわせてチェックして、価格を比べながら選べます。`);
 }
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[data-aff]');
