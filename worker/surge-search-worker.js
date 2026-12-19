@@ -1,4 +1,4 @@
-// SURGE 検索用中継 Worker（v13：遅延情報・時刻修正）
+// SURGE 検索用中継 Worker（v14：遅延詳細）
 // 全タブとも Yahoo!検索の取得を第一候補にする（ウェブ/動画/画像/ニュース/リアルタイム）。
 // ウェブは初回に2ページ分まとめて返す。失敗時は Jina経由DDG → Scrappa。
 // 成功レスポンスは1時間キャッシュ。レスポンスには next_start を含める。
@@ -399,15 +399,32 @@ async function fetchDelay(area) {
   const html = (await res.text()).replace(/<!-- -->/g, '');
   const lines = [];
   const seen = new Set();
-  const re = /<dt class="title">([^<]+)<\/dt><dd class="subText colTrouble">(?:<span class="icnAlert"><\/span>)?([^<]+)<\/dd>/g;
+  const re = /<a href="\/diainfo\/(\d+)\/0"><dl><dt class="title">([^<]+)<\/dt><dd class="subText colTrouble">(?:<span class="icnAlert"><\/span>)?([^<]+)<\/dd>/g;
   let m;
   while ((m = re.exec(html)) !== null) {
-    const name = stripTagsRoute(m[1]);
+    const name = stripTagsRoute(m[2]);
     if (seen.has(name)) continue;
     seen.add(name);
-    lines.push({ name, status: stripTagsRoute(m[2]) });
+    lines.push({ id: m[1], name, status: stripTagsRoute(m[3]) });
   }
   return { area, lines };
+}
+
+// ---- 遅延の詳細（路線ごとの運行情報） ----
+async function fetchDelayDetail(id) {
+  const res = await fetch('https://transit.yahoo.co.jp/diainfo/' + id + '/0', {
+    headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' },
+    signal: AbortSignal.timeout(20000)
+  });
+  if (!res.ok) throw new Error('delay detail ' + res.status);
+  const html = (await res.text()).replace(/<!-- -->/g, '');
+  const main = html.slice(html.indexOf('id="main"'));
+  const text = stripTagsRoute(main.replace(/<script[\s\S]*?<\/script>/g, ''));
+  // 「路線名 路線を登録 状態 詳細 （掲載時刻）」の形を切り出す
+  const m = text.match(/路線を登録\s*(\S+)\s+([\s\S]*?)（([^）]*掲載)）/);
+  if (m) return { id, status: m[1], detail: m[2].trim(), updated: m[3] };
+  if (/平常運転/.test(text)) return { id, status: '平常運転', detail: '現在、平常通り運転しています。', updated: '' };
+  throw new Error('delay detail parse');
 }
 
 export default {
@@ -421,6 +438,16 @@ export default {
       return new Response(null, { headers: cors });
     }
     const url = new URL(request.url);
+    const delayDetail = url.searchParams.get('delay_detail') || '';
+    if (delayDetail) {
+      try {
+        if (!/^\d+$/.test(delayDetail)) throw new Error('bad id');
+        const r = await fetchDelayDetail(delayDetail);
+        return Response.json(r, { headers: cors });
+      } catch (e) {
+        return Response.json({ error: 'delay detail unavailable' }, { status: 502, headers: cors });
+      }
+    }
     const delayArea = url.searchParams.get('delay_area') || '';
     if (delayArea) {
       try {
