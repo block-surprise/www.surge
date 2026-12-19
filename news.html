@@ -65,6 +65,44 @@ a:hover{color:#0b57a4;text-decoration:underline}
 .note{color:#999;font-size:12px;line-height:1.8}
 footer{background:#fff;border-top:1px solid #ddd;padding:24px 16px;text-align:center;color:#777;font-size:12.5px;line-height:2}
 footer a{color:#777}
+
+/* スマホ最適化・完全版 */
+.catnav{position:sticky;top:0;z-index:50;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.ticker{background:#d93025;color:#fff;overflow:hidden;white-space:nowrap}
+.ticker-in{display:inline-block;padding:8px 0;animation:tick 60s linear infinite;font-size:13px;font-weight:700}
+.ticker-in a{color:#fff;margin:0 34px}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.item.read h3,.rank.read .t{color:#999}
+.savebtn{border:1px solid #ddd;background:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;color:#666;cursor:pointer;margin-top:9px}
+.savebtn.saved{border-color:#d93025;color:#d93025}
+.morebtn{display:block;width:calc(100% - 36px);margin:16px 18px;padding:14px;border:1px solid #d93025;background:#fff;color:#d93025;font-weight:800;font-size:15px;border-radius:10px;cursor:pointer}
+.fontbar{display:flex;gap:8px;align-items:center}
+.fontbar button{border:1px solid #ddd;background:#fff;border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:700;cursor:pointer;color:#444}
+body.bigfont .item h3{font-size:19px}body.bigfont .item p{font-size:15px}body.bigfont .hero h2{font-size:28px}
+.totop{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;border:none;background:#222;color:#fff;font-size:19px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3);display:none;z-index:60}
+@media(max-width:640px){
+  .topnav{display:none}
+  .masthead-in{padding:14px 14px 12px;gap:10px}
+  .masthead h1{font-size:26px}
+  .newssearch{margin-left:0;width:100%}
+  .wrap{padding:12px 10px 50px}
+  .hero{padding:14px}
+  .item{padding:14px}
+  .item p{display:none}
+  .item h3{font-size:15.5px}
+  .rank{padding:12px 14px}
+  .card-h{padding:12px 14px}
+}
+@media(prefers-color-scheme:dark){
+  body{background:#121212;color:#e8e8e8}
+  .topbar,.masthead,.card,footer{background:#1c1c1c;border-color:#333}
+  a{color:#e8e8e8}.logo span{color:#e8e8e8}
+  .item,.hero,.rank{border-bottom-color:#2c2c2c}
+  .item p,.hero p{color:#aaa}
+  .topics button,.savebtn,.morebtn,.fontbar button{background:#1c1c1c;border-color:#444;color:#ccc}
+  .morebtn{border-color:#d93025;color:#ff8a80}
+  footer{color:#999}
+}
 </style>
 </head>
 <body>
@@ -93,11 +131,13 @@ footer a{color:#777}
 
 <div class="catnav"><div class="catnav-in" id="cats"></div></div>
 
+<div class="ticker" id="ticker" style="display:none"><div class="ticker-in" id="tickerIn"></div></div>
 <div class="wrap">
   <div class="cols">
     <main>
       <section class="card">
         <div class="card-h"><span id="listTitle">トップニュース</span><small id="updatedAt"></small>
+          <span class="fontbar"><button type="button" id="fontBtn">文字を大きく</button><button type="button" id="savedBtn">★ 保存済み</button></span>
           <button type="button" class="reload" id="reload">更新する</button></div>
         <div id="list"><div class="loading">ニュースを読み込み中…</div></div>
       </section>
@@ -124,6 +164,7 @@ footer a{color:#777}
   <p class="note">※ 見出し・本文の抜粋・画像は各報道機関のものです。記事をタップすると配信元のページが開きます。</p>
 </div>
 
+<button class="totop" id="totop" aria-label="トップへ戻る">↑</button>
 <footer>
   <a href="./news.html">SURGEニュース</a> ｜ <a href="./weather.html">SURGE天気</a> ｜ <a href="./search.html">SURGE検索</a><br>
   SURGEニュース
@@ -166,11 +207,31 @@ async function load(q,title){
         ${meta(top)}
       </a>`+
       rest.map(it=>`
-      <a class="item" href="${esc(it.link||it.url||'#')}" target="_blank" rel="noopener">
+      <a class="item${isRead(it)?' read':''}" data-link="${esc(it.link||it.url||'')}" href="${esc(it.link||it.url||'#')}" target="_blank" rel="noopener">
         <div class="body"><h3>${esc(it.title||'')}</h3>
-        ${it.snippet?`<p>${esc(it.snippet)}</p>`:''}${meta(it)}</div>
+        ${it.snippet?`<p>${esc(it.snippet)}</p>`:''}${meta(it)}
+        <button type="button" class="savebtn${isSaved(it)?' saved':''}" data-save="${esc(it.link||it.url||'')}">${isSaved(it)?'★ 保存済み':'☆ 保存'}</button></div>
         ${it.thumbnail?`<img src="${esc(it.thumbnail)}" alt="" loading="lazy" onerror="this.remove()">`:''}
       </a>`).join('');
+    $('list').insertAdjacentHTML('beforeend','<button type="button" class="morebtn" id="moreBtn">関連ニュースをもっと読む</button>');
+    bindItems(items);
+    document.getElementById('moreBtn').onclick=async ev=>{
+      ev.target.textContent='読み込み中…'; ev.target.disabled=true;
+      try{
+        const extra=await fetchNews(curQ.replace(' ニュース','')+' 最新 ニュース');
+        const seen=new Set(items.map(x=>x.link));
+        const add=extra.filter(x=>!seen.has(x.link));
+        ev.target.insertAdjacentHTML('beforebegin',add.map(it=>`
+      <a class="item${isRead(it)?' read':''}" data-link="${esc(it.link||it.url||'')}" href="${esc(it.link||it.url||'#')}" target="_blank" rel="noopener">
+        <div class="body"><h3>${esc(it.title||'')}</h3>
+        ${it.snippet?`<p>${esc(it.snippet)}</p>`:''}${meta(it)}
+        <button type="button" class="savebtn${isSaved(it)?' saved':''}" data-save="${esc(it.link||it.url||'')}">${isSaved(it)?'★ 保存済み':'☆ 保存'}</button></div>
+        ${it.thumbnail?`<img src="${esc(it.thumbnail)}" alt="" loading="lazy" onerror="this.remove()">`:''}
+      </a>`).join('')||'<div class="empty">これ以上のニュースはありません</div>');
+        bindItems(add);
+      }catch(e){}
+      ev.target.remove();
+    };
     const t=new Date();
     $('updatedAt').textContent=`${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')} 更新`;
   }catch(e){ $('list').innerHTML='<div class="empty">読み込めませんでした。通信を確認してください。</div>'; }
@@ -209,6 +270,66 @@ $('newsForm').onsubmit=e=>{
 };
 $('reload').onclick=()=>{ load(curQ,curTitle); loadRanking(); };
 
+
+function getRead(){ try{return JSON.parse(localStorage.getItem('surge_news_read')||'[]')}catch(e){return[]} }
+function isRead(it){ return getRead().includes(it.link||it.url); }
+function getSaved(){ try{return JSON.parse(localStorage.getItem('surge_news_saved')||'[]')}catch(e){return[]} }
+function isSaved(it){ return getSaved().some(x=>x.link===(it.link||it.url)); }
+let itemStore={};
+function bindItems(items){
+  items.forEach(it=>{ itemStore[it.link||it.url]=it; });
+  document.querySelectorAll('.item[data-link]').forEach(a=>{
+    a.onclick=e=>{
+      if(e.target.closest('.savebtn')) return;
+      const read=getRead(); if(!read.includes(a.dataset.link)){ read.unshift(a.dataset.link); localStorage.setItem('surge_news_read',JSON.stringify(read.slice(0,300))); }
+      a.classList.add('read');
+    };
+  });
+  document.querySelectorAll('[data-save]').forEach(b=>{
+    b.onclick=e=>{
+      e.preventDefault(); e.stopPropagation();
+      const link=b.dataset.save, it=itemStore[link]; if(!it) return;
+      let saved=getSaved();
+      if(saved.some(x=>x.link===link)){ saved=saved.filter(x=>x.link!==link); b.textContent='☆ 保存'; b.classList.remove('saved'); }
+      else{ saved.unshift({title:it.title,link,snippet:it.snippet||'',source:it.source||'',date:it.date||'',thumbnail:it.thumbnail||''});
+        b.textContent='★ 保存済み'; b.classList.add('saved'); }
+      localStorage.setItem('surge_news_saved',JSON.stringify(saved.slice(0,100)));
+    };
+  });
+}
+async function loadTicker(){
+  try{
+    const items=await fetchNews('速報 ニュース');
+    if(!items.length) return;
+    const html=items.slice(0,8).map(it=>`<a href="${esc(it.link||'#')}" target="_blank" rel="noopener">速報：${esc(it.title||'')}</a>`).join('');
+    $('tickerIn').innerHTML=html+html;
+    $('ticker').style.display='block';
+  }catch(e){}
+}
+$('fontBtn').onclick=()=>{
+  const big=document.body.classList.toggle('bigfont');
+  $('fontBtn').textContent=big?'文字を標準に':'文字を大きく';
+  localStorage.setItem('surge_news_bigfont',big?'1':'');
+};
+if(localStorage.getItem('surge_news_bigfont')){ document.body.classList.add('bigfont'); $('fontBtn').textContent='文字を標準に'; }
+$('savedBtn').onclick=()=>{
+  const saved=getSaved();
+  document.querySelectorAll('#cats button').forEach(x=>x.classList.remove('on'));
+  $('listTitle').textContent='保存済みニュース';
+  $('list').innerHTML=saved.length?saved.map(it=>`
+      <a class="item" data-link="${esc(it.link)}" href="${esc(it.link)}" target="_blank" rel="noopener">
+        <div class="body"><h3>${esc(it.title||'')}</h3>
+        ${it.snippet?`<p>${esc(it.snippet)}</p>`:''}${meta(it)}
+        <button type="button" class="savebtn saved" data-save="${esc(it.link)}">★ 保存済み</button></div>
+        ${it.thumbnail?`<img src="${esc(it.thumbnail)}" alt="" loading="lazy" onerror="this.remove()">`:''}
+      </a>`).join(''):'<div class="empty">保存したニュースはまだありません。記事の「☆ 保存」で追加できます。</div>';
+  bindItems(saved);
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+window.addEventListener('scroll',()=>{ $('totop').style.display=window.scrollY>600?'block':'none'; });
+$('totop').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+loadTicker();
+setInterval(()=>{ load(curQ,curTitle); loadRanking(); loadTicker(); },10*60*1000);
 load(curQ,curTitle);
 loadRanking();
 </script>

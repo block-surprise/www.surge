@@ -78,6 +78,62 @@ td:first-child,th:first-child{text-align:left;font-weight:700}
 .loading,.empty{color:#777;padding:36px 0;text-align:center}
 .note{color:#888;font-size:12px;line-height:1.8}
 footer{background:#fff;border-top:1px solid #d7e0ea;padding:24px 16px;text-align:center;color:#777;font-size:12.5px;line-height:2}
+
+/* スマホ最適化・完全版 */
+.areanav{position:sticky;top:0;z-index:50;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.favbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.favbar .lbl{font-size:12.5px;font-weight:800;color:#0b57a4}
+.favchip{border:1px solid #bcd3ea;background:#fff;color:#0b57a4;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer}
+.favchip.add{border-style:dashed;color:#666}
+.alert{border-radius:10px;padding:14px 18px;margin-bottom:18px;font-weight:700;line-height:1.7}
+.alert.rain{background:#fff3cd;border:1px solid #f0d48a;color:#7a5b00}
+.alert.hot{background:#fde8e8;border:1px solid #f3b8b8;color:#8c1d18}
+.alert.cold{background:#e3eefc;border:1px solid #b3cdf2;color:#144a86}
+.chart{padding:16px 18px 8px}
+.chart svg{width:100%;height:auto;display:block}
+.bars{display:flex;align-items:flex-end;gap:3px;height:74px;padding:14px 18px 4px}
+.bar{flex:1;background:linear-gradient(180deg,#4da3ff,#0b57a4);border-radius:3px 3px 0 0;min-height:3px;position:relative}
+.barlbl{display:flex;gap:3px;padding:4px 18px 12px}
+.barlbl span{flex:1;text-align:center;font-size:10px;color:#888}
+.actions{display:flex;gap:8px;margin-left:auto}
+.actions button{border:1px solid #bcd3ea;background:#fff;color:#0b57a4;border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:700;cursor:pointer}
+@media(max-width:640px){
+  .topnav{display:none}
+  .masthead-in{padding:16px 14px 14px;gap:12px}
+  .masthead h1{font-size:25px}
+  .citysearch{margin-left:0;width:100%}
+  .wrap{padding:14px 10px 50px}
+  .card{border-radius:12px}
+  .today-grid{grid-template-columns:1fr 1fr}
+  .daybox{padding:14px 8px}
+  .daybox+.daybox{border-left:1px solid #e3eaf2;border-top:none}
+  .daybox .icon{font-size:42px}
+  .daybox .cond{font-size:16px}
+  .nowline .big{font-size:34px}
+  .details{grid-template-columns:repeat(2,1fr)}
+  th,td{padding:8px 6px;font-size:12.5px}
+  .hide-sp{display:none}
+  #nationwide{display:grid;grid-template-columns:1fr 1fr}
+  .cityrow{padding:11px 12px;border-right:1px solid #eef3f8}
+  .cityrow .c{display:none}
+  .life{grid-template-columns:repeat(3,1fr);gap:8px}
+  .life-item{padding:11px 6px}
+  .life-item .v{font-size:16px}
+  .life-item .d{font-size:11px}
+}
+@media(prefers-color-scheme:dark){
+  body{background:#14181f;color:#e8ecf2}
+  .topbar,.card,footer{background:#1d232e;border-color:#333c4a}
+  .topnav a,.cityrow{color:#e8ecf2}
+  .card-h{border-bottom-color:#2f6fb4}
+  th{background:#243447;color:#9fc6ee}
+  td,th{border-bottom-color:#2c3542}
+  .detail,.daybox+.daybox,.nowline{border-color:#2c3542}
+  .nowline{background:#1a2736}
+  .life-item{border-color:#333c4a}
+  .favchip,.actions button{background:#1d232e}
+  footer{color:#9aa5b5}
+}
 </style>
 </head>
 <body>
@@ -107,6 +163,7 @@ footer{background:#fff;border-top:1px solid #d7e0ea;padding:24px 16px;text-align
 <div class="areanav"><div class="areanav-in" id="places"></div></div>
 
 <div class="wrap">
+  <div class="favbar" id="favbar"></div>
   <div class="cols">
     <div id="content"><div class="card"><div class="loading">天気を読み込み中…</div></div></div>
     <aside class="side">
@@ -212,9 +269,20 @@ async function load(name,lat,lon){
       temp:d.hourly.temperature_2m[i],code:d.hourly.weather_code[i],rain:d.hourly.precipitation_probability[i],
       mm:d.hourly.precipitation[i],wind:d.hourly.wind_speed_10m[i]}))
       .filter(x=>x.day===todayStr?x.h>=nowH:true).slice(0,24);
-    $('content').innerHTML=`
+    const alerts=[];
+    if((d.daily.precipitation_probability_max[0]??0)>=70) alerts.push(['rain','☂️ 今日は雨の可能性が高いです。傘を持って出かけましょう。']);
+    if(d.daily.temperature_2m_max[0]>=35) alerts.push(['hot','🥵 猛暑日級の暑さです。こまめな水分補給と休憩を。']);
+    else if(d.daily.temperature_2m_max[0]>=30) alerts.push(['hot','☀️ 真夏日級の暑さです。熱中症に注意してください。']);
+    if(d.daily.temperature_2m_min[0]<=0) alerts.push(['cold','❄️ 氷点下まで冷え込みます。路面の凍結に注意してください。']);
+    if(c.wind_speed_10m>=10) alerts.push(['rain','💨 風が強く吹いています。飛ばされやすい物に注意してください。']);
+    const tmin=Math.min(...hours.map(x=>x.temp)), tmax=Math.max(...hours.map(x=>x.temp));
+    const pts=hours.map((x,i)=>`${(i/(hours.length-1))*100},${34-((x.temp-tmin)/Math.max(1,tmax-tmin))*28}`).join(' ');
+    window.__curPlace={name,lat,lon};
+    $('content').innerHTML=
+      alerts.map(a=>`<div class="alert ${a[0]}">${a[1]}</div>`).join('')+`
       <section class="card">
-        <div class="card-h">${esc(name)}の天気 <small>${now.getMonth()+1}月${now.getDate()}日 ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} 現在</small></div>
+        <div class="card-h">${esc(name)}の天気 <small>${now.getMonth()+1}月${now.getDate()}日 ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} 現在</small>
+        <span class="actions"><button type="button" onclick="addFav()">★ お気に入り</button><button type="button" onclick="sharePlace()">共有</button><button type="button" onclick="location.reload()">更新</button></span></div>
         <div class="today-grid">${daybox(0,'今日')}${daybox(1,'明日')}</div>
         <div class="nowline">
           <span><span class="lbl">現在の気温</span><br><span class="big">${r0(c.temperature_2m)}℃</span></span>
@@ -242,6 +310,19 @@ async function load(name,lat,lon){
         </div></div>
       </section>
 
+
+      <section class="card">
+        <div class="card-h">気温の推移 <small>これから24時間（最高 ${r0(tmax)}℃ / 最低 ${r0(tmin)}℃）</small></div>
+        <div class="chart"><svg viewBox="0 0 100 40" preserveAspectRatio="none" style="height:110px">
+          <polyline points="${pts}" fill="none" stroke="#f39c12" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+        </svg></div>
+        <div class="barlbl">${hours.filter((_,i)=>i%3===0).map(x=>`<span>${x.h}時 ${r0(x.temp)}℃</span>`).join('')}</div>
+      </section>
+      <section class="card">
+        <div class="card-h">降水確率 <small>これから24時間</small></div>
+        <div class="bars">${hours.map(x=>`<div class="bar" style="height:${Math.max(4,x.rain??0)}%" title="${x.h}時 ${x.rain??0}%"></div>`).join('')}</div>
+        <div class="barlbl">${hours.filter((_,i)=>i%3===0).map(x=>`<span>${x.h}時</span>`).join('')}</div>
+      </section>
       <section class="card">
         <div class="card-h">時間ごとの天気 <small>これから24時間</small></div>
         <div class="scrollx"><table>
@@ -257,7 +338,7 @@ async function load(name,lat,lon){
       <section class="card">
         <div class="card-h">2週間の天気</div>
         <div class="scrollx"><table>
-          <tr><th>日付</th><th>天気</th><th>最高 / 最低</th><th>降水確率</th><th>降水量</th><th>日の出 / 日の入り</th></tr>
+          <tr><th>日付</th><th>天気</th><th>最高 / 最低</th><th>降水確率</th><th>降水量</th><th class="hide-sp">日の出 / 日の入り</th></tr>
           ${d.daily.time.map((t,i)=>{
             const dt=new Date(t+'T00:00:00');
             const label=i===0?'今日':i===1?'明日':`${dt.getMonth()+1}/${dt.getDate()}（${'日月火水木金土'[dt.getDay()]}）`;
@@ -266,7 +347,7 @@ async function load(name,lat,lon){
               <td><span class="hi">${r0(d.daily.temperature_2m_max[i])}℃</span> / <span class="lo">${r0(d.daily.temperature_2m_min[i])}℃</span></td>
               <td style="color:#1a73e8">${d.daily.precipitation_probability_max[i]??0}%</td>
               <td>${d.daily.precipitation_sum[i]??0}mm</td>
-              <td>${hm(d.daily.sunrise[i])} / ${hm(d.daily.sunset[i])}</td></tr>`;
+              <td class="hide-sp">${hm(d.daily.sunrise[i])} / ${hm(d.daily.sunset[i])}</td></tr>`;
           }).join('')}
         </table></div>
       </section>`;
@@ -321,6 +402,32 @@ $('cityForm').onsubmit=async e=>{
   }catch(err){ $('content').innerHTML='<div class="card"><div class="empty">検索できませんでした。通信を確認してください。</div></div>'; }
 };
 
+
+function getFavs(){ try{return JSON.parse(localStorage.getItem('surge_wx_favs')||'[]')}catch(e){return[]} }
+function renderFavs(){
+  const favs=getFavs();
+  $('favbar').innerHTML='<span class="lbl">★ お気に入り</span>'+
+    (favs.length?favs.map((f,i)=>`<button class="favchip" data-fav="${i}">${esc(f.name)}</button>`).join('')
+      :'<span style="color:#888;font-size:12.5px">地点を表示して「★ お気に入り」で保存できます</span>');
+  document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{
+    const f=getFavs()[+b.dataset.fav];
+    document.querySelectorAll('#places button').forEach(el=>el.classList.remove('on'));
+    load(f.name,f.lat,f.lon); window.scrollTo({top:0,behavior:'smooth'});
+  });
+}
+function addFav(){
+  const cur=window.__curPlace; if(!cur) return;
+  const favs=getFavs().filter(f=>f.name!==cur.name);
+  favs.unshift(cur); localStorage.setItem('surge_wx_favs',JSON.stringify(favs.slice(0,8)));
+  renderFavs(); alert(cur.name+'をお気に入りに保存しました');
+}
+function sharePlace(){
+  const cur=window.__curPlace;
+  const text=(cur?cur.name+'の天気予報':'SURGE天気予報');
+  if(navigator.share) navigator.share({title:text,url:location.href}).catch(()=>{});
+  else if(navigator.clipboard) navigator.clipboard.writeText(location.href).then(()=>alert('URLをコピーしました'));
+}
+renderFavs();
 select(1);
 loadNationwide();
 </script>
