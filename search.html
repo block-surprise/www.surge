@@ -722,28 +722,33 @@
     // 買い物系の検索のときだけ、結果の先頭にスポンサー（アフィリエイト）を出す
     function sponsorHtml(q, items) {
       // サービス・金融・調べ物系は「おすすめ」等が付いても買い物ではないので出さない
-      const notShopping = /(クレジットカード|カードローン|ローン|保険|銀行|証券|投資|NISA|iDeCo|イデコ|ふるさと納税|住宅ローン|賃貸|転職|求人|病院|クリニック|美容室|天気|レシピ|作り方|意味|とは|歴史|人口|面積|時刻表|路線図|料金プラン|格安SIM|プロバイダ|光回線|電気料金|ガス料金)/i;
+      const notShopping = /(楽天カード|楽天モバイル|楽天銀行|楽天証券|楽天ペイ|クレジットカード|カードローン|ローン|保険|銀行|証券|投資|NISA|iDeCo|イデコ|ふるさと納税|住宅ローン|賃貸|転職|求人|病院|クリニック|美容室|天気|レシピ|作り方|意味|とは|歴史|人口|面積|時刻表|路線図|料金プラン|格安SIM|プロバイダ|光回線|電気料金|ガス料金)/i;
       if (notShopping.test(q)) return '';
       // 買い物と分かる言葉。おすすめ・レビュー等だけでは出さない（クレジットカードおすすめ等を避ける）
       const shopWords = /(買う|購入|価格|値段|最安|通販|セール|クーポン|送料|プレゼント|ギフト|福袋|在庫|円で|いくら)/;
       const shopHosts = /(rakuten\.co\.jp|amazon\.co\.jp|shopping\.yahoo\.co\.jp|store\.shopping\.yahoo\.co\.jp)/;
       const hasShopResult = (items || []).slice(0, 8).some(r => shopHosts.test(r.link || ''));
-      if (!shopWords.test(q) && !hasShopResult) return '';
+      // 店名そのものを検索した時は、その店だけをスポンサーに出す
+      const mentioned = [];
+      if (/楽天/.test(q)) mentioned.push('rakuten');
+      if (/amazon|アマゾン/i.test(q)) mentioned.push('amazon');
+      if (/yahoo|ヤフー/i.test(q)) mentioned.push('yahoo');
+      if (!shopWords.test(q) && !hasShopResult && !mentioned.length) return '';
       const enc = encodeURIComponent(q);
       const rakuten = 'https://hb.afl.rakuten.co.jp/ichiba/59d791a1.cd449464.59d791a2.d2fcfff4/?pc=' + encodeURIComponent('https://search.rakuten.co.jp/search/mall/' + enc + '/');
       const amazon = 'https://www.amazon.co.jp/s?k=' + enc + '&tag=yurufuwa02-22';
       const yahoo = 'https://shopping.yahoo.co.jp/search?p=' + enc;
-      const card = (name, url, plainUrl, domain, snippet) =>
+      const card = (key, name, url, plainUrl, domain, snippet) => (mentioned.length && !mentioned.includes(key)) ? '' :
         '<div class="result-item">' +
         '<div class="result-url-line"><span class="result-favicon-box"><img src="https://www.google.com/s2/favicons?sz=32&domain=' + domain + '" alt=""></span>' +
         '<span class="result-url">' + name + '</span><span class="sponsor-badge">スポンサー</span></div>' +
         '<a class="result-title" href="' + escHtml(plainUrl) + '" data-aff="' + escHtml(url) + '" target="_blank" rel="sponsored noopener">「' + escHtml(q) + '」を' + name + 'で探す</a>' +
         '<div class="result-snippet">' + snippet + '</div></div>';
-      return card('楽天市場', rakuten, 'https://search.rakuten.co.jp/search/mall/' + enc + '/', 'rakuten.co.jp',
+      return card('rakuten', '楽天市場', rakuten, 'https://search.rakuten.co.jp/search/mall/' + enc + '/', 'rakuten.co.jp',
           '「' + escHtml(q) + '」を楽天市場で探せます。ポイント還元やクーポン、送料無料の商品もあわせてチェックして、価格やレビューの評価を比べながら選べます。') +
-        card('Amazon', amazon, 'https://www.amazon.co.jp/s?k=' + enc, 'amazon.co.jp',
+        card('amazon', 'Amazon', amazon, 'https://www.amazon.co.jp/s?k=' + enc, 'amazon.co.jp',
           '「' + escHtml(q) + '」をAmazonで探せます。プライム配送の対象か、タイムセールやクーポンがあるか、レビューの評価はどうかを確認しながら選べます。') +
-        card('Yahoo!ショッピング', yahoo, yahoo, 'shopping.yahoo.co.jp',
+        card('yahoo', 'Yahoo!ショッピング', yahoo, yahoo, 'shopping.yahoo.co.jp',
           '「' + escHtml(q) + '」をYahoo!ショッピングで探せます。PayPayポイントの還元やクーポン、送料の条件もあわせてチェックして、価格を比べながら選べます。');
     }
 
