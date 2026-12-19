@@ -95,6 +95,7 @@ nav.tabbar button.on{color:var(--ink)}
 .more{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--accent);font-weight:700;font-size:15px;cursor:pointer;margin-bottom:11px}
 .card .src{display:flex;align-items:center;gap:7px}
 .card .fav{width:16px;height:16px;border-radius:4px;flex:none}
+.sponsor-badge{font-size:11px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
 </style>
 </head>
 <body>
@@ -286,6 +287,35 @@ document.querySelectorAll('#tabs .tab').forEach(t=>t.onclick=()=>{
   if(curQuery) doSearch(curQuery, curType, 0);
 });
 
+
+// 買い物系の検索のときだけ、結果の先頭にスポンサー（アフィリエイト）を出す（ウェブ版と同じ判定）
+function sponsorHtml(q, items){
+  const notShopping=/(クレジットカード|カードローン|ローン|保険|銀行|証券|投資|NISA|iDeCo|イデコ|ふるさと納税|住宅ローン|賃貸|転職|求人|病院|クリニック|美容室|天気|レシピ|作り方|意味|とは|歴史|人口|面積|時刻表|路線図|料金プラン|格安SIM|プロバイダ|光回線|電気料金|ガス料金)/i;
+  if(notShopping.test(q)) return '';
+  const shopWords=/(買う|購入|価格|値段|最安|通販|セール|クーポン|送料|プレゼント|ギフト|福袋|在庫|円で|いくら)/;
+  const shopHosts=/(rakuten\.co\.jp|amazon\.co\.jp|shopping\.yahoo\.co\.jp|store\.shopping\.yahoo\.co\.jp)/;
+  const hasShopResult=(items||[]).slice(0,8).some(r=>shopHosts.test(r.link||r.url||''));
+  if(!shopWords.test(q) && !hasShopResult) return '';
+  const enc=encodeURIComponent(q);
+  const rakuten='https://hb.afl.rakuten.co.jp/ichiba/59d791a1.cd449464.59d791a2.d2fcfff4/?pc='+encodeURIComponent('https://search.rakuten.co.jp/search/mall/'+enc+'/');
+  const amazon='https://www.amazon.co.jp/s?k='+enc+'&tag=yurufuwa02-22';
+  const yahoo='https://shopping.yahoo.co.jp/search?p='+enc;
+  const card=(name,url,plainUrl,domain,snippet)=>
+    `<div class="card"><h3><a href="${esc(plainUrl)}" data-aff="${esc(url)}" target="_blank" rel="sponsored noopener">「${esc(q)}」を${name}で探す</a></h3><p>${snippet}</p><div class="src"><img class="fav" src="https://www.google.com/s2/favicons?domain=${domain}&sz=64" alt="" loading="lazy" onerror="this.remove()"><span>${name}</span><span class="sponsor-badge">スポンサー</span></div></div>`;
+  return card('楽天市場',rakuten,'https://search.rakuten.co.jp/search/mall/'+enc+'/','rakuten.co.jp',
+      `「${esc(q)}」を楽天市場で探せます。ポイント還元やクーポン、送料無料の商品もあわせてチェックして、価格やレビューの評価を比べながら選べます。`)
+    + card('Amazon',amazon,'https://www.amazon.co.jp/s?k='+enc,'amazon.co.jp',
+      `「${esc(q)}」をAmazonで探せます。プライム配送の対象か、タイムセールやクーポンがあるか、レビューの評価はどうかを確認しながら選べます。`)
+    + card('Yahoo!ショッピング',yahoo,yahoo,'shopping.yahoo.co.jp',
+      `「${esc(q)}」をYahoo!ショッピングで探せます。PayPayポイントの還元やクーポン、送料の条件もあわせてチェックして、価格を比べながら選べます。`);
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a[data-aff]');
+  if(!a) return;
+  e.preventDefault();
+  window.open(a.dataset.aff,'_blank','noopener');
+});
+
 async function doSearch(q, type, start){
   curQuery=q;
   const box=$('results');
@@ -298,7 +328,7 @@ async function doSearch(q, type, start){
     const items=data.organic_results||data.news_results||data.timeline||data.images_results||data.video_results||[];
     nextStart=data.search_information?.next_start ?? null;
     let html='';
-    if(start===0 && type==='web') html+='<div id="aiSummary"></div>';
+    if(start===0 && type==='web') html+='<div id="aiSummary"></div>'+sponsorHtml(q, items);
     if(!items.length && start===0) html+='<div class="empty">結果が見つかりませんでした</div>';
     html+=items.map(it=>{
       const title=it.title||it.text||'';
