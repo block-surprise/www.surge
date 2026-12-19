@@ -263,7 +263,22 @@ async function doTranslate(){
     $('dst').textContent=data.text;
     saveHistory(q,data.text,sl,tl);
   }catch(e){
-    $('dst').textContent='翻訳できませんでした。時間をおいてもう一度試してください。';
+    // SURGE AIで翻訳（フォールバック）
+    try{
+      const from=sl==='auto'?'元の言語':langName(sl);
+      const prompt='次の文を'+from+'から'+langName(tl)+'に翻訳して、訳文だけを出力してください。説明・引用符・前置きは不要です。\n\n'+q;
+      const res=await fetch('https://surge.proluce.workers.dev',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({history:[],inputs:prompt})});
+      const data=await res.json();
+      const text=((data[0]&&data[0].generated_text)||'').replace(/^AI:\s*/,'').trim();
+      if(!text) throw new Error('no text');
+      window.__dstText=text;
+      $('dst').textContent=text;
+      saveHistory(q,text,sl,tl);
+    }catch(e2){
+      $('dst').textContent='翻訳できませんでした。時間をおいてもう一度試してください。';
+    }
   }
 }
 $('translateBtn').onclick=doTranslate;
