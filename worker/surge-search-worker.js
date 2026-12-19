@@ -1,4 +1,4 @@
-// SURGE 検索用中継 Worker（v12：乗り換え案内）
+// SURGE 検索用中継 Worker（v13：遅延情報・時刻修正）
 // 全タブとも Yahoo!検索の取得を第一候補にする（ウェブ/動画/画像/ニュース/リアルタイム）。
 // ウェブは初回に2ページ分まとめて返す。失敗時は Jina経由DDG → Scrappa。
 // 成功レスポンスは1時間キャッシュ。レスポンスには next_start を含める。
@@ -389,6 +389,27 @@ async function fetchRoute(from, to, dt, type) {
   return { from, to, routes, source: u.toString() };
 }
 
+// ---- 遅延情報（Yahoo!路線情報 運行情報） ----
+async function fetchDelay(area) {
+  const res = await fetch('https://transit.yahoo.co.jp/diainfo/area/' + area, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' },
+    signal: AbortSignal.timeout(20000)
+  });
+  if (!res.ok) throw new Error('delay fetch ' + res.status);
+  const html = (await res.text()).replace(/<!-- -->/g, '');
+  const lines = [];
+  const seen = new Set();
+  const re = /<dt class="title">([^<]+)<\/dt><dd class="subText colTrouble">(?:<span class="icnAlert"><\/span>)?([^<]+)<\/dd>/g;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    const name = stripTagsRoute(m[1]);
+    if (seen.has(name)) continue;
+    seen.add(name);
+    lines.push({ name, status: stripTagsRoute(m[2]) });
+  }
+  return { area, lines };
+}
+
 export default {
   async fetch(request, env, ctx) {
     const cors = {
@@ -400,13 +421,23 @@ export default {
       return new Response(null, { headers: cors });
     }
     const url = new URL(request.url);
+    const delayArea = url.searchParams.get('delay_area') || '';
+    if (delayArea) {
+      try {
+        const area = ['2','3','4','5','6','7','8','9'].includes(delayArea) ? delayArea : '4';
+        const r = await fetchDelay(area);
+        return Response.json(r, { headers: cors });
+      } catch (e) {
+        return Response.json({ error: 'delay unavailable' }, { status: 502, headers: cors });
+      }
+    }
     const routeFrom = url.searchParams.get('route_from') || '';
     if (routeFrom) {
       try {
         const routeTo = url.searchParams.get('route_to') || '';
         const when = url.searchParams.get('route_when') || '';
         const type = Number(url.searchParams.get('route_type') || '1');
-        const dt = when ? new Date(when) : new Date(Date.now() + 9 * 60 * 60 * 1000);
+        const dt = when ? new Date(new Date(when).getTime() + 9 * 60 * 60 * 1000) : new Date(Date.now() + 9 * 60 * 60 * 1000);
         const r = await fetchRoute(routeFrom.slice(0, 60), routeTo.slice(0, 60), dt, type);
         return Response.json(r, { headers: cors });
       } catch (e) {
