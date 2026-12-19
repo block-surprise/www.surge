@@ -81,6 +81,12 @@ a{color:#137333;text-decoration:none}
 .hist-item .route-txt{font-weight:800;font-size:15.5px}
 .hist-item .fav{margin-left:auto;border:none;background:#f1f3f1;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;color:#888}
 .hist-item .fav.on{color:#f39c12}
+.delay-item{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid #f3e2e2;align-items:center}
+.delay-item:last-child{border-bottom:none}
+.delay-item .lname{font-weight:800;font-size:15px}
+.delay-item .status{margin-left:auto;background:#d93025;color:#fff;border-radius:6px;padding:4px 12px;font-weight:900;font-size:12.5px;white-space:nowrap}
+.delay-ok{color:#137333;font-weight:800;text-align:center;padding:14px 0}
+.route-delay{background:#fff3f3;border:1px solid #f0c0c0;color:#b3261e;border-radius:10px;padding:11px 15px;font-weight:800;margin:0 18px 14px}
 .loading,.empty{color:#888;padding:30px 0;text-align:center}
 .note{color:#999;font-size:12px;line-height:1.8}
 footer{background:#fff;border-top:1px solid #d8e2d8;padding:24px 16px;text-align:center;color:#777;font-size:12.5px;line-height:2}
@@ -148,6 +154,14 @@ footer a{color:#777}
     <div class="examples" id="examples"></div>
   </div></section>
 
+  <section class="card">
+    <div class="card-h">遅延・運転見合わせ情報</div>
+    <div class="card-b">
+      <div class="typebtns" id="areaBtns" style="margin-bottom:14px"></div>
+      <div id="delayList"><div class="loading">読み込み中…</div></div>
+    </div>
+  </section>
+
   <div id="results"></div>
 
   <section class="card">
@@ -188,18 +202,18 @@ $('swapBtn').onclick=()=>{
 };
 
 // 主要駅の候補
-const STATIONS=['東京','新宿','渋谷','池袋','品川','上野','秋葉原','有楽町','新橋','浜松町','田町','高田馬場','目黒','恵比寿','原宿','代々木','大崎','五反田','中野','荻窪','吉祥寺','立川','八王子','町田','横浜','川崎','武蔵小杉','大船','藤沢','鎌倉','横須賀','小田原','熱海','大宮','浦和','川越','所沢','千葉','船橋','柏','松戸','成田空港','羽田空港','名古屋','金山','岐阜','静岡','浜松','豊橋','岡崎','京都','大阪','梅田','難波','天王寺','新大阪','神戸','三宮','姫路','奈良','和歌山','大津','草津','福岡','博多','天神','小倉','熊本','鹿児島中央','長崎','大分','宮崎','札幌','新千歳空港','函館','旭川','仙台','盛岡','秋田','山形','福島','郡山','新潟','長岡','金沢','富山','福井','長野','松本','甲府','岡山','倉敷','広島','福山','山口','下関','高松','松山','高知','徳島','那覇'];
+const STATIONS=[["東京", "とうきょう"], ["新宿", "しんじゅく"], ["渋谷", "しぶや"], ["池袋", "いけぶくろ"], ["品川", "しながわ"], ["上野", "うえの"], ["秋葉原", "あきはばら"], ["有楽町", "ゆうらくちょう"], ["新橋", "しんばし"], ["浜松町", "はままつちょう"], ["田町", "たまち"], ["高田馬場", "たかだのばば"], ["目黒", "めぐろ"], ["恵比寿", "えびす"], ["原宿", "はらじゅく"], ["代々木", "よよぎ"], ["大崎", "おおさき"], ["五反田", "ごたんだ"], ["中野", "なかの"], ["荻窪", "おぎくぼ"], ["吉祥寺", "きちじょうじ"], ["立川", "たちかわ"], ["八王子", "はちおうじ"], ["町田", "まちだ"], ["横浜", "よこはま"], ["川崎", "かわさき"], ["武蔵小杉", "むさしこすぎ"], ["大船", "おおふな"], ["藤沢", "ふじさわ"], ["鎌倉", "かまくら"], ["横須賀", "よこすか"], ["小田原", "おだわら"], ["熱海", "あたみ"], ["大宮", "おおみや"], ["浦和", "うらわ"], ["川越", "かわごえ"], ["所沢", "ところざわ"], ["千葉", "ちば"], ["船橋", "ふなばし"], ["柏", "かしわ"], ["松戸", "まつど"], ["成田空港", "なりたくうこう"], ["羽田空港", "はねだくうこう"], ["名古屋", "なごや"], ["金山", "かなやま"], ["岐阜", "ぎふ"], ["静岡", "しずおか"], ["浜松", "はままつ"], ["豊橋", "とよはし"], ["岡崎", "おかざき"], ["京都", "きょうと"], ["大阪", "おおさか"], ["梅田", "うめだ"], ["難波", "なんば"], ["天王寺", "てんのうじ"], ["新大阪", "しんおおさか"], ["神戸", "こうべ"], ["三宮", "さんのみや"], ["姫路", "ひめじ"], ["奈良", "なら"], ["和歌山", "わかやま"], ["大津", "おおつ"], ["草津", "くさつ"], ["福岡", "ふくおか"], ["博多", "はかた"], ["天神", "てんじん"], ["小倉", "こくら"], ["熊本", "くまもと"], ["鹿児島中央", "かごしまちゅうおう"], ["長崎", "ながさき"], ["大分", "おおいた"], ["宮崎", "みやざき"], ["札幌", "さっぽろ"], ["新千歳空港", "しんちとせくうこう"], ["函館", "はこだて"], ["旭川", "あさひかわ"], ["仙台", "せんだい"], ["盛岡", "もりおか"], ["秋田", "あきた"], ["山形", "やまがた"], ["福島", "ふくしま"], ["郡山", "こおりやま"], ["新潟", "にいがた"], ["長岡", "ながおか"], ["金沢", "かなざわ"], ["富山", "とやま"], ["福井", "ふくい"], ["長野", "ながの"], ["松本", "まつもと"], ["甲府", "こうふ"], ["岡山", "おかやま"], ["倉敷", "くらしき"], ["広島", "ひろしま"], ["福山", "ふくやま"], ["山口", "やまぐち"], ["下関", "しものせき"], ["高松", "たかまつ"], ["松山", "まつやま"], ["高知", "こうち"], ["徳島", "とくしま"], ["那覇", "なは"]];
 function bindSuggest(inputId,boxId){
   const input=$(inputId),box=$(boxId);
   input.addEventListener('input',()=>{
     const q=input.value.trim();
     if(!q){ box.style.display='none'; return; }
-    const hits=STATIONS.filter(s=>s.startsWith(q)||s.includes(q)).slice(0,10);
+    const hits=STATIONS.filter(s=>s[0].startsWith(q)||s[1].startsWith(q)||s[0].includes(q)||s[1].includes(q)).slice(0,10);
     if(!hits.length){ box.style.display='none'; return; }
-    box.innerHTML=hits.map(s=>`<button type="button">${esc(s)}</button>`).join('');
+    box.innerHTML=hits.map(s=>`<button type="button" data-name="${esc(s[0])}">${esc(s[0])} <span style="color:#888;font-size:12.5px;font-weight:600">${esc(s[1])}</span></button>`).join('');
     box.style.display='block';
     box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-      input.value=b.textContent; box.style.display='none';
+      input.value=b.dataset.name; box.style.display='none';
     });
   });
   input.addEventListener('blur',()=>setTimeout(()=>box.style.display='none',200));
@@ -244,6 +258,31 @@ function renderHistory(){
 }
 renderHistory();
 
+
+// ---- 遅延情報 ----
+const AREAS=[['4','関東'],['6','近畿'],['5','中部'],['2','北海道'],['3','東北'],['8','中国'],['9','四国'],['7','九州']];
+let delayLines=[];
+$('areaBtns').innerHTML=AREAS.map((a,i)=>`<button data-area="${a[0]}" class="${i===0?'on':''}">${a[1]}</button>`).join('');
+document.querySelectorAll('#areaBtns button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#areaBtns button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); loadDelay(b.dataset.area);
+});
+async function loadDelay(area){
+  $('delayList').innerHTML='<div class="loading">読み込み中…</div>';
+  try{
+    const res=await fetch('https://surge-search.proluce.workers.dev/?delay_area='+area);
+    const data=await res.json();
+    delayLines=data.lines||[];
+    $('delayList').innerHTML=delayLines.length
+      ? delayLines.map(l=>`<div class="delay-item"><span class="lname">⚠️ ${esc(l.name)}</span><span class="status">${esc(l.status)}</span></div>`).join('')
+      : '<div class="delay-ok">現在、このエリアで遅延・運転見合わせの情報はありません</div>';
+  }catch(e){
+    $('delayList').innerHTML='<div class="empty">遅延情報を読み込めませんでした</div>';
+  }
+}
+loadDelay('4');
+setInterval(()=>{ const on=document.querySelector('#areaBtns button.on'); if(on) loadDelay(on.dataset.area); },5*60*1000);
+
 async function doSearch(){
   const from=$('from').value.trim(), to=$('to').value.trim();
   if(!from||!to){ alert('出発駅と到着駅を入力してください'); return; }
@@ -277,6 +316,7 @@ function renderRoutes(from,to,routes){
         ${(r.badges||[]).map(b=>`<span class="badge">${esc(b)}</span>`).join('')}
         <span class="meta">${esc(r.fare)} ｜ 乗換 ${r.transfers}回${r.distance?' ｜ '+esc(r.distance):''}</span>
       </div>
+      ${(()=>{const hit=(r.steps||[]).filter(st=>st.type==='line').map(st=>st.name).filter(n=>delayLines.some(d=>n.includes(d.name.replace(/\[.*\]/,''))||d.name.includes(n.replace(/ＪＲ|JR/g,''))));return hit.length?`<div class="route-delay">⚠️ ${esc(hit.join('、'))} で遅延情報が出ています</div>`:'';})()}
       <div class="steps">
         ${r.steps.map(st=>st.type==='station'?`
           <div class="step-station">
