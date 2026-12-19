@@ -1,4 +1,4 @@
-// SURGE 検索用中継 Worker（v11：翻訳・辞書）
+// SURGE 検索用中継 Worker（v12：乗り換え案内）
 // 全タブとも Yahoo!検索の取得を第一候補にする（ウェブ/動画/画像/ニュース/リアルタイム）。
 // ウェブは初回に2ページ分まとめて返す。失敗時は Jina経由DDG → Scrappa。
 // 成功レスポンスは1時間キャッシュ。レスポンスには next_start を含める。
@@ -317,6 +317,78 @@ async function lookupDict(word) {
   return out;
 }
 
+// ---- 乗り換え案内（SURGE路線情報用、Yahoo!路線情報） ----
+function stripTags(html) {
+  return html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+}
+async function fetchRoute(from, to, dt, type) {
+  const u = new URL('https://transit.yahoo.co.jp/search/result');
+  u.searchParams.set('from', from);
+  u.searchParams.set('to', to);
+  u.searchParams.set('y', String(dt.getUTCFullYear()));
+  u.searchParams.set('m', String(dt.getUTCMonth() + 1));
+  u.searchParams.set('d', String(dt.getUTCDate()));
+  u.searchParams.set('hh', String(dt.getUTCHours()));
+  const mm = dt.getUTCMinutes();
+  u.searchParams.set('m1', String(Math.floor(mm / 10)));
+  u.searchParams.set('m2', String(mm % 10));
+  u.searchParams.set('type', String(type)); // 1=出発 4=到着 3=始発 2=終電
+  u.searchParams.set('s', '0');
+  const res = await fetch(u.toString(), {
+    headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' },
+    signal: AbortSignal.timeout(20000)
+  });
+  if (!res.ok) throw new Error('route fetch ' + res.status);
+  const html = await res.text();
+  const routes = [];
+  const sections = html.split(/<section id="route\d+">/).slice(1, 7);
+  for (const sec of sections) {
+    const clean = sec.replace(/<!-- -->/g, '');
+    const timeM = clean.match(/<li class="time">([\d:]+)<span class="small">→<\/span>(?:<em>)?([\d:]+)(?:<\/em>)?<span class="small">（([^）]+)）<\/span>/);
+    const fareM = clean.match(/<li class="fare">([\s\S]*?)<\/li>/);
+    const transferM = clean.match(/乗換:<em>(\d+)回<\/em>/);
+    const distM = clean.match(/<li class="distance"[^>]*>([^<]+)<\/li>/);
+    const badges = [];
+    if (clean.includes('icnPriTime')) badges.push('早い');
+    if (clean.includes('icnPriTrans')) badges.push('楽');
+    if (clean.includes('icnPriFare')) badges.push('安い');
+    // 駅と区間を順番に拾う
+    const steps = [];
+    const tokenRe = /<div class="station">([\s\S]*?)<\/dl><\/div>|<li class="transport">([\s\S]*?)<\/li>|<li class="platform">([\s\S]*?)<\/li>/g;
+    let m;
+    while ((m = tokenRe.exec(clean)) !== null) {
+      if (m[1] !== undefined) {
+        const times = [...m[1].matchAll(/<li>([\d:]+)<\/li>/g)].map(x => x[1]);
+        const nameM = m[1].match(/<dt><a[^>]*>([^<]+)<\/a>/);
+        const kind = m[1].includes('icnStaDep') ? '発' : m[1].includes('icnStaArr') ? '着' : '乗換';
+        if (nameM) steps.push({ type: 'station', name: stripTags(nameM[1]), times, kind });
+      } else if (m[2] !== undefined) {
+        const colorM = m[2].match(/border-color:(#[0-9a-fA-F]+)/);
+        const destM = m[2].match(/<span class="destination">([\s\S]*?)<\/span><\/div>/);
+        let line = stripTags(m[2].replace(/<span class="destination">[\s\S]*$/, ''));
+        steps.push({ type: 'line', name: line, dest: destM ? stripTags(destM[1]) : '', color: colorM ? colorM[1] : '' });
+      } else if (m[3] !== undefined) {
+        const plat = stripTags(m[3]);
+        const last = steps[steps.length - 1];
+        if (last && last.type === 'line') last.platform = plat;
+      }
+    }
+    if (timeM && steps.length) {
+      routes.push({
+        depart: timeM[1], arrive: timeM[2], duration: timeM[3],
+        fare: fareM ? stripTags(fareM[1]) : '',
+        transfers: transferM ? Number(transferM[1]) : 0,
+        distance: distM ? distM[1].trim() : '',
+        badges, steps
+      });
+    }
+  }
+  if (!routes.length) throw new Error('route not found');
+  return { from, to, routes, source: u.toString() };
+}
+
 export default {
   async fetch(request, env, ctx) {
     const cors = {
@@ -328,6 +400,19 @@ export default {
       return new Response(null, { headers: cors });
     }
     const url = new URL(request.url);
+    const routeFrom = url.searchParams.get('route_from') || '';
+    if (routeFrom) {
+      try {
+        const routeTo = url.searchParams.get('route_to') || '';
+        const when = url.searchParams.get('route_when') || '';
+        const type = Number(url.searchParams.get('route_type') || '1');
+        const dt = when ? new Date(when) : new Date(Date.now() + 9 * 60 * 60 * 1000);
+        const r = await fetchRoute(routeFrom.slice(0, 60), routeTo.slice(0, 60), dt, type);
+        return Response.json(r, { headers: cors });
+      } catch (e) {
+        return Response.json({ error: 'route unavailable' }, { status: 502, headers: cors });
+      }
+    }
     const translateQ = url.searchParams.get('translate') || '';
     if (translateQ) {
       try {
