@@ -104,6 +104,11 @@ footer a{color:#777}
 }
 /* スマホ入力時の拡大防止（iOSは16px未満でズームする） */
 @media(max-width:760px){input,textarea,select{font-size:16px !important}}
+
+.tabs{background:#0e5a28}
+.tabs-in{max-width:1080px;margin:0 auto;padding:0 16px;display:flex;gap:4px}
+.tabs a{color:#d6ecd6;font-size:14.5px;font-weight:800;padding:13px 18px;border-bottom:3px solid transparent}
+.tabs a.on{color:#fff;border-bottom-color:#f39c12;background:rgba(255,255,255,.12)}
 </style>
 </head>
 <body>
@@ -123,6 +128,11 @@ footer a{color:#777}
 <div class="masthead"><div class="masthead-in">
   <h1>乗り換え案内</h1>
   <div class="sub">駅から駅へ、出発・到着・始発・終電と運賃まで</div>
+</div></div>
+
+<div class="tabs"><div class="tabs-in">
+  <a href="./train.html" class="on">乗り換え案内</a>
+  <a href="./delay.html">遅延情報</a>
 </div></div>
 
 <div class="wrap">
@@ -153,14 +163,6 @@ footer a{color:#777}
     <button class="bigbtn" id="searchBtn">乗り換えを調べる</button>
     <div class="examples" id="examples"></div>
   </div></section>
-
-  <section class="card">
-    <div class="card-h">遅延・運転見合わせ情報</div>
-    <div class="card-b">
-      <div class="typebtns" id="areaBtns" style="margin-bottom:14px"></div>
-      <div id="delayList"><div class="loading">読み込み中…</div></div>
-    </div>
-  </section>
 
   <div id="results"></div>
 
@@ -259,29 +261,17 @@ function renderHistory(){
 renderHistory();
 
 
-// ---- 遅延情報 ----
-const AREAS=[['4','関東'],['6','近畿'],['5','中部'],['2','北海道'],['3','東北'],['8','中国'],['9','四国'],['7','九州']];
+// ---- 遅延情報（結果の警告用に裏で取得。表示はdelay.html） ----
 let delayLines=[];
-$('areaBtns').innerHTML=AREAS.map((a,i)=>`<button data-area="${a[0]}" class="${i===0?'on':''}">${a[1]}</button>`).join('');
-document.querySelectorAll('#areaBtns button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('#areaBtns button').forEach(x=>x.classList.remove('on'));
-  b.classList.add('on'); loadDelay(b.dataset.area);
-});
-async function loadDelay(area){
-  $('delayList').innerHTML='<div class="loading">読み込み中…</div>';
+(async()=>{
   try{
-    const res=await fetch('https://surge-search.proluce.workers.dev/?delay_area='+area);
-    const data=await res.json();
-    delayLines=data.lines||[];
-    $('delayList').innerHTML=delayLines.length
-      ? delayLines.map(l=>`<div class="delay-item"><span class="lname">⚠️ ${esc(l.name)}</span><span class="status">${esc(l.status)}</span></div>`).join('')
-      : '<div class="delay-ok">現在、このエリアで遅延・運転見合わせの情報はありません</div>';
-  }catch(e){
-    $('delayList').innerHTML='<div class="empty">遅延情報を読み込めませんでした</div>';
-  }
-}
-loadDelay('4');
-setInterval(()=>{ const on=document.querySelector('#areaBtns button.on'); if(on) loadDelay(on.dataset.area); },5*60*1000);
+    const areas=['4','6','5','2','3','8','9','7'];
+    const all=await Promise.all(areas.map(a=>
+      fetch('https://surge-search.proluce.workers.dev/?delay_area='+a)
+        .then(r=>r.json()).then(d=>d.lines||[]).catch(()=>[])));
+    delayLines=all.flat();
+  }catch(e){}
+})();
 
 async function doSearch(){
   const from=$('from').value.trim(), to=$('to').value.trim();

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SURGE路線情報 - 遅延・運転見合わせ情報</title>
+<meta name="description" content="全国の遅延・運転見合わせ情報。エリア別に路線ごとの詳細と掲載時刻まで。">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SURGE">
+<meta property="og:title" content="SURGE路線情報 - 乗り換え案内">
+<meta property="og:description" content="駅から駅への乗り換え案内。出発・到着・始発・終電、運賃と所要時間まで。">
+<meta property="og:url" content="https://www.surge.f5.si/train.html">
+<meta property="og:image" content="https://www.surge.f5.si/img/ogp-train.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SURGE路線情報 - 乗り換え案内">
+<meta name="twitter:description" content="駅から駅への乗り換え案内。出発・到着・始発・終電、運賃と所要時間まで。">
+<meta name="twitter:image" content="https://www.surge.f5.si/img/ogp-train.jpg">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#eef4ee;color:#222;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px}
+a{color:#137333;text-decoration:none}
+.topbar{background:#fff;border-bottom:1px solid #d8e2d8}
+.topbar-in{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:22px}
+.logo{font-size:24px;font-weight:900;color:#137333;white-space:nowrap}
+.logo span{color:#f39c12}
+.topnav{display:flex;gap:18px;font-size:13px;font-weight:600}
+.topnav a{color:#333}
+.topdate{margin-left:auto;color:#666;font-size:12.5px;white-space:nowrap}
+@media(max-width:640px){.topnav{display:none}}
+.masthead{background:linear-gradient(180deg,#1e9e4a,#137333);color:#fff}
+.masthead-in{max-width:1080px;margin:0 auto;padding:20px 16px 16px}
+.masthead h1{margin:0;font-size:30px;font-weight:900}
+.masthead .sub{font-size:13px;opacity:.92;margin-top:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
+.card{background:#fff;border:1px solid #cfdfcf;border-radius:14px;margin-bottom:18px;overflow:hidden}
+.card-h{padding:13px 18px;border-bottom:2px solid #137333;font-size:17px;font-weight:800}
+.card-b{padding:18px}
+.stationrow{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
+@media(max-width:640px){.stationrow{grid-template-columns:1fr;gap:10px}}
+.stationbox{position:relative}
+.stationbox label{display:block;font-size:12.5px;font-weight:800;color:#137333;margin-bottom:6px}
+.stationbox input{width:100%;border:2px solid #b9d3b9;border-radius:12px;padding:15px 16px;font-size:17px;font-weight:700;outline:none;background:#fff;color:#222}
+.stationbox input:focus{border-color:#137333}
+.swap{width:48px;height:48px;border-radius:50%;border:none;background:#137333;color:#fff;font-size:20px;cursor:pointer;margin-top:22px}
+@media(max-width:640px){.swap{margin:0 auto;transform:rotate(90deg)}}
+.suggest{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);overflow:hidden;display:none;z-index:200;max-height:50vh;overflow-y:auto}
+.suggest button{display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #eef3ee;padding:13px 16px;font-size:15px;font-weight:700;cursor:pointer;color:#222}
+.suggest button:last-child{border-bottom:none}
+.whenrow{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center}
+.whenrow input[type="datetime-local"]{border:1px solid #ccd6cc;border-radius:10px;padding:12px;font-size:15px;font-weight:700;background:#fff;color:#222}
+.typebtns{display:flex;gap:6px;flex-wrap:wrap}
+.typebtns button{border:1px solid #b9d3b9;background:#fff;border-radius:999px;padding:10px 18px;font-weight:800;font-size:14px;cursor:pointer;color:#137333}
+.typebtns button.on{background:#137333;color:#fff;border-color:#137333}
+.bigbtn{display:block;width:100%;border:none;border-radius:12px;background:#137333;color:#fff;font-size:17px;font-weight:900;padding:16px;cursor:pointer;margin-top:16px}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.examples button{border:1px solid #ccd6cc;background:#fff;border-radius:999px;padding:8px 15px;font-size:13px;font-weight:600;cursor:pointer;color:#333}
+.route{border:1px solid #d8e2d8;border-radius:14px;margin-bottom:16px;overflow:hidden;background:#fff}
+.route-head{background:#f2f8f2;padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.route-head .no{background:#137333;color:#fff;border-radius:8px;padding:4px 12px;font-weight:900}
+.route-head .time{font-size:21px;font-weight:900}
+.route-head .dur{color:#137333;font-weight:800}
+.badge{background:#f39c12;color:#fff;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:900}
+.route-head .meta{margin-left:auto;color:#555;font-size:13.5px;font-weight:700}
+.steps{padding:18px}
+.step-station{display:flex;gap:14px;align-items:flex-start}
+.step-station .times{width:86px;flex:none;text-align:right;font-weight:800;font-size:15px;line-height:1.5}
+.step-station .dot{width:16px;height:16px;border-radius:50%;background:#137333;flex:none;margin-top:3px;box-shadow:0 0 0 3px #d6ecd6}
+.step-station .name{font-size:18px;font-weight:900}
+.step-station .kind{font-size:12px;color:#fff;background:#888;border-radius:5px;padding:2px 8px;font-weight:800;margin-left:8px;vertical-align:2px}
+.step-line{display:flex;gap:14px;align-items:stretch}
+.step-line .times{width:86px;flex:none}
+.step-line .bar{width:16px;flex:none;display:flex;justify-content:center}
+.step-line .bar i{display:block;width:6px;background:#137333;border-radius:3px;min-height:52px}
+.step-line .info{padding:12px 0}
+.step-line .lname{font-weight:800;font-size:15.5px}
+.step-line .dest{color:#666;font-size:13px;margin-left:8px}
+.step-line .plat{color:#888;font-size:12.5px;margin-top:3px}
+.hist-item{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid #eef3ee;cursor:pointer;align-items:center}
+.hist-item:last-child{border-bottom:none}
+.hist-item .route-txt{font-weight:800;font-size:15.5px}
+.hist-item .fav{margin-left:auto;border:none;background:#f1f3f1;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;color:#888}
+.hist-item .fav.on{color:#f39c12}
+.delay-item{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid #f3e2e2;align-items:center}
+.delay-item:last-child{border-bottom:none}
+.delay-item .lname{font-weight:800;font-size:15px}
+.delay-item .status{margin-left:auto;background:#d93025;color:#fff;border-radius:6px;padding:4px 12px;font-weight:900;font-size:12.5px;white-space:nowrap}
+.delay-ok{color:#137333;font-weight:800;text-align:center;padding:14px 0}
+.route-delay{background:#fff3f3;border:1px solid #f0c0c0;color:#b3261e;border-radius:10px;padding:11px 15px;font-weight:800;margin:0 18px 14px}
+.loading,.empty{color:#888;padding:30px 0;text-align:center}
+.note{color:#999;font-size:12px;line-height:1.8}
+footer{background:#fff;border-top:1px solid #d8e2d8;padding:24px 16px;text-align:center;color:#777;font-size:12.5px;line-height:2}
+footer a{color:#777}
+@media(prefers-color-scheme:dark){
+  body{background:#141a14;color:#e8ecf2}
+  .topbar,.card,.route,footer{background:#1d241d;border-color:#334033}
+  .topnav a{color:#e8ecf2}
+  .stationbox input,.whenrow input[type="datetime-local"],.examples button,.suggest{background:#1d241d;color:#e8ecf2;border-color:#3a4a3a}
+  .suggest button{color:#e8ecf2;border-bottom-color:#2c382c}
+  .route-head{background:#22301f}
+  .typebtns button{background:#1d241d}
+  .hist-item{border-bottom-color:#2c382c}
+  footer{color:#9aa5b5}
+}
+/* スマホ入力時の拡大防止（iOSは16px未満でズームする） */
+@media(max-width:760px){input,textarea,select{font-size:16px !important}}
+
+.tabs{background:#0e5a28}
+.tabs-in{max-width:1080px;margin:0 auto;padding:0 16px;display:flex;gap:4px}
+.tabs a{color:#d6ecd6;font-size:14.5px;font-weight:800;padding:13px 18px;border-bottom:3px solid transparent}
+.tabs a.on{color:#fff;border-bottom-color:#f39c12;background:rgba(255,255,255,.12)}
+.delay-detail{background:#fff8f8;border-top:1px solid #f3e2e2;padding:14px 16px;line-height:1.9;font-size:14.5px;display:none}
+.delay-detail .upd{color:#999;font-size:12.5px;margin-top:6px}
+.delay-item{cursor:pointer}
+.delay-item .chev{color:#bbb;font-weight:900}
+.summary-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.summary-bar .sum{background:#f2f8f2;border:1px solid #cfdfcf;border-radius:10px;padding:10px 16px;font-weight:800}
+.summary-bar .sum b{color:#d93025;font-size:18px}
+@media(prefers-color-scheme:dark){.delay-detail{background:#2a1d1d;border-top-color:#4a2c2c}.summary-bar .sum{background:#22301f}}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <a class="logo" href="./train.html">SURGE<span>路線情報</span></a>
+  <nav class="topnav">
+    <a href="./news.html">ニュース</a>
+    <a href="./weather.html">天気</a>
+    <a href="./train.html">路線情報</a>
+    <a href="./translate.html">翻訳</a>
+    <a href="./search.html">検索</a>
+  </nav>
+  <div class="topdate" id="today"></div>
+</div></div>
+
+<div class="masthead"><div class="masthead-in">
+  <h1>遅延・運転見合わせ情報</h1>
+  <div class="sub">エリア別に、路線ごとの詳細と掲載時刻まで</div>
+</div></div>
+
+<div class="tabs"><div class="tabs-in">
+  <a href="./train.html">乗り換え案内</a>
+  <a href="./delay.html" class="on">遅延情報</a>
+</div></div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="card-h">エリアを選ぶ</div>
+    <div class="card-b">
+      <div class="typebtns" id="areaBtns"></div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-h" id="delayTitle">遅延・運転見合わせ情報</div>
+    <div class="card-b">
+      <div class="summary-bar" id="summary"></div>
+      <div id="delayList"><div class="loading">読み込み中…</div></div>
+      <p class="note" id="updatedAt" style="margin-top:14px"></p>
+    </div>
+  </section>
+
+  <p class="note">※ 運行情報はYahoo!路線情報をもとに表示しています。路線名をタップすると詳細が見られます。最新情報は各鉄道会社の案内も確認してください。</p>
+</div>
+
+<footer>
+  <a href="./train.html">SURGE路線情報</a> ｜ <a href="./news.html">SURGEニュース</a> ｜ <a href="./weather.html">SURGE天気</a> ｜ <a href="./translate.html">SURGE翻訳</a> ｜ <a href="./search.html">SURGE検索</a><br>
+  SURGE路線情報
+</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const params=new URLSearchParams(location.search);
+const now=new Date();
+$('today').textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${'日月火水木金土'[now.getDay()]}）`;
+
+const AREAS=[['4','関東'],['6','近畿'],['5','中部'],['2','北海道'],['3','東北'],['8','中国'],['9','四国'],['7','九州']];
+let curArea=params.get('area')||'4';
+if(!AREAS.some(a=>a[0]===curArea)) curArea='4';
+$('areaBtns').innerHTML=AREAS.map(a=>`<button data-area="${a[0]}" class="${a[0]===curArea?'on':''}">${a[1]}</button>`).join('');
+document.querySelectorAll('#areaBtns button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#areaBtns button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); curArea=b.dataset.area;
+  try{ history.replaceState(null,'','./delay.html?area='+curArea); }catch(e){}
+  loadDelay();
+});
+
+async function loadDelay(){
+  const areaName=(AREAS.find(a=>a[0]===curArea)||[])[1]||'';
+  $('delayTitle').textContent=areaName+'の遅延・運転見合わせ情報';
+  document.title=areaName+'の遅延情報 | SURGE路線情報';
+  $('delayList').innerHTML='<div class="loading">読み込み中…</div>';
+  $('summary').innerHTML='';
+  try{
+    const res=await fetch('https://surge-search.proluce.workers.dev/?delay_area='+curArea);
+    const data=await res.json();
+    const lines=data.lines||[];
+    const delays=lines.filter(l=>/遅延/.test(l.status)).length;
+    const stops=lines.filter(l=>/見合わせ|運休/.test(l.status)).length;
+    $('summary').innerHTML=lines.length
+      ? `<span class="sum">情報のある路線 <b>${lines.length}</b> 路線</span>`
+        +(delays?`<span class="sum">列車遅延 <b>${delays}</b></span>`:'')
+        +(stops?`<span class="sum">運転見合わせ等 <b>${stops}</b></span>`:'')
+      : '';
+    $('delayList').innerHTML=lines.length
+      ? lines.map(l=>`
+        <div class="delay-item" data-id="${esc(l.id||'')}">
+          <span class="lname">⚠️ ${esc(l.name)}</span>
+          <span class="status">${esc(l.status)}</span>
+          <span class="chev">›</span>
+        </div>
+        <div class="delay-detail" id="detail-${esc(l.id||'')}"></div>`).join('')
+      : '<div class="delay-ok">現在、'+esc(areaName)+'エリアで遅延・運転見合わせの情報はありません</div>';
+    document.querySelectorAll('.delay-item').forEach(el=>el.onclick=()=>toggleDetail(el.dataset.id));
+    const t=new Date();
+    $('updatedAt').textContent=`${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')} 時点の情報（5分ごとに自動更新）`;
+  }catch(e){
+    $('delayList').innerHTML='<div class="empty">遅延情報を読み込めませんでした</div>';
+  }
+}
+async function toggleDetail(id){
+  if(!id) return;
+  const box=$('detail-'+id);
+  if(box.style.display==='block'){ box.style.display='none'; return; }
+  box.style.display='block';
+  if(box.dataset.loaded) return;
+  box.innerHTML='詳細を読み込み中…';
+  try{
+    const res=await fetch('https://surge-search.proluce.workers.dev/?delay_detail='+encodeURIComponent(id));
+    const d=await res.json();
+    if(!d.detail) throw new Error('no detail');
+    box.innerHTML=esc(d.detail)+(d.updated?`<div class="upd">${esc(d.updated)}</div>`:'');
+    box.dataset.loaded='1';
+  }catch(e){
+    box.innerHTML='詳細を取得できませんでした。';
+  }
+}
+loadDelay();
+setInterval(loadDelay,5*60*1000);
+</script>
+</body>
+</html>
