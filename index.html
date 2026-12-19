@@ -273,11 +273,13 @@
       justify-content: space-between;
       align-items: center;
     }
-    .modal-body { padding: 2rem 1.5rem; }
+    .modal-body { padding: 1.2rem 1.5rem 1.6rem; max-height: 72vh; overflow-y: auto; }
+    .app-cat { font-size: .82rem; font-weight: 800; color: var(--muted); margin: 1.1rem 0 .7rem; }
+    .app-cat:first-child { margin-top: 0; }
     .list {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1.5rem;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem .6rem;
     }
     .app-item {
       text-decoration: none;
@@ -292,8 +294,8 @@
       font-weight: 500;
     }
     .app-icon-placeholder {
-      width: 60px;
-      height: 60px;
+      width: 52px;
+      height: 52px;
       background: #f8f9fa;
       border-radius: 16px;
       display: flex;
@@ -370,6 +372,65 @@
         <button id="closeApps" aria-label="閉じる" style="border:none; background:none; cursor:pointer; font-size:1.5rem; color: var(--muted);">✕</button>
       </div>
       <div class="modal-body">
+        <div class="app-cat">情報・調べもの</div>
+        <div class="list">
+          <a class="app-item" href="/news.html">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-newspaper"></i></div>
+            <span>ニュース</span>
+          </a>
+          <a class="app-item" href="/weather.html">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-cloud-sun"></i></div>
+            <span>天気予報</span>
+          </a>
+          <a class="app-item" href="/train.html">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-train"></i></div>
+            <span>路線情報</span>
+          </a>
+          <a class="app-item" href="/delay.html">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <span>遅延情報</span>
+          </a>
+          <a class="app-item" href="/earthquake/archive">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-house-chimney-crack"></i></div>
+            <span>地震情報</span>
+          </a>
+          <a class="app-item" href="/translate.html">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-language"></i></div>
+            <span>翻訳・辞書</span>
+          </a>
+          <a class="app-item" href="https://surge.ad-hub.f5.si/dictionary">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-book"></i></div>
+            <span>辞書</span>
+          </a>
+        </div>
+        <div class="app-cat">便利ツール</div>
+        <div class="list">
+          <a class="app-item" href="/calc">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-calculator"></i></div>
+            <span>電卓</span>
+          </a>
+          <a class="app-item" href="/unit.html">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-right-left"></i></div>
+            <span>単位換算</span>
+          </a>
+          <a class="app-item" href="/days.html">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-calendar-days"></i></div>
+            <span>日数計算</span>
+          </a>
+          <a class="app-item" href="/count.html">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-font"></i></div>
+            <span>文字数カウント</span>
+          </a>
+          <a class="app-item" href="/qr.html">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-qrcode"></i></div>
+            <span>QRコード作成</span>
+          </a>
+          <a class="app-item" href="/password.html">
+            <div class="app-icon-placeholder"><i class="fa-solid fa-key"></i></div>
+            <span>パスワード生成</span>
+          </a>
+        </div>
+        <div class="app-cat">暮らし・その他</div>
         <div class="list">
           <a class="app-item" href="/memo">
             <div class="app-icon-placeholder"><i class="fa-solid fa-pen-to-square"></i></div>
@@ -382,54 +443,6 @@
           <a class="app-item" href="/timer">
             <div class="app-icon-placeholder"><i class="fa-solid fa-stopwatch"></i></div>
             <span>タイマー</span>
-          </a>
-          <a class="app-item" href="https://surge.ad-hub.f5.si/dictionary">
-            <div class="app-icon-placeholder"><i class="fa-solid fa-book"></i></div>
-            <span>辞書</span>
-          </a>
-          <a class="app-item" href="/calc">
-            <div class="app-icon-placeholder"><i class="fa-solid fa-calculator"></i></div>
-            <span>電卓</span>
-          </a>
-          <a class="app-item" href="/earthquake/archive">
-            <div class="app-icon-placeholder"><i class="fa-solid fa-house-chimney-crack"></i></div>
-            <span>地震情報</span>
-          </a>
-          <a class="app-item" href="/password.html">
-            <div class="app-icon-placeholder"><i class="fa-solid fa-key"></i></div>
-            <span>パスワード生成</span>
-          </a>
-          <a class="app-item" href="/qr.html">
-            <div class="app-icon-placeholder"><i class="fa-solid fa-qrcode"></i></div>
-            <span>QRコード作成</span>
-          </a>
-          <a class="app-item" href="/count.html">
-            <div class="app-icon-placeholder"><i class="fa-solid fa-font"></i></div>
-            <span>文字数カウント</span>
-          </a>
-          <a class="app-item" href="/unit.html">
-            <div class="app-icon-placeholder"><i class="fa-solid fa-right-left"></i></div>
-            <span>単位換算</span>
-          </a>
-          <a class="app-item" href="/days.html">
-            <div class="app-icon-placeholder"><i class="fa-solid fa-calendar-days"></i></div>
-            <span>日数計算</span>
-          </a>
-          <a class="app-item" href="/translate.html">
-            <div class="app-icon-placeholder"><i class="fa-solid fa-language"></i></div>
-            <span>翻訳・辞書</span>
-          </a>
-          <a class="app-item" href="/train.html">
-            <div class="app-icon-placeholder"><i class="fa-solid fa-train"></i></div>
-            <span>路線情報</span>
-          </a>
-          <a class="app-item" href="/news.html">
-            <div class="app-icon-placeholder"><i class="fa-solid fa-newspaper"></i></div>
-            <span>ニュース</span>
-          </a>
-          <a class="app-item" href="/weather.html">
-            <div class="app-icon-placeholder"><i class="fa-solid fa-cloud-sun"></i></div>
-            <span>天気予報</span>
           </a>
           <a class="app-item" href="/omikuji.html">
             <div class="app-icon-placeholder"><i class="fa-solid fa-star"></i></div>
