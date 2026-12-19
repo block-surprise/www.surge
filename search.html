@@ -729,15 +729,18 @@
       const rakuten = 'https://hb.afl.rakuten.co.jp/ichiba/59d791a1.cd449464.59d791a2.d2fcfff4/?pc=' + encodeURIComponent('https://search.rakuten.co.jp/search/mall/' + enc + '/');
       const amazon = 'https://www.amazon.co.jp/s?k=' + enc + '&tag=yurufuwa02-22';
       const yahoo = 'https://shopping.yahoo.co.jp/search?p=' + enc;
-      const card = (name, url, domain) =>
+      const card = (name, url, plainUrl, domain, snippet) =>
         '<div class="result-item">' +
         '<div class="result-url-line"><span class="result-favicon-box"><img src="https://www.google.com/s2/favicons?sz=32&domain=' + domain + '" alt=""></span>' +
         '<span class="result-url">' + name + '</span><span class="sponsor-badge">スポンサー</span></div>' +
-        '<a class="result-title" href="' + escHtml(url) + '" target="_blank" rel="sponsored noopener">「' + escHtml(q) + '」を' + name + 'で探す</a>' +
-        '<div class="result-snippet">' + name + 'で「' + escHtml(q) + '」の商品や価格をチェックできます。</div></div>';
-      return card('楽天市場', rakuten, 'rakuten.co.jp') +
-        card('Amazon', amazon, 'amazon.co.jp') +
-        card('Yahoo!ショッピング', yahoo, 'shopping.yahoo.co.jp');
+        '<a class="result-title" href="' + escHtml(plainUrl) + '" data-aff="' + escHtml(url) + '" target="_blank" rel="sponsored noopener">「' + escHtml(q) + '」を' + name + 'で探す</a>' +
+        '<div class="result-snippet">' + snippet + '</div></div>';
+      return card('楽天市場', rakuten, 'https://search.rakuten.co.jp/search/mall/' + enc + '/', 'rakuten.co.jp',
+          '「' + escHtml(q) + '」を楽天市場で探せます。ポイント還元やクーポン、送料無料の商品もあわせてチェックして、価格やレビューの評価を比べながら選べます。') +
+        card('Amazon', amazon, 'https://www.amazon.co.jp/s?k=' + enc, 'amazon.co.jp',
+          '「' + escHtml(q) + '」をAmazonで探せます。プライム配送の対象か、タイムセールやクーポンがあるか、レビューの評価はどうかを確認しながら選べます。') +
+        card('Yahoo!ショッピング', yahoo, yahoo, 'shopping.yahoo.co.jp',
+          '「' + escHtml(q) + '」をYahoo!ショッピングで探せます。PayPayポイントの還元やクーポン、送料の条件もあわせてチェックして、価格を比べながら選べます。');
     }
 
     function renderResults(type, data, append) {
@@ -887,6 +890,13 @@
         else list.innerHTML = '<div class="results-message">検索結果を取得できませんでした。時間を置いて再度お試しください。</div>';
       }
     }
+
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[data-aff]');
+      if (!a) return;
+      e.preventDefault();
+      window.open(a.dataset.aff, '_blank', 'noopener');
+    });
 
     document.getElementById('moreBtn').addEventListener('click', () => { if (nextStart != null) runSearch(currentType, nextStart, true); });
 
