@@ -443,7 +443,9 @@ async function showCitySuggest(q){
   if(!q){ box.style.display='none'; return; }
   const list=await loadAllCities();
   if($('cityQ').value.trim()!==q) return;
-  const hits=list.filter(c=>c[0].startsWith(q)||c[1].startsWith(q)).slice(0,12);
+  const head=list.filter(c=>c[0].startsWith(q)||c[1].startsWith(q));
+  const tail=list.filter(c=>!head.includes(c)&&(c[0].includes(q)||c[1].includes(q)));
+  const hits=head.concat(tail).slice(0,12);
   if(!hits.length){ box.style.display='none'; return; }
   box.innerHTML=hits.map((c,i)=>`<button type="button" data-i="${i}"><span class="n">${esc(c[0])}</span><span class="k">${esc(c[1])}</span><span class="pref">${esc(c[2])}</span></button>`).join('');
   box.style.display='block';
