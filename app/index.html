@@ -306,7 +306,7 @@ function sponsorHtml(q, items){
   const amazon='https://www.amazon.co.jp/s?k='+enc+'&tag=yurufuwa02-22';
   const yahoo='https://shopping.yahoo.co.jp/search?p='+enc;
   const card=(key,name,url,plainUrl,domain,snippet)=>(mentioned.length && !mentioned.includes(key))?'':
-    `<div class="card"><h3><a href="${esc(plainUrl)}" data-aff="${esc(url)}" target="_blank" rel="sponsored noopener">${core?`「${esc(core)}」を${name}で探す`:`${name}で買い物する`}</a></h3><p>${snippet}</p><div class="src"><img class="fav" src="https://www.google.com/s2/favicons?domain=${domain}&sz=64" alt="" loading="lazy" onerror="this.remove()"><span>${name}</span><span class="sponsor-badge">スポンサー</span></div></div>`;
+    `<div class="card"><h3><a href="${esc(plainUrl)}" data-aff="${esc(url)}" target="_blank" rel="sponsored noopener">${core?`「${esc(core)}」を${name}で探す`:name}</a></h3><p>${snippet}</p><div class="src"><img class="fav" src="https://www.google.com/s2/favicons?domain=${domain}&sz=64" alt="" loading="lazy" onerror="this.remove()"><span>${name}</span><span class="sponsor-badge">スポンサー</span></div></div>`;
   return card('rakuten','楽天市場',rakuten,'https://search.rakuten.co.jp/search/mall/'+enc+'/','rakuten.co.jp',
       `${core?`「${esc(core)}」を楽天市場で探せます。`:`楽天市場で買い物ができます。`}ポイント還元やクーポン、送料無料の商品もあわせてチェックして、価格やレビューの評価を比べながら選べます。`)
     + card('amazon','Amazon',amazon,'https://www.amazon.co.jp/s?k='+enc,'amazon.co.jp',
