@@ -432,7 +432,9 @@
     .lb-actions a { color:#fff; border:1px solid #888; padding:9px 18px; border-radius:20px; text-decoration:none; font-size:14px; }
     .lb-actions a.primary { background:#1a73e8; border-color:#1a73e8; }
     #imageGrid .img-cell { cursor:pointer; }
-  </style>
+  /* スマホ入力時の拡大防止（iOSは16px未満でズームする） */
+@media(max-width:760px){input,textarea,select{font-size:16px !important}}
+</style>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
 <body>

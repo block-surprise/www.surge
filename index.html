@@ -306,7 +306,9 @@
         display: none;
     }
 }
-  </style>
+  /* スマホ入力時の拡大防止（iOSは16px未満でズームする） */
+@media(max-width:760px){input,textarea,select{font-size:16px !important}}
+</style>
 </head>
 <body>
 

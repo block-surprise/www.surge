@@ -126,6 +126,8 @@ body.bigfont .reader p{font-size:19px}
 .reader .srcnote{color:#999;font-size:12px;line-height:1.8;text-align:center}
 @media(max-width:640px){.reader h1{font-size:22px}.reader p{font-size:16px}}
 @media(prefers-color-scheme:dark){.reader .orig{background:#1c1c1c;border-color:#444;color:#ccc}}
+/* スマホ入力時の拡大防止（iOSは16px未満でズームする） */
+@media(max-width:760px){input,textarea,select{font-size:16px !important}}
 </style>
 </head>
 <body>
