@@ -1,4 +1,4 @@
-// SURGE 検索用中継 Worker（v8：記事本文取得を追加）
+// SURGE 検索用中継 Worker（v9：記事の複数ページ取得）
 // 全タブとも Yahoo!検索の取得を第一候補にする（ウェブ/動画/画像/ニュース/リアルタイム）。
 // ウェブは初回に2ページ分まとめて返す。失敗時は Jina経由DDG → Scrappa。
 // 成功レスポンスは1時間キャッシュ。レスポンスには next_start を含める。
@@ -229,7 +229,7 @@ function extractParagraphs(html) {
     .map(t => stripTags(t).replace(/^[\s　]+/, '').trim())
     .filter(t => t.length >= 25 && !seen.has(t) && seen.add(t))
     .filter(t => !/JavaScript|コメント|スレッドを投稿|フォローする|ログイン/.test(t))
-    .slice(0, 60);
+    .slice(0, 120);
 }
 async function fetchArticle(target) {
   const u = new URL(target);
@@ -240,8 +240,27 @@ async function fetchArticle(target) {
   });
   if (!res.ok) throw new Error('http ' + res.status);
   const html = await res.text();
-  const paragraphs = extractParagraphs(html);
+  let paragraphs = extractParagraphs(html);
   if (!paragraphs.length) throw new Error('no paragraphs');
+  // 2ページ以上ある記事は続きも取得してつなげる
+  const pageNums = [...html.matchAll(/[?&]page=(\d+)/g)].map(m => parseInt(m[1], 10));
+  const maxPage = Math.min(5, Math.max(1, ...pageNums));
+  for (let pg = 2; pg <= maxPage; pg++) {
+    try {
+      const pu = new URL(u.toString());
+      pu.searchParams.set('page', String(pg));
+      const pres = await fetch(pu.toString(), {
+        headers: { 'User-Agent': UA, 'Accept-Language': 'ja-JP,ja;q=0.9' },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!pres.ok) break;
+      const more = extractParagraphs(await pres.text());
+      const seen = new Set(paragraphs);
+      const fresh = more.filter(t => !seen.has(t));
+      if (!fresh.length) break;
+      paragraphs = paragraphs.concat(fresh);
+    } catch (e) { break; }
+  }
   return {
     title: metaContent(html, 'og:title'),
     image: metaContent(html, 'og:image'),
