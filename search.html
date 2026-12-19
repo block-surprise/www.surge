@@ -721,7 +721,11 @@
 
     // 買い物系の検索のときだけ、結果の先頭にスポンサー（アフィリエイト）を出す
     function sponsorHtml(q, items) {
-      const shopWords = /(買う|購入|価格|値段|最安|おすすめ|レビュー|口コミ|通販|セール|クーポン|送料|プレゼント|ギフト|商品|円|ランキング|比較|福袋|在庫)/;
+      // サービス・金融・調べ物系は「おすすめ」等が付いても買い物ではないので出さない
+      const notShopping = /(クレジットカード|カードローン|ローン|保険|銀行|証券|投資|NISA|iDeCo|イデコ|ふるさと納税|住宅ローン|賃貸|転職|求人|病院|クリニック|美容室|天気|レシピ|作り方|意味|とは|歴史|人口|面積|時刻表|路線図|料金プラン|格安SIM|プロバイダ|光回線|電気料金|ガス料金)/i;
+      if (notShopping.test(q)) return '';
+      // 買い物と分かる言葉。おすすめ・レビュー等だけでは出さない（クレジットカードおすすめ等を避ける）
+      const shopWords = /(買う|購入|価格|値段|最安|通販|セール|クーポン|送料|プレゼント|ギフト|福袋|在庫|円で|いくら)/;
       const shopHosts = /(rakuten\.co\.jp|amazon\.co\.jp|shopping\.yahoo\.co\.jp|store\.shopping\.yahoo\.co\.jp)/;
       const hasShopResult = (items || []).slice(0, 8).some(r => shopHosts.test(r.link || ''));
       if (!shopWords.test(q) && !hasShopResult) return '';
