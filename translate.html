@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SURGE翻訳 - 翻訳・英単語辞書</title>
+<meta name="description" content="SURGE翻訳。文章の翻訳、英単語の辞書（発音・意味・例文・類義語）、単語帳、今日の単語。">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#f2f5f9;color:#222;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px}
+a{color:#0b57a4;text-decoration:none}
+.topbar{background:#fff;border-bottom:1px solid #dde5ee}
+.topbar-in{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:22px}
+.logo{font-size:24px;font-weight:900;color:#1a73e8;white-space:nowrap}
+.logo span{color:#f39c12}
+.topnav{display:flex;gap:18px;font-size:13px;font-weight:600}
+.topnav a{color:#333}
+.topdate{margin-left:auto;color:#666;font-size:12.5px;white-space:nowrap}
+@media(max-width:640px){.topnav{display:none}}
+.masthead{background:linear-gradient(180deg,#1a7fd4,#0b57a4);color:#fff}
+.masthead-in{max-width:1080px;margin:0 auto;padding:20px 16px 16px}
+.masthead h1{margin:0;font-size:30px;font-weight:900}
+.masthead .sub{font-size:13px;opacity:.92;margin-top:3px}
+.tabs{background:#084a8c}
+.tabs-in{max-width:1080px;margin:0 auto;padding:0 16px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs-in::-webkit-scrollbar{display:none}
+.tabs button{flex:none;background:none;border:none;color:#dcebfb;font-size:14.5px;font-weight:800;padding:13px 18px;cursor:pointer;border-bottom:3px solid transparent}
+.tabs button.on{color:#fff;border-bottom-color:#f39c12;background:rgba(255,255,255,.12)}
+.wrap{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
+.card{background:#fff;border:1px solid #d7e0ea;border-radius:14px;margin-bottom:18px;overflow:hidden}
+.card-h{padding:13px 18px;border-bottom:2px solid #1a73e8;font-size:17px;font-weight:800}
+.card-b{padding:18px}
+.langrow{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.langrow select{flex:1;min-width:130px;border:1px solid #ccd6e2;border-radius:10px;padding:12px;font-size:15px;font-weight:700;background:#fff;color:#222}
+.swap{width:46px;height:46px;border-radius:50%;border:none;background:#1a73e8;color:#fff;font-size:19px;cursor:pointer;flex:none}
+.panes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.panes{grid-template-columns:1fr}}
+.pane{border:1px solid #d7e0ea;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.pane textarea{border:none;outline:none;resize:vertical;min-height:170px;padding:16px;font-size:17px;line-height:1.7;font-family:inherit;background:#fff;color:#222;width:100%}
+.pane .out{min-height:170px;padding:16px;font-size:17px;line-height:1.7;white-space:pre-wrap;word-break:break-word;background:#f7faff}
+.pane .bar{display:flex;align-items:center;gap:6px;border-top:1px solid #e6edf5;padding:8px 10px}
+.pane .bar .count{margin-left:auto;color:#999;font-size:12px}
+.iconbtn{border:none;background:#eef3fb;color:#0b57a4;border-radius:999px;padding:8px 15px;font-weight:800;font-size:13px;cursor:pointer}
+.bigbtn{display:block;width:100%;border:none;border-radius:12px;background:#1a73e8;color:#fff;font-size:17px;font-weight:900;padding:16px;cursor:pointer;margin-top:14px}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.examples button{border:1px solid #ccd6e2;background:#fff;border-radius:999px;padding:8px 15px;font-size:13px;font-weight:600;cursor:pointer;color:#333}
+.hist-item{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid #eef3f8;cursor:pointer;align-items:flex-start}
+.hist-item:last-child{border-bottom:none}
+.hist-item .src{font-weight:700}
+.hist-item .dst{color:#555;margin-top:2px;line-height:1.6}
+.hist-item .lang{flex:none;background:#eef3fb;color:#0b57a4;border-radius:6px;padding:3px 9px;font-size:11.5px;font-weight:800}
+/* 辞書 */
+.dictsearch{display:flex;border:2px solid #1a73e8;border-radius:10px;overflow:hidden}
+.dictsearch input{flex:1;border:none;outline:none;padding:15px 16px;font-size:17px;min-width:0}
+.dictsearch button{border:none;background:#1a73e8;color:#fff;font-weight:900;padding:0 26px;font-size:16px;cursor:pointer}
+.word-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:6px}
+.word-head .w{font-size:36px;font-weight:900}
+.phonetic{color:#666;font-size:16px}
+.audiobtn{border:none;background:#eef3fb;color:#0b57a4;border-radius:999px;padding:9px 17px;font-weight:800;cursor:pointer;font-size:14px}
+.ja-meanings{background:#fff8e6;border:1px solid #f0d48a;border-radius:12px;padding:15px 18px;margin:16px 0;line-height:1.9;font-size:15.5px}
+.ja-meanings b{color:#8a6d00}
+.pos{margin-top:20px}
+.pos h3{font-size:15px;color:#1a73e8;margin:0 0 8px;font-style:italic}
+.def{margin:0 0 12px 18px;line-height:1.75;font-size:15px}
+.def .ex{color:#666;font-style:italic;margin-top:3px}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid #ccd6e2;background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;color:#0b57a4}
+.today-word{text-align:center;padding:8px 0 2px}
+.today-word .w{font-size:34px;font-weight:900;color:#0b57a4;cursor:pointer}
+.today-word .m{color:#555;margin-top:6px;font-size:15px;line-height:1.7}
+.book-item{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #eef3f8}
+.book-item:last-child{border-bottom:none}
+.book-item .w{font-weight:900;font-size:17px;cursor:pointer;color:#0b57a4}
+.book-item .m{color:#555;flex:1;line-height:1.6}
+.book-item button{border:none;background:#f1f3f6;border-radius:999px;padding:7px 13px;font-weight:700;cursor:pointer;color:#666}
+.loading,.empty{color:#888;padding:30px 0;text-align:center}
+.note{color:#999;font-size:12px;line-height:1.8}
+footer{background:#fff;border-top:1px solid #dde5ee;padding:24px 16px;text-align:center;color:#777;font-size:12.5px;line-height:2}
+footer a{color:#777}
+@media(prefers-color-scheme:dark){
+  body{background:#14181f;color:#e8ecf2}
+  .topbar,.card,footer{background:#1d232e;border-color:#333c4a}
+  .topnav a{color:#e8ecf2}
+  .langrow select,.pane textarea,.examples button,.dictsearch input,.chip{background:#1d232e;color:#e8ecf2;border-color:#3a424e}
+  .pane{border-color:#333c4a}.pane .out{background:#1a2736}
+  .pane .bar{border-top-color:#2c3542}
+  .ja-meanings{background:#2c2716;border-color:#5a4d1e;color:#f0e2b6}
+  .hist-item,.book-item{border-bottom-color:#2c3542}
+  footer{color:#9aa5b5}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <a class="logo" href="./translate.html">SURGE<span>翻訳</span></a>
+  <nav class="topnav">
+    <a href="./news.html">ニュース</a>
+    <a href="./weather.html">天気</a>
+    <a href="./translate.html">翻訳</a>
+    <a href="./search.html">検索</a>
+  </nav>
+  <div class="topdate" id="today"></div>
+</div></div>
+
+<div class="masthead"><div class="masthead-in">
+  <h1>翻訳・英単語辞書</h1>
+  <div class="sub">文章の翻訳から、英単語の発音・意味・例文・類義語まで</div>
+</div></div>
+
+<div class="tabs"><div class="tabs-in">
+  <button data-tab="translate" class="on">翻訳</button>
+  <button data-tab="dict">英単語辞書</button>
+  <button data-tab="book">単語帳</button>
+</div></div>
+
+<div class="wrap">
+
+  <!-- 翻訳 -->
+  <div id="tab-translate">
+    <section class="card"><div class="card-b">
+      <div class="langrow">
+        <select id="sl"></select>
+        <button class="swap" id="swapBtn" title="入れ替え">⇄</button>
+        <select id="tl"></select>
+      </div>
+      <div class="panes">
+        <div class="pane">
+          <textarea id="src" placeholder="翻訳したい文章を入力" maxlength="2000"></textarea>
+          <div class="bar">
+            <button class="iconbtn" onclick="speakText(document.getElementById('src').value,document.getElementById('sl').value)">🔊 読む</button>
+            <button class="iconbtn" onclick="pasteText()">貼り付け</button>
+            <button class="iconbtn" onclick="clearAll()">消す</button>
+            <span class="count" id="count">0 / 2000</span>
+          </div>
+        </div>
+        <div class="pane">
+          <div class="out" id="dst">翻訳結果がここに出ます</div>
+          <div class="bar">
+            <button class="iconbtn" onclick="speakText(window.__dstText||'',document.getElementById('tl').value)">🔊 読む</button>
+            <button class="iconbtn" onclick="copyDst()">コピー</button>
+            <button class="iconbtn" onclick="shareDst()">共有</button>
+          </div>
+        </div>
+      </div>
+      <button class="bigbtn" id="translateBtn">翻訳する</button>
+      <div class="examples" id="examples"></div>
+    </div></section>
+
+    <section class="card">
+      <div class="card-h">翻訳履歴</div>
+      <div class="card-b" id="history"><div class="empty">まだ履歴はありません</div></div>
+    </section>
+  </div>
+
+  <!-- 辞書 -->
+  <div id="tab-dict" style="display:none">
+    <section class="card"><div class="card-b">
+      <form class="dictsearch" id="dictForm">
+        <input type="search" id="dictQ" placeholder="英単語を入力（例：apple、important）" enterkeyhint="search" autocomplete="off">
+        <button type="submit">調べる</button>
+      </form>
+      <div class="examples" id="dictExamples"></div>
+      <div id="dictResult"></div>
+    </div></section>
+
+    <section class="card">
+      <div class="card-h">今日の単語</div>
+      <div class="card-b"><div class="today-word" id="todayWord"></div></div>
+    </section>
+  </div>
+
+  <!-- 単語帳 -->
+  <div id="tab-book" style="display:none">
+    <section class="card">
+      <div class="card-h">単語帳 <span style="font-size:12px;color:#888;font-weight:600">辞書で「☆ 単語帳に追加」した単語</span></div>
+      <div class="card-b" id="bookList"><div class="empty">まだ単語がありません</div></div>
+    </section>
+    <section class="card">
+      <div class="card-h">単語クイズ</div>
+      <div class="card-b" id="quiz"><div class="empty">単語帳に4語以上たまるとクイズができます</div></div>
+    </section>
+  </div>
+
+  <p class="note">※ 翻訳・辞書データは外部サービスを利用しています。結果は目安として確認してください。</p>
+</div>
+
+<footer>
+  <a href="./translate.html">SURGE翻訳</a> ｜ <a href="./news.html">SURGEニュース</a> ｜ <a href="./weather.html">SURGE天気</a> ｜ <a href="./search.html">SURGE検索</a><br>
+  SURGE翻訳
+</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const params=new URLSearchParams(location.search);
+const now=new Date();
+$('today').textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${'日月火水木金土'[now.getDay()]}）`;
+
+// タブ
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  ['translate','dict','book'].forEach(t=>$('tab-'+t).style.display=t===b.dataset.tab?'block':'none');
+  if(b.dataset.tab==='book'){ renderBook(); renderQuiz(); }
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+function showTab(t){ document.querySelector(`.tabs button[data-tab="${t}"]`).click(); }
+
+// ---- 翻訳 ----
+const LANGS=[['auto','言語を検出'],['ja','日本語'],['en','英語'],['zh-CN','中国語（簡体）'],['zh-TW','中国語（繁体）'],
+['ko','韓国語'],['fr','フランス語'],['de','ドイツ語'],['es','スペイン語'],['it','イタリア語'],['pt','ポルトガル語'],
+['ru','ロシア語'],['ar','アラビア語'],['hi','ヒンディー語'],['th','タイ語'],['vi','ベトナム語'],['id','インドネシア語']];
+$('sl').innerHTML=LANGS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('');
+$('tl').innerHTML=LANGS.slice(1).map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('');
+$('sl').value='ja'; $('tl').value='en';
+const langName=c=>(LANGS.find(l=>l[0]===c)||[c,c])[1];
+
+$('swapBtn').onclick=()=>{
+  const sl=$('sl').value, tl=$('tl').value;
+  if(sl==='auto'){ $('sl').value=tl; $('tl').value='ja'; }
+  else{ $('sl').value=tl; $('tl').value=sl; }
+  const src=$('src').value;
+  $('src').value=window.__dstText||'';
+  $('dst').textContent=src||'翻訳結果がここに出ます';
+  window.__dstText=src;
+  updateCount();
+};
+function updateCount(){ $('count').textContent=$('src').value.length+' / 2000'; }
+$('src').addEventListener('input',updateCount);
+function clearAll(){ $('src').value=''; $('dst').textContent='翻訳結果がここに出ます'; window.__dstText=''; updateCount(); $('src').focus(); }
+async function pasteText(){
+  try{ $('src').value=await navigator.clipboard.readText(); updateCount(); }
+  catch(e){ alert('貼り付けできませんでした。長押しで貼り付けてください'); }
+}
+function copyDst(){
+  if(!window.__dstText) return;
+  navigator.clipboard.writeText(window.__dstText).then(()=>alert('コピーしました'));
+}
+function shareDst(){
+  if(!window.__dstText) return;
+  if(navigator.share) navigator.share({text:window.__dstText}).catch(()=>{});
+  else copyDst();
+}
+function speakText(text,lang){
+  if(!text) return;
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang={ja:'ja-JP',en:'en-US','zh-CN':'zh-CN','zh-TW':'zh-TW',ko:'ko-KR',fr:'fr-FR',de:'de-DE',es:'es-ES'}[lang]||'en-US';
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+async function doTranslate(){
+  const q=$('src').value.trim();
+  if(!q){ alert('翻訳したい文章を入力してください'); return; }
+  const sl=$('sl').value, tl=$('tl').value;
+  $('dst').textContent='翻訳中…';
+  try{
+    const res=await fetch('https://surge-search.proluce.workers.dev/?'+new URLSearchParams({translate:q,sl,tl}));
+    const data=await res.json();
+    if(!data.text) throw new Error('no text');
+    window.__dstText=data.text;
+    $('dst').textContent=data.text;
+    saveHistory(q,data.text,sl,tl);
+  }catch(e){
+    $('dst').textContent='翻訳できませんでした。時間をおいてもう一度試してください。';
+  }
+}
+$('translateBtn').onclick=doTranslate;
+$('src').addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter') doTranslate();
+});
+
+const EXAMPLES=['ありがとうございます','今日はいい天気ですね','駅はどこですか？','おすすめのレストランを教えてください','I would like to make a reservation.','Thank you for your help.'];
+$('examples').innerHTML=EXAMPLES.map(x=>`<button type="button">${esc(x)}</button>`).join('');
+document.querySelectorAll('#examples button').forEach(b=>b.onclick=()=>{
+  $('src').value=b.textContent; updateCount(); doTranslate();
+});
+
+function getHistory(){ try{return JSON.parse(localStorage.getItem('surge_tr_history')||'[]')}catch(e){return[]} }
+function saveHistory(src,dst,sl,tl){
+  const h=getHistory().filter(x=>!(x.src===src&&x.tl===tl));
+  h.unshift({src,dst,sl,tl});
+  localStorage.setItem('surge_tr_history',JSON.stringify(h.slice(0,30)));
+  renderHistory();
+}
+function renderHistory(){
+  const h=getHistory();
+  $('history').innerHTML=h.length?h.map((x,i)=>`
+    <div class="hist-item" data-i="${i}"><span class="lang">${esc(langName(x.sl))} → ${esc(langName(x.tl))}</span>
+    <span><span class="src">${esc(x.src)}</span><div class="dst">${esc(x.dst)}</div></span></div>`).join('')
+    :'<div class="empty">まだ履歴はありません</div>';
+  document.querySelectorAll('.hist-item').forEach(el=>el.onclick=()=>{
+    const x=getHistory()[+el.dataset.i];
+    $('sl').value=x.sl; $('tl').value=x.tl; $('src').value=x.src;
+    window.__dstText=x.dst; $('dst').textContent=x.dst; updateCount();
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+}
+renderHistory();
+
+// ---- 辞書 ----
+const DICT_EXAMPLES=['apple','important','beautiful','challenge','environment','opportunity','delicious','necessary'];
+$('dictExamples').innerHTML=DICT_EXAMPLES.map(x=>`<button type="button">${x}</button>`).join('');
+document.querySelectorAll('#dictExamples button').forEach(b=>b.onclick=()=>{
+  $('dictQ').value=b.textContent; lookup(b.textContent);
+});
+$('dictForm').onsubmit=e=>{
+  e.preventDefault();
+  const w=$('dictQ').value.trim().toLowerCase();
+  if(w) lookup(w);
+};
+
+function getBook(){ try{return JSON.parse(localStorage.getItem('surge_word_book')||'[]')}catch(e){return[]} }
+function inBook(w){ return getBook().some(x=>x.word===w); }
+
+async function lookup(word){
+  $('dictResult').innerHTML='<div class="loading">調べています…</div>';
+  try{
+    const res=await fetch('https://surge-search.proluce.workers.dev/?dict='+encodeURIComponent(word));
+    const data=await res.json();
+    if(!data.entries&&!data.jisho) throw new Error('not found');
+    renderDict(word,data);
+  }catch(e){
+    $('dictResult').innerHTML='<div class="empty">「'+esc(word)+'」は見つかりませんでした。スペルを確認してください。</div>';
+  }
+}
+function renderDict(word,data){
+  const entry=(data.entries||[])[0]||{};
+  const phonetic=entry.phonetic||((entry.phonetics||[]).find(p=>p.text)||{}).text||'';
+  const audio=((entry.phonetics||[]).find(p=>p.audio)||{}).audio||'';
+  // 日本語の意味（Jisho: 英語の見出しに一致するものを優先）
+  const jaSenses=[];
+  (data.jisho||[]).forEach(item=>{
+    const jp=(item.japanese||[])[0]||{};
+    (item.senses||[]).forEach(s=>{
+      if((s.english_definitions||[]).some(d=>d.toLowerCase()===word)){
+        jaSenses.push({jp:jp.word||jp.reading||'',reading:jp.reading||'',defs:s.english_definitions});
+      }
+    });
+  });
+  const jaText=jaSenses.slice(0,4).map(x=>x.jp+(x.reading&&x.reading!==x.jp?'（'+x.reading+'）':'')).filter(Boolean);
+  window.__curWord={word,meaning:jaText.join('、')||(((entry.meanings||[])[0]||{}).definitions||[{}])[0].definition||''};
+  const meanings=(entry.meanings||[]).map(m=>`
+    <div class="pos"><h3>${esc(m.partOfSpeech||'')}</h3>
+      ${(m.definitions||[]).slice(0,5).map(d=>`<div class="def">${esc(d.definition||'')}
+        ${d.example?`<div class="ex">“${esc(d.example)}”</div>`:''}</div>`).join('')}
+      ${(m.synonyms&&m.synonyms.length)?`<div style="font-size:13px;color:#888;font-weight:700">類義語</div><div class="chips">${m.synonyms.slice(0,10).map(s=>`<button class="chip" onclick="lookup('${esc(s)}')">${esc(s)}</button>`).join('')}</div>`:''}
+      ${(m.antonyms&&m.antonyms.length)?`<div style="font-size:13px;color:#888;font-weight:700;margin-top:10px">反意語</div><div class="chips">${m.antonyms.slice(0,10).map(s=>`<button class="chip" onclick="lookup('${esc(s)}')">${esc(s)}</button>`).join('')}</div>`:''}
+    </div>`).join('');
+  $('dictResult').innerHTML=`
+    <div class="word-head">
+      <span class="w">${esc(word)}</span>
+      ${phonetic?`<span class="phonetic">${esc(phonetic)}</span>`:''}
+      ${audio?`<button class="audiobtn" onclick="new Audio('${esc(audio)}').play()">🔊 発音</button>`
+             :`<button class="audiobtn" onclick="speakText('${esc(word)}','en')">🔊 発音</button>`}
+      <button class="audiobtn" id="bookToggle" onclick="toggleBook()">${inBook(word)?'★ 単語帳に追加済み':'☆ 単語帳に追加'}</button>
+    </div>
+    ${jaText.length?`<div class="ja-meanings"><b>日本語の意味：</b>${esc(jaText.join('、'))}</div>`:''}
+    ${meanings||'<div class="empty">英語の定義は見つかりませんでした</div>'}`;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function toggleBook(){
+  const cur=window.__curWord; if(!cur) return;
+  let book=getBook();
+  if(inBook(cur.word)){ book=book.filter(x=>x.word!==cur.word); }
+  else{ book.unshift(cur); }
+  localStorage.setItem('surge_word_book',JSON.stringify(book.slice(0,300)));
+  $('bookToggle').textContent=inBook(cur.word)?'★ 単語帳に追加済み':'☆ 単語帳に追加';
+}
+
+// 今日の単語
+const DAILY=[['serendipity','偶然の幸運な出会い'],['resilience','回復力、しなやかな強さ'],['curiosity','好奇心'],
+['gratitude','感謝'],['adventure','冒険'],['harmony','調和'],['courage','勇気'],['patience','忍耐'],
+['wisdom','知恵'],['journey','旅'],['brilliant','素晴らしい、輝く'],['gentle','優しい、穏やかな'],
+['discover','発見する'],['imagine','想像する'],['celebrate','祝う'],['precious','大切な、貴重な']];
+(function(){
+  const day=Math.floor(Date.now()/86400000);
+  const [w,m]=DAILY[day%DAILY.length];
+  $('todayWord').innerHTML=`<div class="w" onclick="lookup('${w}')">${w}</div><div class="m">${m}<br><span style="font-size:12.5px;color:#999">タップで辞書を開く</span></div>`;
+})();
+
+// ---- 単語帳・クイズ ----
+function renderBook(){
+  const book=getBook();
+  $('bookList').innerHTML=book.length?book.map((x,i)=>`
+    <div class="book-item"><span class="w" data-w="${esc(x.word)}">${esc(x.word)}</span>
+    <span class="m">${esc(x.meaning||'')}</span>
+    <button data-del="${i}">削除</button></div>`).join('')
+    :'<div class="empty">まだ単語がありません。辞書で調べて「☆ 単語帳に追加」してください</div>';
+  document.querySelectorAll('.book-item .w').forEach(el=>el.onclick=()=>{ showTab('dict'); $('dictQ').value=el.dataset.w; lookup(el.dataset.w); });
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    const book=getBook(); book.splice(+b.dataset.del,1);
+    localStorage.setItem('surge_word_book',JSON.stringify(book));
+    renderBook(); renderQuiz();
+  });
+}
+function renderQuiz(){
+  const book=getBook().filter(x=>x.meaning);
+  if(book.length<4){ $('quiz').innerHTML='<div class="empty">単語帳に意味つきで4語以上たまるとクイズができます（現在 '+book.length+' 語）</div>'; return; }
+  const shuffled=[...book].sort(()=>Math.random()-.5);
+  const answer=shuffled[0];
+  const choices=shuffled.slice(0,4).sort(()=>Math.random()-.5);
+  $('quiz').innerHTML=`
+    <div style="text-align:center;font-size:30px;font-weight:900;margin:6px 0 4px">${esc(answer.word)}</div>
+    <div style="text-align:center;color:#777;margin-bottom:16px">意味はどれ？</div>
+    ${choices.map(c=>`<button class="act" style="display:block;width:100%;margin-top:8px;background:#eef3fb;color:#0b57a4;border:none;border-radius:12px;padding:15px;font-weight:800;font-size:15px;cursor:pointer" data-ok="${c.word===answer.word}">${esc(c.meaning)}</button>`).join('')}
+    <div id="quizResult" style="text-align:center;font-weight:900;margin-top:16px;font-size:17px"></div>`;
+  document.querySelectorAll('#quiz button[data-ok]').forEach(b=>b.onclick=()=>{
+    const ok=b.dataset.ok==='true';
+    $('quizResult').innerHTML=ok?'⭕ 正解！':'❌ 残念… 正解は「'+esc(answer.meaning)+'」';
+    $('quizResult').style.color=ok?'#1a7f37':'#d93025';
+    setTimeout(renderQuiz,1800);
+  });
+}
+
+// 共有リンク ?q= で翻訳
+(function(){
+  const q=params.get('q');
+  if(q){ $('src').value=q; updateCount(); doTranslate(); }
+  const w=params.get('word');
+  if(w){ showTab('dict'); $('dictQ').value=w; lookup(w); }
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-// SURGE 検索用中継 Worker（v10：記事ページ分割）
+// SURGE 検索用中継 Worker（v11：翻訳・辞書）
 // 全タブとも Yahoo!検索の取得を第一候補にする（ウェブ/動画/画像/ニュース/リアルタイム）。
 // ウェブは初回に2ページ分まとめて返す。失敗時は Jina経由DDG → Scrappa。
 // 成功レスポンスは1時間キャッシュ。レスポンスには next_start を含める。
@@ -273,6 +273,50 @@ async function fetchArticle(target) {
   };
 }
 
+// ---- 翻訳・英単語辞書（SURGE翻訳用） ----
+async function translateText(q, sl, tl) {
+  // 1) Google翻訳の公開エンドポイント
+  try {
+    const u = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + sl + '&tl=' + tl + '&dt=t&dt=bd&q=' + encodeURIComponent(q);
+    const res = await fetch(u, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(12000) });
+    if (res.ok) {
+      const data = await res.json();
+      const text = (data[0] || []).map(x => x[0]).join('');
+      if (text) return { text, detected: data[2] || sl, engine: 'google' };
+    }
+  } catch (e) {}
+  // 2) MyMemory
+  try {
+    const pair = (sl === 'auto' ? 'ja' : sl) + '|' + tl;
+    const res = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(q) + '&langpair=' + encodeURIComponent(pair),
+      { signal: AbortSignal.timeout(12000) });
+    if (res.ok) {
+      const data = await res.json();
+      const text = data?.responseData?.translatedText || '';
+      if (text && !/MYMEMORY WARNING/.test(text)) return { text, detected: sl, engine: 'mymemory' };
+    }
+  } catch (e) {}
+  throw new Error('translate unavailable');
+}
+async function lookupDict(word) {
+  const out = { word, entries: [], jisho: [] };
+  try {
+    const res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word),
+      { signal: AbortSignal.timeout(12000) });
+    if (res.ok) out.entries = await res.json();
+  } catch (e) {}
+  try {
+    const res = await fetch('https://jisho.org/api/v1/search/words?keyword=' + encodeURIComponent(word),
+      { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(12000) });
+    if (res.ok) {
+      const data = await res.json();
+      out.jisho = (data.data || []).slice(0, 8);
+    }
+  } catch (e) {}
+  if (!out.entries.length && !out.jisho.length) throw new Error('dict unavailable');
+  return out;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const cors = {
@@ -284,6 +328,26 @@ export default {
       return new Response(null, { headers: cors });
     }
     const url = new URL(request.url);
+    const translateQ = url.searchParams.get('translate') || '';
+    if (translateQ) {
+      try {
+        const sl = url.searchParams.get('sl') || 'auto';
+        const tl = url.searchParams.get('tl') || 'en';
+        const r = await translateText(translateQ.slice(0, 2000), sl, tl);
+        return Response.json(r, { headers: cors });
+      } catch (e) {
+        return Response.json({ error: 'translate unavailable' }, { status: 502, headers: cors });
+      }
+    }
+    const dictWord = url.searchParams.get('dict') || '';
+    if (dictWord) {
+      try {
+        const r = await lookupDict(dictWord.slice(0, 60));
+        return Response.json(r, { headers: { ...cors, 'Cache-Control': 'public, max-age=86400' } });
+      } catch (e) {
+        return Response.json({ error: 'dict unavailable' }, { status: 502, headers: cors });
+      }
+    }
     const articleUrl = url.searchParams.get('article') || '';
     if (articleUrl) {
       try {
