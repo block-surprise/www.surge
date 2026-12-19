@@ -372,7 +372,7 @@ async function fetchRoute(from, to, dt, type) {
       } else if (m[3] !== undefined) {
         const plat = stripTagsRoute(m[3]);
         const last = steps[steps.length - 1];
-        if (last && last.type === 'line') last.platform = plat;
+        if (last && last.type === 'line') last['platform'] = plat;
       }
     }
     if (timeM && steps.length) {
