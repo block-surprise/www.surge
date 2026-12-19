@@ -111,6 +111,20 @@ html,body{overflow-x:hidden;max-width:100%}
 .scrollx{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
 .scrollx table{width:max-content;min-width:100%}
 img{max-width:100%}
+
+/* 記事表示（SURGE内で読む） */
+.reader{display:none}
+.reader.open{display:block}
+.reader .back{border:none;background:none;color:#0b57a4;font-weight:800;font-size:15px;cursor:pointer;padding:6px 0 14px}
+.reader h1{font-size:27px;line-height:1.55;margin:0 0 10px;font-weight:800}
+.reader .rmeta{color:#888;font-size:13px;margin-bottom:16px}
+.reader img.main{width:100%;border-radius:12px;display:block;margin-bottom:20px;background:#eee}
+.reader p{font-size:16.5px;line-height:2.05;margin:0 0 1.1em}
+body.bigfont .reader p{font-size:19px}
+.reader .orig{display:block;text-align:center;border:1px solid #ddd;border-radius:10px;padding:14px;font-weight:700;color:#555;margin:26px 0 6px;background:#fff}
+.reader .srcnote{color:#999;font-size:12px;line-height:1.8;text-align:center}
+@media(max-width:640px){.reader h1{font-size:22px}.reader p{font-size:16px}}
+@media(prefers-color-scheme:dark){.reader .orig{background:#1c1c1c;border-color:#444;color:#ccc}}
 </style>
 </head>
 <body>
@@ -141,7 +155,8 @@ img{max-width:100%}
 
 <div class="ticker" id="ticker" style="display:none"><div class="ticker-in" id="tickerIn"></div></div>
 <div class="wrap">
-  <div class="cols">
+  <div class="reader card" id="reader" style="padding:20px 22px"></div>
+  <div class="cols" id="cols">
     <main>
       <section class="card">
         <div class="card-h"><span id="listTitle">トップニュース</span><small id="updatedAt"></small>
@@ -207,8 +222,9 @@ async function load(q,title){
     const items=await fetchNews(q);
     if(!items.length){ $('list').innerHTML='<div class="empty">ニュースが見つかりませんでした</div>'; return; }
     const [top,...rest]=items;
+    itemStore[top.link||top.url]=top;
     $('list').innerHTML=`
-      <a class="hero" href="${esc(top.link||top.url||'#')}" target="_blank" rel="noopener">
+      <a class="hero" data-link="${esc(top.link||top.url||'')}" href="${esc(top.link||top.url||'#')}" target="_blank" rel="noopener">
         ${top.thumbnail?`<img src="${esc(top.thumbnail)}" alt="" loading="lazy" onerror="this.remove()">`:''}
         <h2>${esc(top.title||'')}</h2>
         ${top.snippet?`<p>${esc(top.snippet)}</p>`:''}
@@ -248,8 +264,9 @@ async function load(q,title){
 async function loadRanking(){
   try{
     const items=await fetchNews('注目 ニュース');
+    items.forEach(it=>{ itemStore[it.link||it.url]=it; });
     $('ranking').innerHTML=items.slice(0,10).map((it,i)=>`
-      <a class="rank" href="${esc(it.link||it.url||'#')}" target="_blank" rel="noopener">
+      <a class="rank" data-link="${esc(it.link||it.url||'')}" href="${esc(it.link||it.url||'#')}" target="_blank" rel="noopener">
         <span class="no">${i+1}</span>
         <span><span class="t">${esc(it.title||'')}</span>${meta(it)}</span>
       </a>`).join('')||'<div class="empty">読み込めませんでした</div>';
@@ -309,7 +326,7 @@ async function loadTicker(){
   try{
     const items=await fetchNews('速報 ニュース');
     if(!items.length) return;
-    const html=items.slice(0,8).map(it=>`<a href="${esc(it.link||'#')}" target="_blank" rel="noopener">速報：${esc(it.title||'')}</a>`).join('');
+    const html=items.slice(0,8).map(it=>`<a data-link="${esc(it.link||'')}" href="${esc(it.link||'#')}" target="_blank" rel="noopener">速報：${esc(it.title||'')}</a>`).join('');
     $('tickerIn').innerHTML=html+html;
     $('ticker').style.display='block';
   }catch(e){}
@@ -338,6 +355,59 @@ window.addEventListener('scroll',()=>{ $('totop').style.display=window.scrollY>6
 $('totop').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
 loadTicker();
 setInterval(()=>{ load(curQ,curTitle); loadRanking(); loadTicker(); },10*60*1000);
+
+// ---- 記事をSURGE内で読む ----
+let readerScrollY=0;
+async function openArticle(link){
+  const it=itemStore[link]||{link,title:'',source:'',date:'',thumbnail:'',snippet:''};
+  readerScrollY=window.scrollY;
+  const reader=$('reader');
+  reader.className='reader card open';
+  reader.innerHTML=`<button type="button" class="back" onclick="closeArticle()">← ニュース一覧に戻る</button>
+    <h1>${esc(it.title||'')}</h1>
+    <div class="rmeta">${esc(it.source||'')}${it.date?' ・ '+esc(it.date):''}</div>
+    ${it.thumbnail?`<img class="main" src="${esc(it.thumbnail)}" alt="" onerror="this.remove()">`:''}
+    <div class="loading">記事を読み込み中…</div>`;
+  $('cols').style.display='none';
+  window.scrollTo({top:0});
+  const read=getRead(); if(!read.includes(link)){ read.unshift(link); localStorage.setItem('surge_news_read',JSON.stringify(read.slice(0,300))); }
+  try{
+    const res=await fetch('https://surge-search.proluce.workers.dev/?article='+encodeURIComponent(link));
+    const data=await res.json();
+    if(!data.article||!data.article.paragraphs||!data.article.paragraphs.length) throw new Error('no article');
+    const a=data.article;
+    const title=(it.title||a.title||'').replace(/\s*-\s*Yahoo!ニュース$/,'');
+    reader.innerHTML=`<button type="button" class="back" onclick="closeArticle()">← ニュース一覧に戻る</button>
+      <h1>${esc(title)}</h1>
+      <div class="rmeta">${esc(it.source||'')}${it.date?' ・ '+esc(it.date):''}</div>
+      ${(a.image||it.thumbnail)?`<img class="main" src="${esc(a.image||it.thumbnail)}" alt="" onerror="this.remove()">`:''}
+      ${a.paragraphs.map(t=>`<p>${esc(t)}</p>`).join('')}
+      <a class="orig" href="${esc(link)}" target="_blank" rel="noopener">配信元の記事を開く（${esc(it.source||'元記事')}）</a>
+      <p class="srcnote">記事の著作権は配信元に帰属します。</p>
+      <button type="button" class="back" onclick="closeArticle()">← ニュース一覧に戻る</button>`;
+  }catch(e){
+    reader.innerHTML=`<button type="button" class="back" onclick="closeArticle()">← ニュース一覧に戻る</button>
+      <h1>${esc(it.title||'')}</h1>
+      <div class="rmeta">${esc(it.source||'')}${it.date?' ・ '+esc(it.date):''}</div>
+      ${it.thumbnail?`<img class="main" src="${esc(it.thumbnail)}" alt="" onerror="this.remove()">`:''}
+      ${it.snippet?`<p>${esc(it.snippet)}</p>`:''}
+      <p>この記事の本文はSURGE内で取得できませんでした。</p>
+      <a class="orig" href="${esc(link)}" target="_blank" rel="noopener">配信元の記事を開く</a>`;
+  }
+}
+function closeArticle(){
+  $('reader').className='reader card';
+  $('reader').innerHTML='';
+  $('cols').style.display='';
+  window.scrollTo({top:readerScrollY});
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a[data-link]');
+  if(!a||!a.dataset.link) return;
+  if(e.target.closest('.savebtn')) return;
+  e.preventDefault();
+  openArticle(a.dataset.link);
+});
 load(curQ,curTitle);
 loadRanking();
 </script>
