@@ -279,6 +279,9 @@ function lifeIndex(d){
 }
 
 async function load(name,lat,lon){
+  document.title=name+'の天気 | SURGE天気';
+  // URLを現在の地域に合わせる（共有したらその地域のページになる）
+  try{ history.replaceState(null,'','./weather.html?'+new URLSearchParams({place:name,lat:lat,lon:lon})); }catch(e){}
   $('content').innerHTML='<div class="card"><div class="loading">天気を読み込み中…</div></div>';
   try{
     const url='https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({
