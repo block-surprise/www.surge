@@ -103,6 +103,14 @@ body.bigfont .item h3{font-size:19px}body.bigfont .item p{font-size:15px}body.bi
   .morebtn{border-color:#d93025;color:#ff8a80}
   footer{color:#999}
 }
+
+/* 横はみ出し防止（スマホでヘッダーが縮む問題） */
+html,body{overflow-x:hidden;max-width:100%}
+.cols>*{min-width:0}
+.card{min-width:0;max-width:100%}
+.scrollx{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.scrollx table{width:max-content;min-width:100%}
+img{max-width:100%}
 </style>
 </head>
 <body>

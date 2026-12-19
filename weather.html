@@ -134,6 +134,14 @@ footer{background:#fff;border-top:1px solid #d7e0ea;padding:24px 16px;text-align
   .favchip,.actions button{background:#1d232e}
   footer{color:#9aa5b5}
 }
+
+/* 横はみ出し防止（スマホでヘッダーが縮む問題） */
+html,body{overflow-x:hidden;max-width:100%}
+.cols>*{min-width:0}
+.card{min-width:0;max-width:100%}
+.scrollx{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.scrollx table{width:max-content;min-width:100%}
+img{max-width:100%}
 </style>
 </head>
 <body>
