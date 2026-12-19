@@ -744,7 +744,7 @@
         '<div class="result-item">' +
         '<div class="result-url-line"><span class="result-favicon-box"><img src="https://www.google.com/s2/favicons?sz=32&domain=' + domain + '" alt=""></span>' +
         '<span class="result-url">' + name + '</span><span class="sponsor-badge">スポンサー</span></div>' +
-        '<a class="result-title" href="' + escHtml(plainUrl) + '" data-aff="' + escHtml(url) + '" target="_blank" rel="sponsored noopener">' + (core ? '「' + escHtml(core) + '」を' + name + 'で探す' : name + 'で買い物する') + '</a>' +
+        '<a class="result-title" href="' + escHtml(plainUrl) + '" data-aff="' + escHtml(url) + '" target="_blank" rel="sponsored noopener">' + (core ? '「' + escHtml(core) + '」を' + name + 'で探す' : name) + '</a>' +
         '<div class="result-snippet">' + snippet + '</div></div>';
       return card('rakuten', '楽天市場', rakuten, 'https://search.rakuten.co.jp/search/mall/' + enc + '/', 'rakuten.co.jp',
           (core ? '「' + escHtml(core) + '」を楽天市場で探せます。' : '楽天市場で買い物ができます。') + 'ポイント還元やクーポン、送料無料の商品もあわせてチェックして、価格やレビューの評価を比べながら選べます。') +
