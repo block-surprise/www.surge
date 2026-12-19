@@ -230,6 +230,14 @@ const meta=it=>`<div class="meta">${esc(it.source||it.displayed_link||'')}${it.d
 
 async function load(q,title){
   curQ=q; curTitle=title;
+  // URLを現在のカテゴリ・検索に合わせる（共有したらそのページになる）
+  try{
+    const cat=CATS.find(c=>c[1]===q);
+    if(cat&&cat[0]==='トップ') history.replaceState(null,'','./news.html');
+    else if(cat) history.replaceState(null,'','./news.html?cat='+encodeURIComponent(cat[0]));
+    else history.replaceState(null,'','./news.html?q='+encodeURIComponent(q.replace(/ ニュース$/,'')));
+    document.title=title+' | SURGEニュース';
+  }catch(e){}
   $('listTitle').textContent=title;
   $('list').innerHTML='<div class="loading">ニュースを読み込み中…</div>';
   try{
@@ -438,7 +446,22 @@ document.addEventListener('click',e=>{
     +'&s='+encodeURIComponent(it.source||'')
     +'&d='+encodeURIComponent(it.date||'');
 });
-load(curQ,curTitle);
+// URLからカテゴリ・検索を復元
+(function(){
+  const prm=new URLSearchParams(location.search);
+  const catName=prm.get('cat'), q=prm.get('q');
+  const cat=CATS.find(c=>c[0]===catName);
+  if(cat){
+    document.querySelectorAll('#cats button').forEach((x,i)=>x.classList.toggle('on',CATS[i][0]===catName));
+    load(cat[1],cat[0]==='トップ'?'トップニュース':cat[0]+'ニュース');
+  }else if(q){
+    document.querySelectorAll('#cats button').forEach(x=>x.classList.remove('on'));
+    $('newsQ').value=q;
+    load(q+' ニュース','「'+q+'」のニュース');
+  }else{
+    load(curQ,curTitle);
+  }
+})();
 loadRanking();
 (function(){
   const a=new URLSearchParams(location.search).get('a');

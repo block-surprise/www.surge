@@ -262,6 +262,10 @@ function speakText(text,lang){
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 
+function syncTranslateUrl(q,sl,tl){
+  // URLを翻訳内容に合わせる（共有したらその翻訳のページになる）
+  try{ history.replaceState(null,'','./translate.html?'+new URLSearchParams({q,sl,tl})); }catch(e){}
+}
 async function doTranslate(){
   const q=$('src').value.trim();
   if(!q){ alert('翻訳したい文章を入力してください'); return; }
@@ -274,6 +278,7 @@ async function doTranslate(){
     window.__dstText=data.text;
     $('dst').textContent=data.text;
     saveHistory(q,data.text,sl,tl);
+    syncTranslateUrl(q,sl,tl);
   }catch(e){
     // SURGE AIで翻訳（フォールバック）
     try{
@@ -288,6 +293,7 @@ async function doTranslate(){
       window.__dstText=text;
       $('dst').textContent=text;
       saveHistory(q,text,sl,tl);
+      syncTranslateUrl(q,sl,tl);
     }catch(e2){
       $('dst').textContent='翻訳できませんでした。時間をおいてもう一度試してください。';
     }
@@ -342,6 +348,7 @@ function getBook(){ try{return JSON.parse(localStorage.getItem('surge_word_book'
 function inBook(w){ return getBook().some(x=>x.word===w); }
 
 async function lookup(word){
+  try{ history.replaceState(null,'','./translate.html?word='+encodeURIComponent(word)); }catch(e){}
   $('dictResult').innerHTML='<div class="loading">調べています…</div>';
   try{
     const res=await fetch('https://surge-search.proluce.workers.dev/?dict='+encodeURIComponent(word));
@@ -444,7 +451,11 @@ function renderQuiz(){
 // 共有リンク ?q= で翻訳
 (function(){
   const q=params.get('q');
-  if(q){ $('src').value=q; updateCount(); doTranslate(); }
+  if(q){
+    if(params.get('sl')) $('sl').value=params.get('sl');
+    if(params.get('tl')) $('tl').value=params.get('tl');
+    $('src').value=q; updateCount(); doTranslate();
+  }
   const w=params.get('word');
   if(w){ showTab('dict'); $('dictQ').value=w; lookup(w); }
 })();
