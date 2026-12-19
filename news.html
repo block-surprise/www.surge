@@ -122,6 +122,7 @@ img{max-width:100%}
 .reader p{font-size:16.5px;line-height:2.05;margin:0 0 1.1em}
 body.bigfont .reader p{font-size:19px}
 .reader .orig{display:block;text-align:center;border:1px solid #ddd;border-radius:10px;padding:14px;font-weight:700;color:#555;margin:26px 0 6px;background:#fff}
+.reader .sharebtn{display:block;width:100%;text-align:center;border:none;border-radius:10px;padding:15px;font-weight:800;color:#fff;margin:26px 0 10px;background:#d93025;cursor:pointer;font-size:15px}
 .reader .srcnote{color:#999;font-size:12px;line-height:1.8;text-align:center}
 @media(max-width:640px){.reader h1{font-size:22px}.reader p{font-size:16px}}
 @media(prefers-color-scheme:dark){.reader .orig{background:#1c1c1c;border-color:#444;color:#ccc}}
@@ -369,6 +370,8 @@ async function openArticle(link){
     ${it.thumbnail?`<img class="main" src="${esc(it.thumbnail)}" alt="" onerror="this.remove()">`:''}
     <div class="loading">記事を読み込み中…</div>`;
   $('cols').style.display='none';
+  history.replaceState(null,'',location.pathname+'?a='+encodeURIComponent(link));
+  window.__curArticle={link,title:it.title||''};
   window.scrollTo({top:0});
   const read=getRead(); if(!read.includes(link)){ read.unshift(link); localStorage.setItem('surge_news_read',JSON.stringify(read.slice(0,300))); }
   try{
@@ -382,6 +385,7 @@ async function openArticle(link){
       <div class="rmeta">${esc(it.source||'')}${it.date?' ・ '+esc(it.date):''}</div>
       ${(a.image||it.thumbnail)?`<img class="main" src="${esc(a.image||it.thumbnail)}" alt="" onerror="this.remove()">`:''}
       ${a.paragraphs.map(t=>`<p>${esc(t)}</p>`).join('')}
+      <button type="button" class="sharebtn" onclick="shareArticle()">この記事を共有する</button>
       <a class="orig" href="${esc(link)}" target="_blank" rel="noopener">配信元の記事を開く（${esc(it.source||'元記事')}）</a>
       <p class="srcnote">記事の著作権は配信元に帰属します。</p>
       <button type="button" class="back" onclick="closeArticle()">← ニュース一覧に戻る</button>`;
@@ -399,7 +403,15 @@ function closeArticle(){
   $('reader').className='reader card';
   $('reader').innerHTML='';
   $('cols').style.display='';
+  history.replaceState(null,'',location.pathname);
   window.scrollTo({top:readerScrollY});
+}
+
+function shareArticle(){
+  const cur=window.__curArticle||{};
+  const url=location.origin+location.pathname+'?a='+encodeURIComponent(cur.link||'');
+  if(navigator.share) navigator.share({title:cur.title||'SURGEニュース',text:cur.title||'',url}).catch(()=>{});
+  else if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>alert('共有リンクをコピーしました'));
 }
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[data-link]');
@@ -410,6 +422,11 @@ document.addEventListener('click',e=>{
 });
 load(curQ,curTitle);
 loadRanking();
+(function(){
+  const a=new URLSearchParams(location.search).get('a');
+  if(a) openArticle(a);
+})();
+
 </script>
 </body>
 </html>

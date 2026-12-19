@@ -432,11 +432,19 @@ function addFav(){
 function sharePlace(){
   const cur=window.__curPlace;
   const text=(cur?cur.name+'の天気予報':'SURGE天気予報');
-  if(navigator.share) navigator.share({title:text,url:location.href}).catch(()=>{});
-  else if(navigator.clipboard) navigator.clipboard.writeText(location.href).then(()=>alert('URLをコピーしました'));
+  const url=cur?location.origin+location.pathname+'?place='+encodeURIComponent(cur.name)+'&lat='+cur.lat+'&lon='+cur.lon:location.href;
+  if(navigator.share) navigator.share({title:text,text,url}).catch(()=>{});
+  else if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>alert('共有リンクをコピーしました'));
 }
 renderFavs();
-select(1);
+(function(){
+  const q=new URLSearchParams(location.search);
+  const lat=parseFloat(q.get('lat')), lon=parseFloat(q.get('lon')), place=q.get('place');
+  if(place && isFinite(lat) && isFinite(lon)){
+    document.querySelectorAll('#places button').forEach(el=>el.classList.remove('on'));
+    load(place,lat,lon);
+  } else select(1);
+})();
 loadNationwide();
 </script>
 </body>
