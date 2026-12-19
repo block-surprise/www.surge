@@ -1,0 +1,355 @@
+// SURGE 検索用中継 Worker（v8：記事本文取得を追加）
+// 全タブとも Yahoo!検索の取得を第一候補にする（ウェブ/動画/画像/ニュース/リアルタイム）。
+// ウェブは初回に2ページ分まとめて返す。失敗時は Jina経由DDG → Scrappa。
+// 成功レスポンスは1時間キャッシュ。レスポンスには next_start を含める。
+// 必要なシークレット: SCRAPPA_API_KEY（Scrappa の API キー）
+const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
+function stripTags(s) {
+  return String(s || '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ').replace(/&middot;/g, '·')
+    .replace(/&#(\d+);/g, (m, n) => String.fromCharCode(parseInt(n, 10)))
+    .trim();
+}
+
+function displayedLink(u) {
+  try {
+    const p = new URL(u);
+    const path = p.pathname === '/' ? '' : p.pathname.replace(/\//g, ' › ');
+    return p.hostname + (path ? ' ' + path : '');
+  } catch { return u; }
+}
+
+async function fetchNextData(url, pick) {
+  const res = await fetch(url, {
+    headers: { 'User-Agent': UA, 'Accept-Language': 'ja-JP,ja;q=0.9' },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) throw new Error('http ' + res.status);
+  const html = await res.text();
+  const m = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
+  if (!m) throw new Error('no next data');
+  return pick(JSON.parse(m[1]));
+}
+
+function webAlgos(data) {
+  return data?.props?.pageProps?.initialProps?.pageData?.algos || [];
+}
+function verticalAlgos(data) {
+  return data?.props?.initialProps?.pageProps?.algos || [];
+}
+
+async function yahooWebPage(q, b) {
+  const api = 'https://search.yahoo.co.jp/search?p=' + encodeURIComponent(q) + '&b=' + b + '&ei=UTF-8';
+  const algos = await fetchNextData(api, webAlgos);
+  const out = [];
+  for (const a of algos) {
+    if (a.type !== 'Algo' || !a.url || !a.title) continue;
+    out.push({
+      position: 0,
+      title: stripTags(a.title),
+      link: a.url,
+      displayed_link: a.citeString ? stripTags(a.citeString).replace(/^https?:\/\//, '').replace(/\//g, ' › ') : displayedLink(a.url),
+      snippet: stripTags(a.description || ''),
+    });
+  }
+  return out;
+}
+
+async function fetchYahooWeb(q, start) {
+  if (start === 0) {
+    const pages = await Promise.allSettled([yahooWebPage(q, 1), yahooWebPage(q, 11)]);
+    let items = [];
+    for (const p of pages) if (p.status === 'fulfilled') items = items.concat(p.value);
+    if (!items.length) throw new Error('yahoo web: 0 results');
+    items.forEach((r, i) => { r.position = i + 1; });
+    return { items, nextStart: items.length >= 15 ? 20 : null };
+  }
+  const items = await yahooWebPage(q, start + 1);
+  if (!items.length) throw new Error('yahoo web: 0 results');
+  items.forEach((r, i) => { r.position = start + i + 1; });
+  return { items, nextStart: items.length >= 8 ? start + 10 : null };
+}
+
+async function fetchYahooVideo(q, start) {
+  const api = 'https://search.yahoo.co.jp/video/search?p=' + encodeURIComponent(q) + '&b=' + (start + 1);
+  const algos = await fetchNextData(api, verticalAlgos);
+  const out = [];
+  for (const a of algos) {
+    if (!a.refererUrl || !a.title) continue;
+    out.push({
+      position: start + out.length + 1,
+      title: stripTags(a.title),
+      link: a.refererUrl,
+      displayed_link: a.siteName || displayedLink(a.refererUrl),
+      snippet: stripTags(a.summary || (a.uploader ? '投稿者: ' + a.uploader : '')),
+      duration: a.duration || '',
+      source: a.source || a.siteName || '',
+    });
+  }
+  if (!out.length) throw new Error('yahoo video: 0 results');
+  return { items: out, nextStart: out.length >= 20 ? start + 20 : null };
+}
+
+async function fetchYahooImage(q, start) {
+  const api = 'https://search.yahoo.co.jp/image/search?p=' + encodeURIComponent(q) + '&b=' + (start + 1);
+  const algos = await fetchNextData(api, verticalAlgos);
+  const out = [];
+  for (const a of algos) {
+    if (!a.title) continue;
+    const original = typeof a.original === 'string' ? a.original
+      : (a.original && a.original.url) || (a.main && a.main.url) || a.imageSrc || '';
+    const thumb = (a.thumbnail && a.thumbnail.url) || a.imageSrc || original;
+    if (!thumb && !original) continue;
+    out.push({
+      title: stripTags(a.title),
+      link: a.refererUrl || original,
+      source: a.refererName || a.domain || '',
+      original,
+      thumbnail: thumb,
+    });
+  }
+  if (!out.length) throw new Error('yahoo image: 0 results');
+  return { items: out, nextStart: out.length >= 20 ? start + 20 : null };
+}
+
+async function fetchYahooNews(q) {
+  const api = 'https://news.yahoo.co.jp/search?p=' + encodeURIComponent(q);
+  const res = await fetch(api, {
+    headers: { 'User-Agent': UA, 'Accept-Language': 'ja-JP,ja;q=0.9' },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) throw new Error('http ' + res.status);
+  const html = await res.text();
+  const m = html.match(/__PRELOADED_STATE__\s*=\s*(\{[\s\S]*?\})\s*;?\s*<\/script>/);
+  if (!m) throw new Error('no preloaded state');
+  const contents = JSON.parse(m[1])?.search?.contents || [];
+  const clean = (s) => stripTags(String(s || '').replace(/[\u0002\u0003]/g, ''));
+  const out = [];
+  for (const it of contents) {
+    const title = clean(it.highlightSearchText?.headline);
+    if (!title || !it.permalink) continue;
+    out.push({
+      title,
+      link: it.permalink,
+      source: it.media?.name || '',
+      date: [it.publishTime?.date, it.publishTime?.time].filter(Boolean).join(' '),
+      snippet: clean(it.highlightSearchText?.body).slice(0, 160),
+      thumbnail: it.thumbnail?.url || '',
+    });
+    if (out.length >= 30) break;
+  }
+  if (!out.length) throw new Error('yahoo news: 0 results');
+  return { items: out, nextStart: null };
+}
+
+async function fetchYahooRealtime(q, start) {
+  const page = Math.floor(start / 10) + 1;
+  const api = 'https://search.yahoo.co.jp/realtime/search?p=' + encodeURIComponent(q) + (page > 1 ? '&page=' + page : '');
+  const entries = await fetchNextData(api, (d) => d?.props?.pageProps?.pageData?.timeline?.entry || []);
+  const out = [];
+  for (const e of entries) {
+    const text = String(e.displayText || '').replace(/\tSTART\t/g, '').replace(/\tEND\t/g, '').trim();
+    if (!text) continue;
+    const img = (e.media || []).find(mm => mm.type === 'image')?.item?.mediaUrl || '';
+    out.push({
+      id: e.id || '',
+      name: e.name || '',
+      screen_name: e.screenName || '',
+      profile_image: e.profileImage || '',
+      text,
+      link: e.url || '',
+      created_at: e.createdAt || 0,
+      reply_count: e.replyCount || 0,
+      rt_count: e.rtCount || 0,
+      likes_count: e.likesCount || 0,
+      image: img,
+    });
+  }
+  if (!out.length) throw new Error('yahoo realtime: 0 results');
+  return { items: out, nextStart: out.length >= 10 ? start + 10 : null };
+}
+
+async function fetchDdgViaJina(q, start) {
+  const target = 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q)
+    + '&kl=jp-jp' + (start > 0 ? '&s=' + start : '');
+  const res = await fetch('https://r.jina.ai/' + target, {
+    headers: { 'Accept': 'text/plain' },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error('jina http ' + res.status);
+  const md = await res.text();
+  const out = [];
+  const re = /## \[([^\]]+)\]\(https:\/\/duckduckgo\.com\/l\/\?uddg=([^&)\s]+)[^)]*\)/g;
+  let m;
+  while ((m = re.exec(md)) !== null && out.length < 12) {
+    let link;
+    try { link = decodeURIComponent(m[2]); } catch { continue; }
+    const rest = md.slice(re.lastIndex, re.lastIndex + 400);
+    const snip = rest.split(/\n## /)[0].replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[[^\]]*\]\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().slice(0, 180);
+    out.push({
+      position: start + out.length + 1,
+      title: stripTags(m[1]),
+      link,
+      displayed_link: displayedLink(link),
+      snippet: snip,
+    });
+  }
+  if (!out.length) throw new Error('jina-ddg: 0 results');
+  return { items: out, nextStart: null };
+}
+
+// ---- 記事本文の取得（SURGEニュースの記事表示用） ----
+function metaContent(html, prop) {
+  const re = new RegExp('<meta[^>]+(?:property|name)=["\']' + prop + '["\'][^>]+content=["\']([^"\']*)["\']', 'i');
+  const re2 = new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]+(?:property|name)=["\']' + prop + '["\']', 'i');
+  const m = html.match(re) || html.match(re2);
+  return m ? stripTags(m[1]) : '';
+}
+function extractParagraphs(html) {
+  let region = html;
+  const i = html.indexOf('article_body');
+  if (i >= 0) {
+    const tagEnd = html.indexOf('>', i);
+    region = html.slice(tagEnd + 1, tagEnd + 120000);
+    const end = region.search(/関連リンク|関連記事|あわせて読みたい/);
+    if (end > 0) region = region.slice(0, end);
+  }
+  const text = region
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n\n')
+    .replace(/<[^>]+>/g, '\n');
+  const seen = new Set();
+  return text.split(/\n+/)
+    .map(t => stripTags(t).replace(/^[\s　]+/, '').trim())
+    .filter(t => t.length >= 25 && !seen.has(t) && seen.add(t))
+    .filter(t => !/JavaScript|コメント|スレッドを投稿|フォローする|ログイン/.test(t))
+    .slice(0, 60);
+}
+async function fetchArticle(target) {
+  const u = new URL(target);
+  if (u.protocol !== 'https:') throw new Error('https only');
+  const res = await fetch(u.toString(), {
+    headers: { 'User-Agent': UA, 'Accept-Language': 'ja-JP,ja;q=0.9' },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error('http ' + res.status);
+  const html = await res.text();
+  const paragraphs = extractParagraphs(html);
+  if (!paragraphs.length) throw new Error('no paragraphs');
+  return {
+    title: metaContent(html, 'og:title'),
+    image: metaContent(html, 'og:image'),
+    description: metaContent(html, 'og:description'),
+    paragraphs,
+    url: u.toString(),
+  };
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const cors = {
+      'Access-Control-Allow-Origin': 'https://www.surge.f5.si',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+    };
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { headers: cors });
+    }
+    const url = new URL(request.url);
+    const articleUrl = url.searchParams.get('article') || '';
+    if (articleUrl) {
+      try {
+        const article = await fetchArticle(articleUrl);
+        return Response.json({ article }, { headers: { ...cors, 'Cache-Control': 'public, max-age=3600' } });
+      } catch (e) {
+        return Response.json({ error: 'article unavailable' }, { status: 502, headers: cors });
+      }
+    }
+    const q = url.searchParams.get('q') || '';
+    if (!q) {
+      return Response.json({ error: 'q is required' }, { status: 400, headers: cors });
+    }
+    const tbm = url.searchParams.get('tbm') || '';
+    const start = parseInt(url.searchParams.get('start') || '0', 10) || 0;
+
+    const cache = caches.default;
+    const cacheKey = new Request(url.toString(), { method: 'GET' });
+    const cached = await cache.match(cacheKey);
+    if (cached) {
+      const body = await cached.text();
+      return new Response(body, {
+        headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'X-Cache': 'HIT' },
+      });
+    }
+
+    const finish = (payload, engine) => {
+      const body = JSON.stringify(payload);
+      const response = new Response(body, {
+        headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'X-Cache': 'MISS', 'X-Engine': engine },
+      });
+      const toCache = new Response(body, {
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+      });
+      ctx.waitUntil(cache.put(cacheKey, toCache));
+      return response;
+    };
+
+    try {
+      if (tbm === 'vid') {
+        const r = await fetchYahooVideo(q, start);
+        return finish({ search_information: { query_displayed: q, organic_results_count: r.items.length, next_start: r.nextStart }, organic_results: r.items }, 'yahoo-video');
+      }
+      if (tbm === 'isch') {
+        const r = await fetchYahooImage(q, start);
+        return finish({ search_information: { query_displayed: q, organic_results_count: r.items.length, next_start: r.nextStart }, images_results: r.items }, 'yahoo-image');
+      }
+      if (tbm === 'nws') {
+        const r = await fetchYahooNews(q);
+        return finish({ search_information: { query_displayed: q, organic_results_count: r.items.length, next_start: r.nextStart }, news_results: r.items }, 'yahoo-news');
+      }
+      if (tbm === 'rt') {
+        const r = await fetchYahooRealtime(q, start);
+        return finish({ search_information: { query_displayed: q, organic_results_count: r.items.length, next_start: r.nextStart }, realtime_results: r.items }, 'yahoo-realtime');
+      }
+      const r = await fetchYahooWeb(q, start);
+      return finish({ search_information: { query_displayed: q, organic_results_count: r.items.length, next_start: r.nextStart }, organic_results: r.items }, 'yahoo-web');
+    } catch (e) { /* fall through to fallbacks */ }
+
+    if (!tbm) {
+      try {
+        const r = await fetchDdgViaJina(q, start);
+        return finish({ search_information: { query_displayed: q, organic_results_count: r.items.length, next_start: r.nextStart }, organic_results: r.items }, 'ddg-jina');
+      } catch (e) { /* fall through */ }
+    }
+
+    if (tbm === 'rt') {
+      return Response.json({ error: 'realtime unavailable', realtime_results: [] }, { status: 502, headers: cors });
+    }
+
+    // 最終フォールバック: Scrappa
+    const params = new URLSearchParams({ query: q, hl: 'ja', gl: 'jp' });
+    if (tbm) params.set('tbm', tbm);
+    if (start > 0) params.set('start', String(start));
+    const res = await fetch('https://scrappa.co/api/search?' + params.toString(), {
+      headers: { 'X-API-KEY': env.SCRAPPA_API_KEY, 'Accept': 'application/json' },
+    });
+    const body = await res.text();
+    const response = new Response(body, {
+      status: res.status,
+      headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'X-Cache': 'MISS', 'X-Engine': 'scrappa' },
+    });
+    if (res.ok) {
+      const toCache = new Response(body, {
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+      });
+      ctx.waitUntil(cache.put(cacheKey, toCache));
+    }
+    return response;
+  },
+};
