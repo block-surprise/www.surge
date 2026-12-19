@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SURGE路線情報 - 乗り換え案内</title>
+<meta name="description" content="SURGE路線情報。駅から駅への乗り換え案内、出発・到着・始発・終電、運賃と所要時間。">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SURGE">
+<meta property="og:title" content="SURGE路線情報 - 乗り換え案内">
+<meta property="og:description" content="駅から駅への乗り換え案内。出発・到着・始発・終電、運賃と所要時間まで。">
+<meta property="og:url" content="https://www.surge.f5.si/train.html">
+<meta property="og:image" content="https://www.surge.f5.si/img/ogp-train.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SURGE路線情報 - 乗り換え案内">
+<meta name="twitter:description" content="駅から駅への乗り換え案内。出発・到着・始発・終電、運賃と所要時間まで。">
+<meta name="twitter:image" content="https://www.surge.f5.si/img/ogp-train.jpg">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#eef4ee;color:#222;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px}
+a{color:#137333;text-decoration:none}
+.topbar{background:#fff;border-bottom:1px solid #d8e2d8}
+.topbar-in{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:22px}
+.logo{font-size:24px;font-weight:900;color:#137333;white-space:nowrap}
+.logo span{color:#f39c12}
+.topnav{display:flex;gap:18px;font-size:13px;font-weight:600}
+.topnav a{color:#333}
+.topdate{margin-left:auto;color:#666;font-size:12.5px;white-space:nowrap}
+@media(max-width:640px){.topnav{display:none}}
+.masthead{background:linear-gradient(180deg,#1e9e4a,#137333);color:#fff}
+.masthead-in{max-width:1080px;margin:0 auto;padding:20px 16px 16px}
+.masthead h1{margin:0;font-size:30px;font-weight:900}
+.masthead .sub{font-size:13px;opacity:.92;margin-top:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
+.card{background:#fff;border:1px solid #cfdfcf;border-radius:14px;margin-bottom:18px;overflow:hidden}
+.card-h{padding:13px 18px;border-bottom:2px solid #137333;font-size:17px;font-weight:800}
+.card-b{padding:18px}
+.stationrow{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
+@media(max-width:640px){.stationrow{grid-template-columns:1fr;gap:10px}}
+.stationbox{position:relative}
+.stationbox label{display:block;font-size:12.5px;font-weight:800;color:#137333;margin-bottom:6px}
+.stationbox input{width:100%;border:2px solid #b9d3b9;border-radius:12px;padding:15px 16px;font-size:17px;font-weight:700;outline:none;background:#fff;color:#222}
+.stationbox input:focus{border-color:#137333}
+.swap{width:48px;height:48px;border-radius:50%;border:none;background:#137333;color:#fff;font-size:20px;cursor:pointer;margin-top:22px}
+@media(max-width:640px){.swap{margin:0 auto;transform:rotate(90deg)}}
+.suggest{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);overflow:hidden;display:none;z-index:200;max-height:50vh;overflow-y:auto}
+.suggest button{display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #eef3ee;padding:13px 16px;font-size:15px;font-weight:700;cursor:pointer;color:#222}
+.suggest button:last-child{border-bottom:none}
+.whenrow{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center}
+.whenrow input[type="datetime-local"]{border:1px solid #ccd6cc;border-radius:10px;padding:12px;font-size:15px;font-weight:700;background:#fff;color:#222}
+.typebtns{display:flex;gap:6px;flex-wrap:wrap}
+.typebtns button{border:1px solid #b9d3b9;background:#fff;border-radius:999px;padding:10px 18px;font-weight:800;font-size:14px;cursor:pointer;color:#137333}
+.typebtns button.on{background:#137333;color:#fff;border-color:#137333}
+.bigbtn{display:block;width:100%;border:none;border-radius:12px;background:#137333;color:#fff;font-size:17px;font-weight:900;padding:16px;cursor:pointer;margin-top:16px}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.examples button{border:1px solid #ccd6cc;background:#fff;border-radius:999px;padding:8px 15px;font-size:13px;font-weight:600;cursor:pointer;color:#333}
+.route{border:1px solid #d8e2d8;border-radius:14px;margin-bottom:16px;overflow:hidden;background:#fff}
+.route-head{background:#f2f8f2;padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.route-head .no{background:#137333;color:#fff;border-radius:8px;padding:4px 12px;font-weight:900}
+.route-head .time{font-size:21px;font-weight:900}
+.route-head .dur{color:#137333;font-weight:800}
+.badge{background:#f39c12;color:#fff;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:900}
+.route-head .meta{margin-left:auto;color:#555;font-size:13.5px;font-weight:700}
+.steps{padding:18px}
+.step-station{display:flex;gap:14px;align-items:flex-start}
+.step-station .times{width:86px;flex:none;text-align:right;font-weight:800;font-size:15px;line-height:1.5}
+.step-station .dot{width:16px;height:16px;border-radius:50%;background:#137333;flex:none;margin-top:3px;box-shadow:0 0 0 3px #d6ecd6}
+.step-station .name{font-size:18px;font-weight:900}
+.step-station .kind{font-size:12px;color:#fff;background:#888;border-radius:5px;padding:2px 8px;font-weight:800;margin-left:8px;vertical-align:2px}
+.step-line{display:flex;gap:14px;align-items:stretch}
+.step-line .times{width:86px;flex:none}
+.step-line .bar{width:16px;flex:none;display:flex;justify-content:center}
+.step-line .bar i{display:block;width:6px;background:#137333;border-radius:3px;min-height:52px}
+.step-line .info{padding:12px 0}
+.step-line .lname{font-weight:800;font-size:15.5px}
+.step-line .dest{color:#666;font-size:13px;margin-left:8px}
+.step-line .plat{color:#888;font-size:12.5px;margin-top:3px}
+.hist-item{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid #eef3ee;cursor:pointer;align-items:center}
+.hist-item:last-child{border-bottom:none}
+.hist-item .route-txt{font-weight:800;font-size:15.5px}
+.hist-item .fav{margin-left:auto;border:none;background:#f1f3f1;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;color:#888}
+.hist-item .fav.on{color:#f39c12}
+.loading,.empty{color:#888;padding:30px 0;text-align:center}
+.note{color:#999;font-size:12px;line-height:1.8}
+footer{background:#fff;border-top:1px solid #d8e2d8;padding:24px 16px;text-align:center;color:#777;font-size:12.5px;line-height:2}
+footer a{color:#777}
+@media(prefers-color-scheme:dark){
+  body{background:#141a14;color:#e8ecf2}
+  .topbar,.card,.route,footer{background:#1d241d;border-color:#334033}
+  .topnav a{color:#e8ecf2}
+  .stationbox input,.whenrow input[type="datetime-local"],.examples button,.suggest{background:#1d241d;color:#e8ecf2;border-color:#3a4a3a}
+  .suggest button{color:#e8ecf2;border-bottom-color:#2c382c}
+  .route-head{background:#22301f}
+  .typebtns button{background:#1d241d}
+  .hist-item{border-bottom-color:#2c382c}
+  footer{color:#9aa5b5}
+}
+/* スマホ入力時の拡大防止（iOSは16px未満でズームする） */
+@media(max-width:760px){input,textarea,select{font-size:16px !important}}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <a class="logo" href="./train.html">SURGE<span>路線情報</span></a>
+  <nav class="topnav">
+    <a href="./news.html">ニュース</a>
+    <a href="./weather.html">天気</a>
+    <a href="./train.html">路線情報</a>
+    <a href="./translate.html">翻訳</a>
+    <a href="./search.html">検索</a>
+  </nav>
+  <div class="topdate" id="today"></div>
+</div></div>
+
+<div class="masthead"><div class="masthead-in">
+  <h1>乗り換え案内</h1>
+  <div class="sub">駅から駅へ、出発・到着・始発・終電と運賃まで</div>
+</div></div>
+
+<div class="wrap">
+  <section class="card"><div class="card-b">
+    <div class="stationrow">
+      <div class="stationbox">
+        <label>出発駅</label>
+        <input type="search" id="from" placeholder="例：東京" autocomplete="off" enterkeyhint="search">
+        <div class="suggest" id="fromSuggest"></div>
+      </div>
+      <button class="swap" id="swapBtn" title="入れ替え">⇄</button>
+      <div class="stationbox">
+        <label>到着駅</label>
+        <input type="search" id="to" placeholder="例：新宿" autocomplete="off" enterkeyhint="search">
+        <div class="suggest" id="toSuggest"></div>
+      </div>
+    </div>
+    <div class="whenrow">
+      <input type="datetime-local" id="when">
+      <div class="typebtns" id="typeBtns">
+        <button data-type="1" class="on">出発</button>
+        <button data-type="4">到着</button>
+        <button data-type="3">始発</button>
+        <button data-type="2">終電</button>
+      </div>
+      <button class="typebtns" style="border:none;background:none;padding:0"><button id="nowBtn" type="button">現在時刻</button></button>
+    </div>
+    <button class="bigbtn" id="searchBtn">乗り換えを調べる</button>
+    <div class="examples" id="examples"></div>
+  </div></section>
+
+  <div id="results"></div>
+
+  <section class="card">
+    <div class="card-h">よく使う区間・履歴</div>
+    <div class="card-b" id="history"><div class="empty">まだ履歴はありません</div></div>
+  </section>
+
+  <p class="note">※ 乗り換え情報はYahoo!路線情報をもとに表示しています。運行状況により変わることがあるので、最新情報は各鉄道会社の案内も確認してください。</p>
+</div>
+
+<footer>
+  <a href="./train.html">SURGE路線情報</a> ｜ <a href="./news.html">SURGEニュース</a> ｜ <a href="./weather.html">SURGE天気</a> ｜ <a href="./translate.html">SURGE翻訳</a> ｜ <a href="./search.html">SURGE検索</a><br>
+  SURGE路線情報
+</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const params=new URLSearchParams(location.search);
+const now=new Date();
+$('today').textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${'日月火水木金土'[now.getDay()]}）`;
+
+let curType=1;
+document.querySelectorAll('#typeBtns button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#typeBtns button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); curType=+b.dataset.type;
+});
+function setNow(){
+  const d=new Date();
+  const pad=n=>String(n).padStart(2,'0');
+  $('when').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+setNow();
+$('nowBtn').onclick=setNow;
+
+$('swapBtn').onclick=()=>{
+  const a=$('from').value; $('from').value=$('to').value; $('to').value=a;
+};
+
+// 主要駅の候補
+const STATIONS=['東京','新宿','渋谷','池袋','品川','上野','秋葉原','有楽町','新橋','浜松町','田町','高田馬場','目黒','恵比寿','原宿','代々木','大崎','五反田','中野','荻窪','吉祥寺','立川','八王子','町田','横浜','川崎','武蔵小杉','大船','藤沢','鎌倉','横須賀','小田原','熱海','大宮','浦和','川越','所沢','千葉','船橋','柏','松戸','成田空港','羽田空港','名古屋','金山','岐阜','静岡','浜松','豊橋','岡崎','京都','大阪','梅田','難波','天王寺','新大阪','神戸','三宮','姫路','奈良','和歌山','大津','草津','福岡','博多','天神','小倉','熊本','鹿児島中央','長崎','大分','宮崎','札幌','新千歳空港','函館','旭川','仙台','盛岡','秋田','山形','福島','郡山','新潟','長岡','金沢','富山','福井','長野','松本','甲府','岡山','倉敷','広島','福山','山口','下関','高松','松山','高知','徳島','那覇'];
+function bindSuggest(inputId,boxId){
+  const input=$(inputId),box=$(boxId);
+  input.addEventListener('input',()=>{
+    const q=input.value.trim();
+    if(!q){ box.style.display='none'; return; }
+    const hits=STATIONS.filter(s=>s.startsWith(q)||s.includes(q)).slice(0,10);
+    if(!hits.length){ box.style.display='none'; return; }
+    box.innerHTML=hits.map(s=>`<button type="button">${esc(s)}</button>`).join('');
+    box.style.display='block';
+    box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+      input.value=b.textContent; box.style.display='none';
+    });
+  });
+  input.addEventListener('blur',()=>setTimeout(()=>box.style.display='none',200));
+}
+bindSuggest('from','fromSuggest');
+bindSuggest('to','toSuggest');
+
+const EXAMPLES=[['東京','新宿'],['新宿','横浜'],['東京','成田空港'],['大阪','京都'],['博多','天神'],['札幌','新千歳空港']];
+$('examples').innerHTML=EXAMPLES.map(e=>`<button type="button">${e[0]} → ${e[1]}</button>`).join('');
+document.querySelectorAll('#examples button').forEach((b,i)=>b.onclick=()=>{
+  $('from').value=EXAMPLES[i][0]; $('to').value=EXAMPLES[i][1]; doSearch();
+});
+
+function getHistory(){ try{return JSON.parse(localStorage.getItem('surge_route_history')||'[]')}catch(e){return[]} }
+function saveHistory(from,to){
+  const h=getHistory();
+  const found=h.find(x=>x.from===from&&x.to===to);
+  const fav=found?found.fav:false;
+  const rest=h.filter(x=>!(x.from===from&&x.to===to));
+  rest.unshift({from,to,fav});
+  rest.sort((a,b)=>(b.fav?1:0)-(a.fav?1:0));
+  localStorage.setItem('surge_route_history',JSON.stringify(rest.slice(0,20)));
+  renderHistory();
+}
+function renderHistory(){
+  const h=getHistory();
+  $('history').innerHTML=h.length?h.map((x,i)=>`
+    <div class="hist-item" data-i="${i}"><span class="route-txt">${esc(x.from)} → ${esc(x.to)}</span>
+    <button class="fav${x.fav?' on':''}" data-fav="${i}">${x.fav?'★':'☆'} よく使う</button></div>`).join('')
+    :'<div class="empty">まだ履歴はありません</div>';
+  document.querySelectorAll('.hist-item').forEach(el=>el.onclick=e=>{
+    if(e.target.closest('[data-fav]')) return;
+    const x=getHistory()[+el.dataset.i];
+    $('from').value=x.from; $('to').value=x.to; setNow(); doSearch();
+  });
+  document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{
+    const h=getHistory(); h[+b.dataset.fav].fav=!h[+b.dataset.fav].fav;
+    h.sort((a,b2)=>(b2.fav?1:0)-(a.fav?1:0));
+    localStorage.setItem('surge_route_history',JSON.stringify(h));
+    renderHistory();
+  });
+}
+renderHistory();
+
+async function doSearch(){
+  const from=$('from').value.trim(), to=$('to').value.trim();
+  if(!from||!to){ alert('出発駅と到着駅を入力してください'); return; }
+  const when=$('when').value?new Date($('when').value):new Date();
+  $('results').innerHTML='<section class="card"><div class="loading">乗り換えを調べています…</div></section>';
+  // URLを現在の区間に合わせる（共有したらその区間のページになる）
+  try{ history.replaceState(null,'','./train.html?'+new URLSearchParams({from,to})); }catch(e){}
+  document.title=from+' → '+to+' | SURGE路線情報';
+  try{
+    const res=await fetch('https://surge-search.proluce.workers.dev/?'+new URLSearchParams({
+      route_from:from,route_to:to,
+      route_when:when.toISOString(),route_type:String(curType)}));
+    const data=await res.json();
+    if(!data.routes||!data.routes.length) throw new Error('not found');
+    renderRoutes(from,to,data.routes);
+    saveHistory(from,to);
+  }catch(e){
+    $('results').innerHTML='<section class="card"><div class="empty">乗り換えが見つかりませんでした。駅名を確認してください。</div></section>';
+  }
+}
+$('searchBtn').onclick=doSearch;
+['from','to'].forEach(id=>$(id).addEventListener('keydown',e=>{ if(e.key==='Enter') doSearch(); }));
+
+function renderRoutes(from,to,routes){
+  $('results').innerHTML=routes.map((r,i)=>`
+    <section class="route">
+      <div class="route-head">
+        <span class="no">${i+1}</span>
+        <span class="time">${esc(r.depart)} → ${esc(r.arrive)}</span>
+        <span class="dur">（${esc(r.duration)}）</span>
+        ${(r.badges||[]).map(b=>`<span class="badge">${esc(b)}</span>`).join('')}
+        <span class="meta">${esc(r.fare)} ｜ 乗換 ${r.transfers}回${r.distance?' ｜ '+esc(r.distance):''}</span>
+      </div>
+      <div class="steps">
+        ${r.steps.map(st=>st.type==='station'?`
+          <div class="step-station">
+            <div class="times">${(st.times||[]).map(esc).join('<br>')}</div>
+            <div class="dot"></div>
+            <div><span class="name">${esc(st.name)}</span><span class="kind">${esc(st.kind)}</span></div>
+          </div>`:`
+          <div class="step-line">
+            <div class="times"></div>
+            <div class="bar"><i style="background:${esc(st.color||'#137333')}"></i></div>
+            <div class="info">
+              <span class="lname">${esc(st.name)}</span>${st.dest?`<span class="dest">${esc(st.dest)}</span>`:''}
+              ${st.platform?`<div class="plat">${esc(st.platform)}</div>`:''}
+            </div>
+          </div>`).join('')}
+      </div>
+    </section>`).join('');
+  window.scrollTo({top:$('results').offsetTop-20,behavior:'smooth'});
+}
+
+// 共有リンク ?from=&to= で検索
+(function(){
+  const from=params.get('from'),to=params.get('to');
+  if(from&&to){ $('from').value=from; $('to').value=to; doSearch(); }
+})();
+</script>
+</body>
+</html>
