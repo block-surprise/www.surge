@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SURGEマップ - 地図・場所検索・経路案内</title>
+<meta name="description" content="SURGEマップ。場所検索、周辺のお店、経路案内、現在地表示ができる地図です。">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#222}
+#map{position:fixed;inset:0;z-index:0}
+.leaflet-container{font-family:inherit}
+/* 検索カード */
+.searchcard{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;z-index:1000;width:min(420px,calc(100vw - 24px))}
+.searchbox{display:flex;align-items:center;background:#fff;border-radius:12px;box-shadow:0 2px 14px rgba(0,0,0,.28);overflow:hidden}
+.logo{font-size:17px;font-weight:900;color:#1a73e8;padding:0 4px 0 16px;white-space:nowrap}
+.logo span{color:#f39c12}
+.searchbox input{flex:1;border:none;outline:none;padding:15px 10px;font-size:16px;min-width:0}
+.searchbox button{border:none;background:none;font-size:19px;padding:10px 14px;cursor:pointer;color:#555}
+.suggest{background:#fff;border-radius:12px;box-shadow:0 2px 14px rgba(0,0,0,.28);margin-top:8px;overflow:hidden;display:none}
+.suggest button{display:flex;gap:12px;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #f0f0f0;padding:13px 16px;font-size:14.5px;cursor:pointer;align-items:flex-start}
+.suggest button:last-child{border-bottom:none}
+.suggest .ic{font-size:17px}
+.suggest .t{font-weight:700}
+.suggest .d{color:#777;font-size:12.5px;margin-top:2px;line-height:1.5}
+.chips{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:#fff;border:none;border-radius:999px;box-shadow:0 1px 8px rgba(0,0,0,.25);padding:9px 16px;font-size:13.5px;font-weight:700;cursor:pointer;color:#333}
+.chip.on{background:#1a73e8;color:#fff}
+/* 右側ボタン */
+.fabs{position:fixed;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:1000;display:flex;flex-direction:column;gap:10px}
+.fab{width:48px;height:48px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.3);font-size:20px;cursor:pointer}
+.layerbtn{position:fixed;left:12px;bottom:calc(28px + env(safe-area-inset-bottom));z-index:1000;border:none;background:#fff;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.3);padding:11px 16px;font-weight:800;font-size:13.5px;cursor:pointer}
+.leaflet-bottom.leaflet-right{bottom:env(safe-area-inset-bottom)}
+.leaflet-control-zoom{border:none!important;box-shadow:0 2px 12px rgba(0,0,0,.3)!important;border-radius:10px!important;overflow:hidden}
+.leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important;font-size:20px!important}
+/* 詳細パネル */
+.panel{position:fixed;z-index:1100;background:#fff;box-shadow:0 -4px 24px rgba(0,0,0,.25);display:none;overflow-y:auto}
+.panel.open{display:block}
+@media(min-width:761px){
+  .panel{left:12px;top:calc(150px + env(safe-area-inset-top));width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 190px);border-radius:16px}
+}
+@media(max-width:760px){
+  .panel{left:0;right:0;bottom:0;max-height:62vh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+}
+.panel .grip{width:44px;height:5px;border-radius:3px;background:#ddd;margin:10px auto 0}
+.panel .inner{padding:18px 20px 24px}
+.panel h1{font-size:22px;line-height:1.45;margin:0 34px 6px 0}
+.panel .cat{color:#1a73e8;font-weight:700;font-size:13px}
+.panel .addr{color:#555;font-size:14px;line-height:1.7;margin-top:8px}
+.panel .close{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;border:none;background:#f1f3f6;font-size:17px;cursor:pointer}
+.actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.act{flex:1;min-width:86px;border:none;border-radius:999px;padding:12px 8px;font-weight:800;font-size:14px;cursor:pointer;background:#eef3fb;color:#1a73e8}
+.act.primary{background:#1a73e8;color:#fff}
+.act.saved{background:#fff3cd;color:#8a6d00}
+.routebox{margin-top:16px;border-top:1px solid #eee;padding-top:14px;display:none}
+.routebox.open{display:block}
+.modes{display:flex;gap:8px;margin-bottom:12px}
+.mode{flex:1;border:1px solid #ddd;background:#fff;border-radius:10px;padding:10px 4px;font-weight:800;cursor:pointer;font-size:14px}
+.mode.on{background:#1a73e8;border-color:#1a73e8;color:#fff}
+.route-result{font-size:15px;line-height:1.8}
+.route-result b{font-size:19px}
+.steps{margin:10px 0 0;padding-left:20px;color:#444;font-size:13.5px;line-height:1.9}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(34px + env(safe-area-inset-bottom));z-index:2000;background:#222;color:#fff;border-radius:999px;padding:12px 22px;font-size:14px;font-weight:700;display:none;box-shadow:0 4px 18px rgba(0,0,0,.35);max-width:90vw;text-align:center}
+@media(prefers-color-scheme:dark){
+  .searchbox,.suggest,.chip,.fab,.layerbtn,.panel{background:#1f242c;color:#e8ecf2}
+  .searchbox input{background:transparent;color:#e8ecf2}
+  .suggest button{color:#e8ecf2;border-bottom-color:#30363f}
+  .chip{color:#e8ecf2}.chip.on{background:#1a73e8;color:#fff}
+  .panel .addr{color:#aab3c0}
+  .panel .close{background:#30363f;color:#e8ecf2}
+  .mode{background:#1f242c;color:#e8ecf2;border-color:#3a424e}
+  .steps{color:#c4ccd6}
+}
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<div class="searchcard">
+  <form class="searchbox" id="searchForm">
+    <span class="logo">SURGE<span>マップ</span></span>
+    <input type="search" id="q" placeholder="場所・お店・住所を検索" enterkeyhint="search" autocomplete="off">
+    <button type="submit" aria-label="検索">🔍</button>
+  </form>
+  <div class="suggest" id="suggest"></div>
+  <div class="chips" id="chips"></div>
+</div>
+
+<div class="fabs">
+  <button class="fab" id="favBtn" title="お気に入り">★</button>
+  <button class="fab" id="locBtn" title="現在地">◎</button>
+</div>
+<button class="layerbtn" id="layerBtn">🛰 航空写真</button>
+
+<section class="panel" id="panel">
+  <div class="grip"></div>
+  <button class="close" id="panelClose" aria-label="閉じる">✕</button>
+  <div class="inner" id="panelInner"></div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',2600); }
+
+// ---- 地図 ----
+const params=new URLSearchParams(location.search);
+const startLat=parseFloat(params.get('lat')), startLon=parseFloat(params.get('lon')), startZoom=parseInt(params.get('z')||'13',10);
+const map=L.map('map',{zoomControl:false}).setView(
+  isFinite(startLat)&&isFinite(startLon)?[startLat,startLon]:[35.6812,139.7671],
+  isFinite(startZoom)?startZoom:13);
+L.control.zoom({position:'bottomright'}).addTo(map);
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
+const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+  maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'});
+osm.addTo(map);
+let satOn=false;
+$('layerBtn').onclick=()=>{
+  satOn=!satOn;
+  if(satOn){ map.removeLayer(osm); satellite.addTo(map); $('layerBtn').textContent='🗺 地図'; }
+  else{ map.removeLayer(satellite); osm.addTo(map); $('layerBtn').textContent='🛰 航空写真'; }
+};
+
+let pin=null, myPos=null, myMarker=null, routeLine=null, poiLayer=L.layerGroup().addTo(map);
+let curPlace=null;
+
+function setPin(lat,lon,label){
+  if(pin) map.removeLayer(pin);
+  pin=L.marker([lat,lon]).addTo(map);
+  if(label) pin.bindPopup(esc(label)).openPopup();
+}
+function syncUrl(){
+  const c=map.getCenter();
+  const u=new URL(location.href);
+  u.searchParams.set('lat',c.lat.toFixed(6)); u.searchParams.set('lon',c.lng.toFixed(6));
+  u.searchParams.set('z',String(map.getZoom()));
+  history.replaceState(null,'',u.toString());
+}
+map.on('moveend',syncUrl);
+
+// ---- 現在地 ----
+function locate(fly=true){
+  if(!navigator.geolocation){ toast('現在地を取得できません'); return; }
+  toast('現在地を取得中…');
+  navigator.geolocation.getCurrentPosition(p=>{
+    myPos=[p.coords.latitude,p.coords.longitude];
+    if(myMarker) map.removeLayer(myMarker);
+    myMarker=L.circleMarker(myPos,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);
+    L.circle(myPos,{radius:p.coords.accuracy||50,color:'#1a73e8',weight:1,fillOpacity:.12}).addTo(map);
+    if(fly) map.flyTo(myPos,16);
+    toast('現在地を表示しました');
+  },()=>toast('現在地を取得できませんでした。位置情報の許可を確認してください'),{timeout:10000,enableHighAccuracy:true});
+}
+$('locBtn').onclick=()=>locate(true);
+
+// ---- 検索（Nominatim） ----
+async function searchPlaces(q){
+  const url='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({
+    q,format:'jsonv2',limit:8,'accept-language':'ja',countrycodes:'jp',addressdetails:1});
+  const res=await fetch(url,{headers:{'Accept':'application/json'}});
+  return res.json();
+}
+function placeName(r){
+  return (r.name||r.display_name.split(',')[0]||'場所');
+}
+function showSuggest(list){
+  const box=$('suggest');
+  if(!list.length){ box.innerHTML='<button type="button"><span class="ic">🔍</span><span><span class="t">見つかりませんでした</span><div class="d">別の言葉で試してください</div></span></button>'; box.style.display='block'; return; }
+  box.innerHTML=list.map((r,i)=>`<button type="button" data-i="${i}"><span class="ic">📍</span><span><span class="t">${esc(placeName(r))}</span><div class="d">${esc(r.display_name)}</div></span></button>`).join('');
+  box.style.display='block';
+  box.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{
+    const r=list[+b.dataset.i];
+    box.style.display='none';
+    openPlace({name:placeName(r),lat:+r.lat,lon:+r.lon,addr:r.display_name,cat:r.type||''});
+  });
+}
+let suggestTimer=null;
+$('q').addEventListener('input',()=>{
+  clearTimeout(suggestTimer);
+  const q=$('q').value.trim();
+  if(q.length<2){ $('suggest').style.display='none'; return; }
+  suggestTimer=setTimeout(async()=>{
+    try{ showSuggest(await searchPlaces(q)); }catch(e){}
+  },450);
+});
+$('searchForm').onsubmit=async e=>{
+  e.preventDefault();
+  const q=$('q').value.trim(); if(!q) return;
+  $('suggest').style.display='none';
+  toast('検索中…');
+  try{
+    const list=await searchPlaces(q);
+    if(!list.length){ toast('見つかりませんでした'); return; }
+    if(list.length===1){ const r=list[0]; openPlace({name:placeName(r),lat:+r.lat,lon:+r.lon,addr:r.display_name,cat:r.type||''}); }
+    else showSuggest(list);
+  }catch(err){ toast('検索できませんでした。通信を確認してください'); }
+};
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.searchcard')) $('suggest').style.display='none';
+});
+
+// ---- 周辺カテゴリ（Overpass） ----
+const CATS=[
+ ['🍜 ラーメン','amenity=restaurant','cuisine~ramen|noodle'],
+ ['🍽 レストラン','amenity=restaurant',''],
+ ['☕ カフェ','amenity=cafe',''],
+ ['🏪 コンビニ','shop=convenience',''],
+ ['⛽ ガソリン','amenity=fuel',''],
+ ['🅿 駐車場','amenity=parking',''],
+ ['🏥 病院','amenity=hospital',''],
+ ['💊 薬局','amenity=pharmacy',''],
+ ['🏧 ATM','amenity=atm',''],
+ ['🚻 トイレ','amenity=toilets',''],
+ ['🏨 ホテル','tourism=hotel',''],
+ ['🌳 公園','leisure=park',''],
+];
+$('chips').innerHTML=CATS.map((c,i)=>`<button class="chip" data-i="${i}">${c[0]}</button>`).join('');
+document.querySelectorAll('.chip').forEach(b=>b.onclick=async()=>{
+  const wasOn=b.classList.contains('on');
+  document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
+  poiLayer.clearLayers();
+  if(wasOn) return;
+  b.classList.add('on');
+  const [label,tag,extra]=CATS[+b.dataset.i];
+  const c=map.getCenter();
+  const radius=Math.max(600,Math.min(5000,20000/Math.pow(2,map.getZoom()-12)));
+  toast(label+'を検索中…');
+  const [k,v]=tag.split('=');
+  const extraFilter=extra?`["${extra.split('~')[0]}"~"${extra.split('~')[1]}"]`:'';
+  const query=`[out:json][timeout:20];(node["${k}"="${v}"]${extraFilter}(around:${radius},${c.lat},${c.lng});way["${k}"="${v}"]${extraFilter}(around:${radius},${c.lat},${c.lng}););out center 60;`;
+  try{
+    const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(query)});
+    const data=await res.json();
+    const items=(data.elements||[]).map(el=>({
+      name:(el.tags&&el.tags.name)||label.replace(/^\S+\s/,''),
+      lat:el.lat||(el.center&&el.center.lat), lon:el.lon||(el.center&&el.center.lon),
+      addr:[el.tags&&el.tags['addr:city'],el.tags&&el.tags['addr:street'],el.tags&&el.tags['addr:housenumber']].filter(Boolean).join(' '),
+      cat:label,
+    })).filter(x=>x.lat&&x.lon);
+    if(!items.length){ toast('この周辺では見つかりませんでした。地図を動かして試してください'); return; }
+    items.forEach(it=>{
+      const m=L.circleMarker([it.lat,it.lon],{radius:8,color:'#fff',weight:2,fillColor:'#d93025',fillOpacity:1}).addTo(poiLayer);
+      m.on('click',()=>openPlace(it,false));
+    });
+    toast(items.length+'件見つかりました。ピンをタップしてください');
+  }catch(e){ toast('検索できませんでした。時間をおいて試してください'); }
+});
+
+// ---- 場所パネル ----
+function getFavs(){ try{return JSON.parse(localStorage.getItem('surge_map_favs')||'[]')}catch(e){return[]} }
+function isFav(p){ return getFavs().some(f=>Math.abs(f.lat-p.lat)<1e-6&&Math.abs(f.lon-p.lon)<1e-6); }
+function openPlace(p,fly=true){
+  curPlace=p;
+  setPin(p.lat,p.lon,p.name);
+  if(fly) map.flyTo([p.lat,p.lon],Math.max(map.getZoom(),16));
+  const fav=isFav(p);
+  $('panelInner').innerHTML=`
+    <div class="cat">${esc(p.cat||'場所')}</div>
+    <h1>${esc(p.name)}</h1>
+    ${p.addr?`<div class="addr">${esc(p.addr)}</div>`:''}
+    <div class="addr">緯度 ${p.lat.toFixed(6)} ／ 経度 ${p.lon.toFixed(6)}</div>
+    <div class="actions">
+      <button class="act primary" onclick="toggleRoute()">🧭 経路</button>
+      <button class="act ${fav?'saved':''}" id="favToggle" onclick="toggleFav()">${fav?'★ 保存済み':'☆ 保存'}</button>
+      <button class="act" onclick="sharePlace()">共有</button>
+    </div>
+    <div class="routebox" id="routebox">
+      <div class="modes">
+        <button class="mode on" data-mode="driving">🚗 車</button>
+        <button class="mode" data-mode="walking">🚶 徒歩</button>
+        <button class="mode" data-mode="cycling">🚲 自転車</button>
+      </div>
+      <div class="route-result" id="routeResult">現在地から経路を調べます</div>
+    </div>`;
+  $('panel').classList.add('open');
+  document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('.mode').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    calcRoute(b.dataset.mode);
+  });
+}
+$('panelClose').onclick=()=>{ $('panel').classList.remove('open'); if(routeLine){map.removeLayer(routeLine);routeLine=null;} };
+function toggleFav(){
+  if(!curPlace) return;
+  let favs=getFavs();
+  if(isFav(curPlace)){ favs=favs.filter(f=>!(Math.abs(f.lat-curPlace.lat)<1e-6&&Math.abs(f.lon-curPlace.lon)<1e-6)); toast('お気に入りから外しました'); }
+  else{ favs.unshift(curPlace); toast('お気に入りに保存しました'); }
+  localStorage.setItem('surge_map_favs',JSON.stringify(favs.slice(0,50)));
+  openPlace(curPlace,false);
+}
+function sharePlace(){
+  if(!curPlace) return;
+  const url=location.origin+location.pathname+'?lat='+curPlace.lat+'&lon='+curPlace.lon+'&z=16&name='+encodeURIComponent(curPlace.name);
+  if(navigator.share) navigator.share({title:curPlace.name,text:curPlace.name,url}).catch(()=>{});
+  else if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>toast('共有リンクをコピーしました'));
+}
+$('favBtn').onclick=()=>{
+  const favs=getFavs();
+  if(!favs.length){ toast('保存した場所はまだありません'); return; }
+  $('panelInner').innerHTML='<h1>★ お気に入り</h1>'+favs.map((f,i)=>
+    `<button class="act" style="display:block;width:100%;text-align:left;margin-top:8px" data-fav="${i}">📍 ${esc(f.name)}</button>`).join('');
+  $('panel').classList.add('open');
+  document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>openPlace(favs[+b.dataset.fav]));
+};
+
+// ---- 経路（OSRM） ----
+function toggleRoute(){
+  const box=$('routebox');
+  box.classList.toggle('open');
+  if(box.classList.contains('open')) calcRoute(document.querySelector('.mode.on').dataset.mode);
+}
+async function calcRoute(mode){
+  const out=$('routeResult');
+  if(!curPlace) return;
+  const start=()=>{
+    out.textContent='経路を計算中…';
+    const profile=mode==='driving'?'driving':mode==='walking'?'foot':'bike';
+    const url=`https://router.project-osrm.org/route/v1/${profile}/${myPos[1]},${myPos[0]};${curPlace.lon},${curPlace.lat}?overview=full&geometries=geojson&steps=true`;
+    fetch(url).then(r=>r.json()).then(data=>{
+      const route=data.routes&&data.routes[0];
+      if(!route){ out.textContent='経路が見つかりませんでした'; return; }
+      if(routeLine) map.removeLayer(routeLine);
+      routeLine=L.geoJSON(route.geometry,{style:{color:'#1a73e8',weight:6,opacity:.85}}).addTo(map);
+      map.fitBounds(routeLine.getBounds(),{padding:[40,40]});
+      const km=route.distance/1000;
+      const mins=Math.round(route.duration/60);
+      const timeTxt=mins>=60?Math.floor(mins/60)+'時間'+(mins%60)+'分':'約'+mins+'分';
+      const steps=(route.legs[0].steps||[]).slice(0,12).map(s=>{
+        const name=s.name||'道なり';
+        const dist=s.distance>=1000?(s.distance/1000).toFixed(1)+'km':Math.round(s.distance)+'m';
+        return `<li>${esc(name)}（${dist}）</li>`;
+      }).join('');
+      out.innerHTML=`<b>${timeTxt}</b> ・ ${km.toFixed(1)} km<ol class="steps">${steps}</ol>`;
+    }).catch(()=>{ out.textContent='経路を計算できませんでした'; });
+  };
+  if(myPos) start();
+  else{
+    out.textContent='現在地を取得中…';
+    if(!navigator.geolocation){ out.textContent='現在地を取得できません'; return; }
+    navigator.geolocation.getCurrentPosition(p=>{
+      myPos=[p.coords.latitude,p.coords.longitude];
+      if(myMarker) map.removeLayer(myMarker);
+      myMarker=L.circleMarker(myPos,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);
+      start();
+    },()=>{ out.textContent='現在地を取得できませんでした。位置情報の許可を確認してください'; },{timeout:10000});
+  }
+}
+
+// 共有リンクで開いた場合
+if(params.get('name')&&isFinite(startLat)&&isFinite(startLon)){
+  openPlace({name:params.get('name'),lat:startLat,lon:startLon,addr:'',cat:'共有された場所'},false);
+}
+syncUrl();
+</script>
+</body>
+</html>
