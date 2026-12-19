@@ -26,6 +26,10 @@ p{font-size:17px;line-height:2.05;margin:0 0 1.1em}
 body.bigfont p{font-size:19.5px}
 .sharebtn{display:block;width:100%;text-align:center;border:none;border-radius:10px;padding:15px;font-weight:800;color:#fff;margin:30px 0 10px;background:#d93025;cursor:pointer;font-size:15px}
 .orig{display:block;text-align:center;border:1px solid #ddd;border-radius:10px;padding:14px;font-weight:700;color:#555;margin:0 0 6px}
+.pager{display:flex;gap:8px;justify-content:center;margin:34px 0 8px;flex-wrap:wrap}
+.pager button{min-width:46px;height:46px;border:1px solid #ddd;background:#fff;border-radius:10px;font-size:16px;font-weight:800;cursor:pointer;color:#333;padding:0 14px}
+.pager button.on{background:#d93025;border-color:#d93025;color:#fff}
+.pager .next{padding:0 20px}
 .srcnote{color:#999;font-size:12px;line-height:1.8;text-align:center}
 .loading,.empty{color:#888;padding:44px 0;text-align:center}
 .rel{max-width:760px;margin:0 auto;padding:0 20px 70px}
@@ -36,6 +40,8 @@ footer{border-top:1px solid #ddd;padding:24px 16px;text-align:center;color:#777;
 footer a{color:#777}
 @media(max-width:640px){h1{font-size:23px}p{font-size:16.5px}main{padding:22px 18px 60px}}
 @media(prefers-color-scheme:dark){
+  .pager button{background:#1c1c1c;border-color:#444;color:#ccc}
+  .pager button.on{background:#d93025;color:#fff}
   body{background:#121212;color:#e8e8e8}
   .topbar,footer{background:#1c1c1c;border-color:#333}
   a{color:#e8e8e8}.logo span{color:#e8e8e8}
@@ -88,6 +94,25 @@ function shareArticle(){
   else if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>alert('共有リンクをコピーしました'));
 }
 
+
+function showPage(n,scroll=true){
+  const pages=window.__pages||[];
+  if(!pages.length) return;
+  n=Math.min(pages.length,Math.max(1,n));
+  window.__curPage=n;
+  $('pageBody').innerHTML=pages[n-1].map(t=>`<p>${esc(t)}</p>`).join('');
+  if(pages.length>1){
+    let btns='';
+    for(let i=1;i<=pages.length;i++) btns+=`<button type="button" class="${i===n?'on':''}" onclick="showPage(${i})">${i}</button>`;
+    if(n<pages.length) btns+=`<button type="button" class="next" onclick="showPage(${n+1})">次のページ →</button>`;
+    $('pager').innerHTML=btns;
+  } else $('pager').innerHTML='';
+  const u=new URL(location.href);
+  if(n>1) u.searchParams.set('p',String(n)); else u.searchParams.delete('p');
+  history.replaceState(null,'',u.toString());
+  if(scroll) window.scrollTo({top:0,behavior:'smooth'});
+}
+
 async function loadArticle(){
   if(!link){ $('article').innerHTML='<div class="empty">記事が指定されていません。<br><br><a href="./news.html" style="color:#0b57a4;font-weight:700">SURGEニュース トップへ</a></div>'; return; }
   try{
@@ -101,10 +126,14 @@ async function loadArticle(){
       <h1>${esc(curTitle)}</h1>
       <div class="meta">${esc(source)}${date?' ・ '+esc(date):''}</div>
       ${a.image?`<img class="main" src="${esc(a.image)}" alt="" onerror="this.remove()">`:''}
-      ${a.paragraphs.map(t=>`<p>${esc(t)}</p>`).join('')}
+      <div id="pageBody"></div>
+      <div class="pager" id="pager"></div>
       <button type="button" class="sharebtn" onclick="shareArticle()">この記事を共有する</button>
       <a class="orig" href="${esc(link)}" target="_blank" rel="noopener">配信元の記事を開く${source?'（'+esc(source)+'）':''}</a>
       <p class="srcnote">記事の著作権は配信元に帰属します。</p>`;
+    window.__pages=(a.pages&&a.pages.length)?a.pages:[a.paragraphs];
+    const startPage=Math.min(window.__pages.length,Math.max(1,parseInt(params.get('p')||'1',10)||1));
+    showPage(startPage,false);
   }catch(e){
     $('article').innerHTML=`
       <h1>${esc(curTitle||'記事')}</h1>

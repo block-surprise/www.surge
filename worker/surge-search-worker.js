@@ -1,4 +1,4 @@
-// SURGE 検索用中継 Worker（v9：記事の複数ページ取得）
+// SURGE 検索用中継 Worker（v10：記事ページ分割）
 // 全タブとも Yahoo!検索の取得を第一候補にする（ウェブ/動画/画像/ニュース/リアルタイム）。
 // ウェブは初回に2ページ分まとめて返す。失敗時は Jina経由DDG → Scrappa。
 // 成功レスポンスは1時間キャッシュ。レスポンスには next_start を含める。
@@ -242,6 +242,7 @@ async function fetchArticle(target) {
   const html = await res.text();
   let paragraphs = extractParagraphs(html);
   if (!paragraphs.length) throw new Error('no paragraphs');
+  const pages = [paragraphs];
   // 2ページ以上ある記事は続きも取得してつなげる
   const pageNums = [...html.matchAll(/[?&]page=(\d+)/g)].map(m => parseInt(m[1], 10));
   const maxPage = Math.min(5, Math.max(1, ...pageNums));
@@ -258,6 +259,7 @@ async function fetchArticle(target) {
       const seen = new Set(paragraphs);
       const fresh = more.filter(t => !seen.has(t));
       if (!fresh.length) break;
+      pages.push(fresh);
       paragraphs = paragraphs.concat(fresh);
     } catch (e) { break; }
   }
@@ -266,6 +268,7 @@ async function fetchArticle(target) {
     image: metaContent(html, 'og:image'),
     description: metaContent(html, 'og:description'),
     paragraphs,
+    pages,
     url: u.toString(),
   };
 }
