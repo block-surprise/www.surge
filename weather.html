@@ -2,106 +2,142 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>天気予報 | SURGE</title>
-<meta name="description" content="SURGE天気予報。全国の天気、時間ごとの予報、週間天気をひと目で。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SURGE天気予報 - 全国の天気・週間天気</title>
+<meta name="description" content="SURGE天気予報。全国各地の今日・明日の天気、時間ごとの予報、2週間の天気、降水確率、気温をまとめて確認できます。">
 <link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#fff;--ink:#1a1d24;--sub:#707684;--line:#e8eaef;--accent:#1a73e8;--fill:#f4f6f9;--red:#d93025;--blue:#1a73e8}
-@media(prefers-color-scheme:dark){:root{--bg:#202124;--ink:#eceef2;--sub:#9aa1af;--line:#3c4043;--accent:#8ab4f8;--fill:#2b2e34}}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans",sans-serif}
-header{border-bottom:1px solid var(--line)}
-.hwrap{max-width:1040px;margin:0 auto;padding:16px 20px 0;display:flex;align-items:center;gap:18px}
-.logo{font-size:21px;font-weight:800;letter-spacing:.28em;color:var(--ink);text-decoration:none}
-.hdate{margin-left:auto;color:var(--sub);font-size:13px;font-weight:600}
-nav.tabs{max-width:1040px;margin:0 auto;padding:0 20px;display:flex;gap:24px;overflow-x:auto;scrollbar-width:none}
-nav.tabs::-webkit-scrollbar{display:none}
-nav.tabs a{flex:none;padding:12px 2px;color:var(--sub);font-size:14.5px;font-weight:600;text-decoration:none;border-bottom:3px solid transparent}
-nav.tabs a.on{color:var(--ink);border-bottom-color:var(--ink)}
-main{max-width:1040px;margin:0 auto;padding:18px 20px 70px}
-.searchrow{display:flex;gap:8px;margin-bottom:14px}
-.searchrow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:11px 18px;font-size:15px;outline:none}
-.searchrow input:focus{border-color:var(--accent)}
-.searchrow button{border:none;background:var(--ink);color:var(--bg);font-weight:700;border-radius:999px;padding:11px 20px;font-size:14px;cursor:pointer}
-.places{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
-.places::-webkit-scrollbar{display:none}
-.place{flex:none;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--sub);font-size:14px;font-weight:600;cursor:pointer}
-.place.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.grid{display:grid;grid-template-columns:1fr 320px;gap:28px;margin-top:10px}
-@media(max-width:820px){.grid{grid-template-columns:1fr}}
-.today{border:1px solid var(--line);border-radius:18px;padding:24px}
-.today .loc{font-size:15px;font-weight:700;color:var(--sub);letter-spacing:.06em}
-.today .main{display:flex;align-items:center;gap:22px;margin-top:8px;flex-wrap:wrap}
-.today .icon{font-size:64px;line-height:1}
-.today .temp{font-size:72px;font-weight:200;line-height:1}
-.today .cond{font-size:19px;font-weight:700}
-.today .range{color:var(--sub);font-size:14px;margin-top:5px}
-.today .range b.hi{color:var(--red)} .today .range b.lo{color:var(--blue)}
-.details{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
-.detail{background:var(--fill);border-radius:13px;padding:13px 14px}
-.detail .k{font-size:12px;color:var(--sub);font-weight:700}
-.detail .v{font-size:17px;font-weight:700;margin-top:3px}
-.sec{font-size:12px;font-weight:800;letter-spacing:.18em;color:var(--sub);margin:30px 0 12px}
-.hours{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
-.hours::-webkit-scrollbar{display:none}
-.hour{flex:none;width:60px;text-align:center;padding:12px 0;background:var(--fill);border-radius:13px}
-.hour .t{font-size:12px;color:var(--sub);font-weight:600}
-.hour .i{font-size:21px;margin:7px 0}
-.hour .v{font-size:15px;font-weight:700}
-.hour .r{font-size:11px;color:var(--accent);margin-top:3px}
-.day{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid var(--line);font-size:15px}
-.day .d{width:92px;font-weight:700;flex:none}
-.day .c{flex:1;color:var(--sub);font-size:13.5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.day .i{font-size:20px;width:32px;text-align:center;flex:none}
-.day .r{width:52px;color:var(--accent);font-size:13px;flex:none;text-align:right}
-.day .tv{width:82px;text-align:right;font-weight:700;flex:none}
-.day .tv .lo{color:var(--blue);font-weight:600}.day .tv .hi{color:var(--red)}
-.side h2{font-size:16px;margin:4px 0 10px}
-.city{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);padding:12px 2px;color:var(--ink);font-size:15px;cursor:pointer}
-.city .n{flex:1;font-weight:600}
-.city .i{font-size:19px}
-.city .t{font-weight:700}.city .t span{color:var(--sub);font-weight:500}
-.loading,.empty{color:var(--sub);padding:34px 0;font-size:14px;text-align:center}
-.note{color:var(--sub);font-size:12px;margin-top:26px;text-align:center}
-footer{border-top:1px solid var(--line);padding:22px 20px;text-align:center;color:var(--sub);font-size:13px}
-footer a{color:var(--sub)}
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f8;color:#222;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px}
+a{color:#0b57a4;text-decoration:none}
+a:hover{text-decoration:underline}
+/* ヘッダー */
+.topbar{background:#fff;border-bottom:1px solid #d7e0ea}
+.topbar-in{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:22px}
+.logo{font-size:24px;font-weight:900;color:#0b57a4;letter-spacing:.02em;white-space:nowrap}
+.logo span{color:#f39c12}
+.topnav{display:flex;gap:18px;font-size:13px;font-weight:600}
+.topnav a{color:#333}
+.topdate{margin-left:auto;color:#666;font-size:12.5px;white-space:nowrap}
+.masthead{background:linear-gradient(180deg,#1a7fd4,#0b57a4);color:#fff}
+.masthead-in{max-width:1080px;margin:0 auto;padding:20px 16px 16px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.masthead h1{margin:0;font-size:30px;font-weight:900;letter-spacing:.04em}
+.masthead .sub{font-size:13px;opacity:.92;margin-top:3px}
+.citysearch{margin-left:auto;display:flex;background:#fff;border-radius:6px;overflow:hidden;min-width:min(360px,100%)}
+.citysearch input{flex:1;border:none;outline:none;padding:12px 14px;font-size:15px;min-width:0}
+.citysearch button{border:none;background:#f39c12;color:#fff;font-weight:800;padding:0 22px;font-size:15px;cursor:pointer}
+.areanav{background:#084a8c}
+.areanav-in{max-width:1080px;margin:0 auto;padding:0 16px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.areanav-in::-webkit-scrollbar{display:none}
+.areanav button{flex:none;background:none;border:none;color:#dcebfb;font-size:13.5px;font-weight:700;padding:11px 14px;cursor:pointer;border-bottom:3px solid transparent}
+.areanav button.on{color:#fff;border-bottom-color:#f39c12;background:rgba(255,255,255,.12)}
+/* 本文 */
+.wrap{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
+.cols{display:grid;grid-template-columns:1fr 300px;gap:18px;align-items:start}
+@media(max-width:860px){.cols{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #d7e0ea;border-radius:10px;margin-bottom:18px;overflow:hidden}
+.card-h{padding:13px 18px;border-bottom:2px solid #0b57a4;font-size:17px;font-weight:800;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.card-h small{font-size:12px;color:#777;font-weight:600}
+.card-b{padding:16px 18px}
+.today-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
+@media(max-width:640px){.today-grid{grid-template-columns:1fr}}
+.daybox{padding:18px;text-align:center}
+.daybox+.daybox{border-left:1px solid #e3eaf2}
+@media(max-width:640px){.daybox+.daybox{border-left:none;border-top:1px solid #e3eaf2}}
+.daybox .when{font-size:14px;font-weight:800;color:#0b57a4}
+.daybox .icon{font-size:58px;line-height:1.25}
+.daybox .cond{font-size:19px;font-weight:800}
+.daybox .temps{font-size:16px;margin-top:6px}
+.hi{color:#d93025;font-weight:800}.lo{color:#1a73e8;font-weight:800}
+.daybox .rain{color:#555;font-size:13px;margin-top:5px}
+.nowline{display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 18px;background:#f4f9ff;border-top:1px solid #e3eaf2;flex-wrap:wrap}
+.nowline .big{font-size:40px;font-weight:300}
+.nowline .lbl{font-size:12px;color:#666;font-weight:700}
+.details{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #e3eaf2}
+@media(max-width:640px){.details{grid-template-columns:repeat(2,1fr)}}
+.detail{padding:13px 16px;border-right:1px solid #eef3f8;border-bottom:1px solid #eef3f8}
+.detail .k{font-size:12px;color:#777;font-weight:700}
+.detail .v{font-size:17px;font-weight:800;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:9px 8px;border-bottom:1px solid #e8eef5;text-align:center;white-space:nowrap}
+th{background:#f4f9ff;color:#0b57a4;font-size:12.5px}
+td:first-child,th:first-child{text-align:left;font-weight:700}
+.scrollx{overflow-x:auto}
+.life{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:640px){.life{grid-template-columns:1fr}}
+.life-item{border:1px solid #e3eaf2;border-radius:10px;padding:15px;text-align:center}
+.life-item .k{font-size:13px;font-weight:800;color:#0b57a4}
+.life-item .v{font-size:21px;font-weight:900;margin:7px 0 4px}
+.life-item .d{font-size:12.5px;color:#666;line-height:1.6}
+.side .card-h{font-size:15px}
+.cityrow{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;border-bottom:1px solid #eef3f8;padding:11px 18px;font-size:14px;cursor:pointer;text-align:left;color:#222}
+.cityrow:hover{background:#f4f9ff}
+.cityrow .n{flex:1;font-weight:700}
+.cityrow .i{font-size:19px}
+.cityrow .c{color:#666;font-size:12.5px;width:74px}
+.loading,.empty{color:#777;padding:36px 0;text-align:center}
+.note{color:#888;font-size:12px;line-height:1.8}
+footer{background:#fff;border-top:1px solid #d7e0ea;padding:24px 16px;text-align:center;color:#777;font-size:12.5px;line-height:2}
 </style>
 </head>
 <body>
-<header>
-  <div class="hwrap"><a class="logo" href="./">SURGE</a><div class="hdate" id="today"></div></div>
-  <nav class="tabs">
-    <a href="./search.html">検索</a>
+
+<div class="topbar"><div class="topbar-in">
+  <a class="logo" href="./weather.html">SURGE<span>天気</span></a>
+  <nav class="topnav">
     <a href="./news.html">ニュース</a>
-    <a href="./weather.html" class="on">天気</a>
+    <a href="./weather.html">天気</a>
     <a href="./app/quake.html">地震</a>
-    <a href="./app/">アプリ</a>
+    <a href="./search.html">検索</a>
   </nav>
-</header>
-<main>
-  <form class="searchrow" id="cityForm">
-    <input type="search" id="cityQ" placeholder="市区町村名で天気を検索（例：横浜市）" enterkeyhint="search">
+  <div class="topdate" id="today"></div>
+</div></div>
+
+<div class="masthead"><div class="masthead-in">
+  <div>
+    <h1>天気予報</h1>
+    <div class="sub">今日・明日の天気から2週間の予報まで、全国の天気をまとめて確認</div>
+  </div>
+  <form class="citysearch" id="cityForm">
+    <input type="search" id="cityQ" placeholder="市区町村名・地名で検索（例：横浜市）" enterkeyhint="search">
     <button type="submit">検索</button>
   </form>
-  <div class="places" id="places"></div>
-  <div class="grid">
-    <div id="content"><div class="loading">読み込み中…</div></div>
+</div></div>
+
+<div class="areanav"><div class="areanav-in" id="places"></div></div>
+
+<div class="wrap">
+  <div class="cols">
+    <div id="content"><div class="card"><div class="loading">天気を読み込み中…</div></div></div>
     <aside class="side">
-      <h2>全国の天気</h2>
-      <div id="nationwide"><div class="loading">読み込み中…</div></div>
+      <div class="card">
+        <div class="card-h">全国の天気 <small>今日の予報</small></div>
+        <div id="nationwide"><div class="loading">読み込み中…</div></div>
+      </div>
+      <div class="card">
+        <div class="card-h">防災情報</div>
+        <div class="card-b" style="line-height:2">
+          <a href="./app/quake.html">地震情報を見る</a><br>
+          <a href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener">気象庁 警報・注意報</a><br>
+          <a href="https://www.jma.go.jp/bosai/typhoon/" target="_blank" rel="noopener">気象庁 台風情報</a><br>
+          <a href="./news.html">天気・災害ニュース</a>
+        </div>
+      </div>
     </aside>
   </div>
-  <p class="note">データ：Open-Meteo（予報は目安です。警報・注意報は気象庁の発表を確認してください）</p>
-</main>
-<footer><a href="./">SURGEトップ</a> ・ <a href="./news.html">ニュース</a> ・ <a href="./search.html">検索</a></footer>
+  <p class="note">※ 予報データ：Open-Meteo。表示は予報の目安です。警報・注意報や避難情報は、気象庁や自治体の公式発表を確認してください。</p>
+</div>
+
+<footer>
+  <a href="./weather.html">SURGE天気</a> ｜ <a href="./news.html">SURGEニュース</a> ｜ <a href="./search.html">SURGE検索</a><br>
+  SURGE天気予報
+</footer>
 
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date();
-$('today').textContent=`${now.getMonth()+1}月${now.getDate()}日（${'日月火水木金土'[now.getDay()]}）`;
+$('today').textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${'日月火水木金土'[now.getDay()]}）`;
 
 const PLACES=[
  ['現在地',null,null],['東京',35.68,139.69],['大阪',34.69,135.50],['名古屋',35.18,136.91],
@@ -114,7 +150,7 @@ const WMO={0:['快晴','☀️'],1:['晴れ','🌤️'],2:['晴れ時々曇り',
 82:['激しいにわか雨','⛈️'],85:['にわか雪','🌨️'],86:['にわか雪','❄️'],95:['雷雨','⛈️'],96:['雷雨','⛈️'],99:['雷雨','⛈️']};
 const cond=c=>WMO[c]||['—','🌡️'];
 const hm=t=>t?t.slice(11,16):'—';
-
+const r0=v=>Math.round(v);
 
 async function fetchJsonCached(url,mins){
   const key='surge_wx_'+url;
@@ -122,63 +158,119 @@ async function fetchJsonCached(url,mins){
     const raw=localStorage.getItem(key);
     if(raw){ const e=JSON.parse(raw); if(Date.now()-e.ts<mins*60000) return e.data; }
   }catch(err){}
-  const data=await fetchJsonCached(url,30);
+  const data=await (await fetch(url)).json();
   if(data && !data.error){ try{ localStorage.setItem(key,JSON.stringify({ts:Date.now(),data})); }catch(err){} }
   return data;
 }
 
+function lifeIndex(d){
+  const rain=d.daily.precipitation_probability_max[0]??0;
+  const hi=d.daily.temperature_2m_max[0], lo=d.daily.temperature_2m_min[0];
+  const uv=d.daily.uv_index_max[0]??0;
+  const laundry=rain>=60?['部屋干し推奨','雨の可能性が高く、外干しは避けた方が安心です']
+    :rain>=30?['乾きにくい','曇りがちで乾きにくい一日です。早めに取り込んで']
+    :['よく乾く','洗濯日和です。外干しでしっかり乾きます'];
+  const umbrella=rain>=70?['必ず持って','雨が降る可能性が高いです。大きめの傘を']
+    :rain>=40?['持っていくと安心','にわか雨の可能性があります。折りたたみ傘を']
+    :rain>=20?['念のため','降る可能性は低めですが、折りたたみがあると安心']
+    :['不要','雨の心配はほとんどありません'];
+  const clothes=hi>=30?['半袖・涼しく','真夏日級の暑さ。水分補給を忘れずに']
+    :hi>=25?['半袖でOK','汗ばむ陽気です。日差し対策も']
+    :hi>=20?['長袖シャツ','過ごしやすい気温です。朝晩は羽織ものを']
+    :hi>=15?['ジャケット','肌寒く感じます。上着があると安心']
+    :hi>=10?['コート','寒い一日です。暖かくして出かけて']
+    :['防寒しっかり','厳しい寒さです。マフラーや手袋も'];
+  const uvTxt=uv>=8?'非常に強い':uv>=6?'強い':uv>=3?'やや強い':'弱い';
+  return {laundry,umbrella,clothes,uvTxt};
+}
+
 async function load(name,lat,lon){
-  $('content').innerHTML='<div class="loading">読み込み中…</div>';
+  $('content').innerHTML='<div class="card"><div class="loading">天気を読み込み中…</div></div>';
   try{
     const url='https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({
       latitude:lat,longitude:lon,timezone:'Asia/Tokyo',
-      current:'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,precipitation',
-      hourly:'temperature_2m,weather_code,precipitation_probability',
-      daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max',
+      current:'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation,pressure_msl',
+      hourly:'temperature_2m,weather_code,precipitation_probability,precipitation,wind_speed_10m',
+      daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max',
       forecast_days:14});
     const d=await fetchJsonCached(url,30);
+    if(!d||d.error||!d.current) throw new Error('no data');
+    const c=d.current, life=lifeIndex(d);
+    const daybox=(i,label)=>{
+      const dt=new Date(d.daily.time[i]+'T00:00:00');
+      return `<div class="daybox">
+        <div class="when">${label} ${dt.getMonth()+1}月${dt.getDate()}日（${'日月火水木金土'[dt.getDay()]}）</div>
+        <div class="icon">${cond(d.daily.weather_code[i])[1]}</div>
+        <div class="cond">${cond(d.daily.weather_code[i])[0]}</div>
+        <div class="temps"><span class="hi">${r0(d.daily.temperature_2m_max[i])}℃</span> / <span class="lo">${r0(d.daily.temperature_2m_min[i])}℃</span></div>
+        <div class="rain">降水確率 ${d.daily.precipitation_probability_max[i]??0}% ・ 降水量 ${d.daily.precipitation_sum[i]??0}mm</div>
+      </div>`;
+    };
     const nowH=new Date().getHours();
     const todayStr=d.hourly.time[nowH].slice(0,10);
     const hours=d.hourly.time.map((t,i)=>({t,h:+t.slice(11,13),day:t.slice(0,10),
-      temp:d.hourly.temperature_2m[i],code:d.hourly.weather_code[i],rain:d.hourly.precipitation_probability[i]}))
+      temp:d.hourly.temperature_2m[i],code:d.hourly.weather_code[i],rain:d.hourly.precipitation_probability[i],
+      mm:d.hourly.precipitation[i],wind:d.hourly.wind_speed_10m[i]}))
       .filter(x=>x.day===todayStr?x.h>=nowH:true).slice(0,24);
-    const c=d.current;
     $('content').innerHTML=`
-      <section class="today">
-        <div class="loc">${esc(name)}の天気</div>
-        <div class="main">
-          <div class="icon">${cond(c.weather_code)[1]}</div>
-          <div class="temp">${Math.round(c.temperature_2m)}°</div>
-          <div>
-            <div class="cond">${cond(c.weather_code)[0]}</div>
-            <div class="range">最高 <b class="hi">${Math.round(d.daily.temperature_2m_max[0])}°</b> ／ 最低 <b class="lo">${Math.round(d.daily.temperature_2m_min[0])}°</b> ・ 降水確率 ${d.daily.precipitation_probability_max[0]??0}%</div>
-            <div class="range">明日は ${cond(d.daily.weather_code[1])[1]} ${cond(d.daily.weather_code[1])[0]}、最高 ${Math.round(d.daily.temperature_2m_max[1])}° ／ 最低 ${Math.round(d.daily.temperature_2m_min[1])}°</div>
-          </div>
+      <section class="card">
+        <div class="card-h">${esc(name)}の天気 <small>${now.getMonth()+1}月${now.getDate()}日 ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} 現在</small></div>
+        <div class="today-grid">${daybox(0,'今日')}${daybox(1,'明日')}</div>
+        <div class="nowline">
+          <span><span class="lbl">現在の気温</span><br><span class="big">${r0(c.temperature_2m)}℃</span></span>
+          <span style="font-size:34px">${cond(c.weather_code)[1]}</span>
+          <span><b style="font-size:17px">${cond(c.weather_code)[0]}</b><br><span class="lbl">体感 ${r0(c.apparent_temperature)}℃</span></span>
         </div>
         <div class="details">
-          <div class="detail"><div class="k">体感温度</div><div class="v">${Math.round(c.apparent_temperature)}°</div></div>
           <div class="detail"><div class="k">湿度</div><div class="v">${c.relative_humidity_2m}%</div></div>
           <div class="detail"><div class="k">風速</div><div class="v">${c.wind_speed_10m} m/s</div></div>
           <div class="detail"><div class="k">降水量（直近1時間）</div><div class="v">${c.precipitation} mm</div></div>
-          <div class="detail"><div class="k">日の出 ／ 日の入り</div><div class="v">${hm(d.daily.sunrise[0])} ／ ${hm(d.daily.sunset[0])}</div></div>
-          <div class="detail"><div class="k">UV指数（最大）</div><div class="v">${d.daily.uv_index_max[0]??'—'}</div></div>
+          <div class="detail"><div class="k">気圧</div><div class="v">${r0(c.pressure_msl)} hPa</div></div>
+          <div class="detail"><div class="k">日の出</div><div class="v">${hm(d.daily.sunrise[0])}</div></div>
+          <div class="detail"><div class="k">日の入り</div><div class="v">${hm(d.daily.sunset[0])}</div></div>
+          <div class="detail"><div class="k">UV指数（最大）</div><div class="v">${d.daily.uv_index_max[0]??'—'}（${life.uvTxt}）</div></div>
+          <div class="detail"><div class="k">今日の降水確率</div><div class="v">${d.daily.precipitation_probability_max[0]??0}%</div></div>
         </div>
       </section>
-      <div class="sec">時間ごとの天気</div>
-      <div class="hours">${hours.map(x=>`
-        <div class="hour"><div class="t">${x.day===todayStr?x.h+'時':'明日'+x.h+'時'}</div><div class="i">${cond(x.code)[1]}</div>
-        <div class="v">${Math.round(x.temp)}°</div><div class="r">${x.rain??0}%</div></div>`).join('')}
-      </div>
-      <div class="sec">2週間の天気</div>
-      ${d.daily.time.map((t,i)=>{
-        const dt=new Date(t+'T00:00:00');
-        const label=i===0?'今日':i===1?'明日':`${dt.getMonth()+1}/${dt.getDate()}（${'日月火水木金土'[dt.getDay()]}）`;
-        return `<div class="day"><div class="d">${label}</div><div class="i">${cond(d.daily.weather_code[i])[1]}</div>
-          <div class="c">${cond(d.daily.weather_code[i])[0]}</div>
-          <div class="r">${d.daily.precipitation_probability_max[i]??0}%</div>
-          <div class="tv"><span class="lo">${Math.round(d.daily.temperature_2m_min[i])}°</span> / <span class="hi">${Math.round(d.daily.temperature_2m_max[i])}°</span></div></div>`;
-      }).join('')}`;
-  }catch(e){ $('content').innerHTML='<div class="empty">読み込めませんでした。通信を確認してください。</div>'; }
+
+      <section class="card">
+        <div class="card-h">生活指数 <small>今日の${esc(name)}</small></div>
+        <div class="card-b"><div class="life">
+          <div class="life-item"><div class="k">🧺 洗濯指数</div><div class="v">${life.laundry[0]}</div><div class="d">${life.laundry[1]}</div></div>
+          <div class="life-item"><div class="k">☂️ 傘指数</div><div class="v">${life.umbrella[0]}</div><div class="d">${life.umbrella[1]}</div></div>
+          <div class="life-item"><div class="k">👕 服装指数</div><div class="v">${life.clothes[0]}</div><div class="d">${life.clothes[1]}</div></div>
+        </div></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h">時間ごとの天気 <small>これから24時間</small></div>
+        <div class="scrollx"><table>
+          <tr><th>時刻</th>${hours.map(x=>`<th>${x.day===todayStr?x.h+'時':'明日'+x.h+'時'}</th>`).join('')}</tr>
+          <tr><td>天気</td>${hours.map(x=>`<td style="font-size:19px">${cond(x.code)[1]}</td>`).join('')}</tr>
+          <tr><td>気温</td>${hours.map(x=>`<td><b>${r0(x.temp)}℃</b></td>`).join('')}</tr>
+          <tr><td>降水確率</td>${hours.map(x=>`<td style="color:#1a73e8">${x.rain??0}%</td>`).join('')}</tr>
+          <tr><td>降水量</td>${hours.map(x=>`<td>${x.mm??0}mm</td>`).join('')}</tr>
+          <tr><td>風速</td>${hours.map(x=>`<td>${r0(x.wind)}m/s</td>`).join('')}</tr>
+        </table></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h">2週間の天気</div>
+        <div class="scrollx"><table>
+          <tr><th>日付</th><th>天気</th><th>最高 / 最低</th><th>降水確率</th><th>降水量</th><th>日の出 / 日の入り</th></tr>
+          ${d.daily.time.map((t,i)=>{
+            const dt=new Date(t+'T00:00:00');
+            const label=i===0?'今日':i===1?'明日':`${dt.getMonth()+1}/${dt.getDate()}（${'日月火水木金土'[dt.getDay()]}）`;
+            return `<tr><td>${label}</td>
+              <td>${cond(d.daily.weather_code[i])[1]} ${cond(d.daily.weather_code[i])[0]}</td>
+              <td><span class="hi">${r0(d.daily.temperature_2m_max[i])}℃</span> / <span class="lo">${r0(d.daily.temperature_2m_min[i])}℃</span></td>
+              <td style="color:#1a73e8">${d.daily.precipitation_probability_max[i]??0}%</td>
+              <td>${d.daily.precipitation_sum[i]??0}mm</td>
+              <td>${hm(d.daily.sunrise[i])} / ${hm(d.daily.sunset[i])}</td></tr>`;
+          }).join('')}
+        </table></div>
+      </section>`;
+  }catch(e){ $('content').innerHTML='<div class="card"><div class="empty">天気を読み込めませんでした。時間をおいて再読み込みしてください。</div></div>'; }
 }
 
 async function loadNationwide(){
@@ -187,44 +279,46 @@ async function loadNationwide(){
     const url='https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({
       latitude:cities.map(c=>c[1]).join(','),longitude:cities.map(c=>c[2]).join(','),
       timezone:'Asia/Tokyo',current:'temperature_2m,weather_code',
-      daily:'temperature_2m_max,temperature_2m_min',forecast_days:1});
-    const data=await (await fetch(url)).json();
+      daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',forecast_days:1});
+    const data=await fetchJsonCached(url,30);
     const list=Array.isArray(data)?data:[data];
+    if(!list[0]||!list[0].current) throw new Error('no data');
     $('nationwide').innerHTML=list.map((d,i)=>`
-      <button class="city" data-city="${i+1}"><span class="n">${cities[i][0]}</span>
-      <span class="i">${cond(d.current.weather_code)[1]}</span>
-      <span class="t"><span>${Math.round(d.daily.temperature_2m_min[0])}°</span> / ${Math.round(d.daily.temperature_2m_max[0])}°</span></button>`).join('');
+      <button class="cityrow" data-city="${i+1}"><span class="n">${cities[i][0]}</span>
+      <span class="i">${cond(d.daily.weather_code[0])[1]}</span>
+      <span class="c">${cond(d.daily.weather_code[0])[0]}</span>
+      <span><span class="hi">${r0(d.daily.temperature_2m_max[0])}℃</span>/<span class="lo">${r0(d.daily.temperature_2m_min[0])}℃</span></span></button>`).join('');
     document.querySelectorAll('[data-city]').forEach(b=>b.onclick=()=>select(+b.dataset.city));
   }catch(e){ $('nationwide').innerHTML='<div class="empty">読み込めませんでした</div>'; }
 }
 
 function select(i){
-  document.querySelectorAll('.place').forEach((el,j)=>el.classList.toggle('on',i===j));
+  document.querySelectorAll('#places button').forEach((el,j)=>el.classList.toggle('on',i===j));
   const [name,lat,lon]=PLACES[i];
   if(lat===null){
     if(!navigator.geolocation){ select(1); return; }
-    $('content').innerHTML='<div class="loading">現在地を取得中…</div>';
+    $('content').innerHTML='<div class="card"><div class="loading">現在地を取得中…</div></div>';
     navigator.geolocation.getCurrentPosition(
       p=>load('現在地',p.coords.latitude,p.coords.longitude),
       ()=>select(1),{timeout:8000});
   } else load(name,lat,lon);
   window.scrollTo({top:0,behavior:'smooth'});
 }
-$('places').innerHTML=PLACES.map((p,i)=>`<button class="place" data-i="${i}">${p[0]}</button>`).join('');
-document.querySelectorAll('.place').forEach(b=>b.onclick=()=>select(+b.dataset.i));
+$('places').innerHTML=PLACES.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('');
+document.querySelectorAll('#places button').forEach(b=>b.onclick=()=>select(+b.dataset.i));
 
 $('cityForm').onsubmit=async e=>{
   e.preventDefault();
   const q=$('cityQ').value.trim(); if(!q) return;
-  $('content').innerHTML='<div class="loading">場所を検索中…</div>';
+  $('content').innerHTML='<div class="card"><div class="loading">場所を検索中…</div></div>';
   try{
     const res=await fetch('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:q,count:1,language:'ja',format:'json'}));
     const data=await res.json();
     const hit=data.results&&data.results[0];
-    if(!hit){ $('content').innerHTML='<div class="empty">場所が見つかりませんでした。市区町村名で試してください。</div>'; return; }
-    document.querySelectorAll('.place').forEach(el=>el.classList.remove('on'));
+    if(!hit){ $('content').innerHTML='<div class="card"><div class="empty">場所が見つかりませんでした。市区町村名で試してください。</div></div>'; return; }
+    document.querySelectorAll('#places button').forEach(el=>el.classList.remove('on'));
     load(hit.name+(hit.admin1?'（'+hit.admin1+'）':''),hit.latitude,hit.longitude);
-  }catch(err){ $('content').innerHTML='<div class="empty">検索できませんでした。通信を確認してください。</div>'; }
+  }catch(err){ $('content').innerHTML='<div class="card"><div class="empty">検索できませんでした。通信を確認してください。</div></div>'; }
 };
 
 select(1);
