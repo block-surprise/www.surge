@@ -401,20 +401,8 @@
     #pager button { padding:10px 20px; border:1px solid #dadce0; background:#fff; border-radius:20px; font-size:14px; cursor:pointer; color:#1a73e8; }
     #pager button:hover { background:#f8f9fa; }
 
-    /* --- スポンサー（アフィリエイト） --- */
-    .sponsor-block { margin: 2px 0 28px; }
-    .sponsor-label { font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 10px; }
-    .sponsor-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .sponsor-card { display: block; border: 1px solid #dadce0; border-radius: 12px; padding: 14px; text-decoration: none; background: #fff; }
-    .sponsor-card:hover { border-color: #b9c4d0; }
-    .sponsor-shop { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 7px; }
-    .sponsor-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-    .sponsor-title { font-size: 14px; line-height: 1.45; color: var(--accent); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .sponsor-domain { font-size: 12px; color: var(--text-sub); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    @media (max-width: 640px) {
-      .sponsor-cards { grid-template-columns: 1fr; }
-      .sponsor-card { padding: 12px 14px; }
-    }
+    /* --- スポンサー（アフィリエイト）: 周りの検索結果と同じ表示 --- */
+    .sponsor-badge { font-size: 12px; font-weight: 700; color: var(--text-main); border: 1px solid #dadce0; border-radius: 4px; padding: 1px 6px; }
     .results-message { color:var(--text-sub); font-size:14px; padding:10px 0 30px; }
     .topbar { display:flex; justify-content:space-between; align-items:center; padding:14px 20px 4px; background:#fff; }
     .topbar-logo { font-size:22px; font-weight:800; letter-spacing:2px; text-decoration:none; background:linear-gradient(90deg,#4285f4,#9b72cb,#d96570); -webkit-background-clip:text; background-clip:text; color:transparent; }
@@ -741,16 +729,15 @@
       const rakuten = 'https://hb.afl.rakuten.co.jp/ichiba/59d791a1.cd449464.59d791a2.d2fcfff4/?pc=' + encodeURIComponent('https://search.rakuten.co.jp/search/mall/' + enc + '/');
       const amazon = 'https://www.amazon.co.jp/s?k=' + enc + '&tag=yurufuwa02-22';
       const yahoo = 'https://shopping.yahoo.co.jp/search?p=' + enc;
-      const card = (name, color, url, domain) =>
-        '<a class="sponsor-card" href="' + escHtml(url) + '" target="_blank" rel="sponsored noopener">' +
-        '<span class="sponsor-shop"><span class="sponsor-dot" style="background:' + color + '"></span>' + name + '</span>' +
-        '<span class="sponsor-title">' + escHtml(q) + 'を' + name + 'で探す</span>' +
-        '<span class="sponsor-domain">' + domain + '</span></a>';
-      return '<div class="sponsor-block"><div class="sponsor-label">スポンサー</div><div class="sponsor-cards">' +
-        card('楽天市場', '#bf0000', rakuten, 'rakuten.co.jp') +
-        card('Amazon', '#e47911', amazon, 'amazon.co.jp') +
-        card('Yahoo!ショッピング', '#ff0033', yahoo, 'shopping.yahoo.co.jp') +
-        '</div></div>';
+      const card = (name, url, domain) =>
+        '<div class="result-item">' +
+        '<div class="result-url-line"><span class="result-favicon-box"><img src="https://www.google.com/s2/favicons?sz=32&domain=' + domain + '" alt=""></span>' +
+        '<span class="result-url">' + name + '</span><span class="sponsor-badge">スポンサー</span></div>' +
+        '<a class="result-title" href="' + escHtml(url) + '" target="_blank" rel="sponsored noopener">「' + escHtml(q) + '」を' + name + 'で探す</a>' +
+        '<div class="result-snippet">' + name + 'で「' + escHtml(q) + '」の商品や価格をチェックできます。</div></div>';
+      return card('楽天市場', rakuten, 'rakuten.co.jp') +
+        card('Amazon', amazon, 'amazon.co.jp') +
+        card('Yahoo!ショッピング', yahoo, 'shopping.yahoo.co.jp');
     }
 
     function renderResults(type, data, append) {
