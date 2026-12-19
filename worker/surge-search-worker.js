@@ -318,7 +318,7 @@ async function lookupDict(word) {
 }
 
 // ---- 乗り換え案内（SURGE路線情報用、Yahoo!路線情報） ----
-function stripTags(html) {
+function stripTagsRoute(html) {
   return html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ')
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
@@ -363,14 +363,14 @@ async function fetchRoute(from, to, dt, type) {
         const times = [...m[1].matchAll(/<li>([\d:]+)<\/li>/g)].map(x => x[1]);
         const nameM = m[1].match(/<dt><a[^>]*>([^<]+)<\/a>/);
         const kind = m[1].includes('icnStaDep') ? '発' : m[1].includes('icnStaArr') ? '着' : '乗換';
-        if (nameM) steps.push({ type: 'station', name: stripTags(nameM[1]), times, kind });
+        if (nameM) steps.push({ type: 'station', name: stripTagsRoute(nameM[1]), times, kind });
       } else if (m[2] !== undefined) {
         const colorM = m[2].match(/border-color:(#[0-9a-fA-F]+)/);
         const destM = m[2].match(/<span class="destination">([\s\S]*?)<\/span><\/div>/);
-        let line = stripTags(m[2].replace(/<span class="destination">[\s\S]*$/, ''));
-        steps.push({ type: 'line', name: line, dest: destM ? stripTags(destM[1]) : '', color: colorM ? colorM[1] : '' });
+        let line = stripTagsRoute(m[2].replace(/<span class="destination">[\s\S]*$/, ''));
+        steps.push({ type: 'line', name: line, dest: destM ? stripTagsRoute(destM[1]) : '', color: colorM ? colorM[1] : '' });
       } else if (m[3] !== undefined) {
-        const plat = stripTags(m[3]);
+        const plat = stripTagsRoute(m[3]);
         const last = steps[steps.length - 1];
         if (last && last.type === 'line') last.platform = plat;
       }
@@ -378,7 +378,7 @@ async function fetchRoute(from, to, dt, type) {
     if (timeM && steps.length) {
       routes.push({
         depart: timeM[1], arrive: timeM[2], duration: timeM[3],
-        fare: fareM ? stripTags(fareM[1]) : '',
+        fare: fareM ? stripTagsRoute(fareM[1]) : '',
         transfers: transferM ? Number(transferM[1]) : 0,
         distance: distM ? distM[1].trim() : '',
         badges, steps
