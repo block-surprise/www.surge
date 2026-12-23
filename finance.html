@@ -73,6 +73,11 @@ a{color:var(--navy2);text-decoration:none}
 .rangebtns button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .chartbox{padding:10px 12px 4px}
 .chartbox svg{width:100%;height:auto;display:block}
+.chartwrap{position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.chartline{position:absolute;top:0;bottom:0;width:1px;background:#8a97a5;display:none;pointer-events:none}
+.chartdot{position:absolute;width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid var(--navy2);display:none;pointer-events:none;transform:translate(-50%,-50%);box-sizing:border-box}
+.charttip{position:absolute;display:none;pointer-events:none;transform:translate(-50%,calc(-100% - 14px));background:#10243c;color:#fff;border-radius:9px;padding:7px 11px;font-size:12px;line-height:1.45;white-space:nowrap;text-align:center;box-shadow:0 4px 14px rgba(16,36,60,.3);z-index:3}
+.charttip b{font-size:15px;font-variant-numeric:tabular-nums}
 .chartaxis{display:flex;justify-content:space-between;padding:2px 18px 12px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #edf1f5}
 @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
@@ -429,9 +434,11 @@ async function loadDetail(){
       ]);
       const line=xy.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
       const color=cls==='up'?'#d93025':(cls==='down'?'#1a73e8':'#93a1af');
-      chart='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="価格チャート">'
+      chart='<div class="chartwrap" id="chartwrap"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="価格チャート">'
         +'<polygon points="'+PAD+','+(H-PAD)+' '+line+' '+(W-PAD)+','+(H-PAD)+'" fill="'+color+'" opacity="0.10"/>'
-        +'<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+        +'<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>'
+        +'<div class="chartline" id="chartline"></div><div class="chartdot" id="chartdot"></div>'
+        +'<div class="charttip" id="charttip"></div></div>';
       const first=it.points[0][0],last=it.points[it.points.length-1][0];
       const f=range==='1d'?fmtTimeJST(first):fmtDateJST(first);
       const l=range==='1d'?fmtTimeJST(last):fmtDateJST(last);
@@ -456,6 +463,38 @@ async function loadDetail(){
       +'<div class="stat"><div class="k">前日比</div><div class="v '+cls+'">'+fmtPct(it.changePercent)+'</div></div>'
       +'</div>';
     renderDetailWatchBtn();
+    // グラフを長押し・なぞると、その時点の価格を表示
+    const wrap=$('chartwrap');
+    if(wrap&&it.points&&it.points.length>=2){
+      const pts=it.points,unit=sym.startsWith('^')?'':(it.currency&&it.currency!=='JPY'?' '+it.currency:'円');
+      const lineEl=$('chartline'),dotEl=$('chartdot'),tipEl=$('charttip');
+      const minV=Math.min.apply(null,pts.map(p=>p[1])),maxV=Math.max.apply(null,pts.map(p=>p[1])),spanV=(maxV-minV)||1;
+      let scrubbing=false;
+      const showAt=clientX=>{
+        const r=wrap.getBoundingClientRect();
+        if(!r.width) return;
+        const ratio=Math.min(1,Math.max(0,(clientX-r.left)/r.width));
+        const idx=Math.round(ratio*(pts.length-1));
+        const p=pts[idx];
+        const xPct=(idx/(pts.length-1))*100;
+        const yPct=(8/220+(1-(p[1]-minV)/spanV)*(1-16/220))*100;
+        lineEl.style.display='block'; lineEl.style.left=xPct+'%';
+        dotEl.style.display='block'; dotEl.style.left=xPct+'%'; dotEl.style.top=yPct+'%';
+        const when=range==='1d'?fmtTimeJST(p[0],true):fmtDateJST(p[0]);
+        tipEl.innerHTML=esc(when)+'<br><b>'+esc(fmt(sym,p[1]))+esc(unit)+'</b>';
+        tipEl.style.display='block';
+        tipEl.style.left=Math.min(86,Math.max(14,xPct))+'%';
+        tipEl.style.top=yPct+'%';
+        tipEl.style.transform=yPct<30?'translate(-50%,16px)':'translate(-50%,calc(-100% - 14px))';
+      };
+      const hide=()=>{ lineEl.style.display='none'; dotEl.style.display='none'; tipEl.style.display='none'; };
+      wrap.addEventListener('pointerdown',e=>{ scrubbing=true; try{wrap.setPointerCapture(e.pointerId);}catch(err){} showAt(e.clientX); });
+      wrap.addEventListener('pointermove',e=>{ if(scrubbing||e.pointerType==='mouse') showAt(e.clientX); });
+      wrap.addEventListener('pointerup',()=>{ scrubbing=false; });
+      wrap.addEventListener('pointercancel',()=>{ scrubbing=false; hide(); });
+      wrap.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'&&!scrubbing) hide(); });
+      wrap.addEventListener('contextmenu',e=>e.preventDefault());
+    }
     $('watchtoggle').addEventListener('click',()=>{
       if(isWatched(cur.symbol)) watch=watch.filter(w=>w.symbol!==cur.symbol);
       else watch.push({symbol:cur.symbol,name:cur.name});
