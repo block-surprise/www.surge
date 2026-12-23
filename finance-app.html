@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ファイナンス">
+<script>if(window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true)document.documentElement.classList.add("standalone");</script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
@@ -190,21 +191,30 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .installhint b{color:var(--ink)}
 .installhint .x{margin-left:auto;border:none;background:none;color:var(--faint);font-size:16px;cursor:pointer;padding:10px;min-width:48px;min-height:48px;flex:none}
 
-/* 下タブ：iOS Liquid Glass風の浮くピル型バー（長押しドラッグでインジケーターをずらせる） */
-.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(340px,calc(100% - 72px));z-index:100;border-radius:999px;
+/* 下タブ：ブラウザ表示は通常のナビゲーションバー、ホーム画面追加時（standalone）はLiquid Glass */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:100;background:var(--bg);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tabbar-in{position:relative;display:grid;grid-template-columns:repeat(3,1fr);height:64px;max-width:520px;margin:0 auto;padding:6px 12px}
+.tab-ind{position:absolute;top:6px;bottom:6px;left:12px;width:calc((100% - 24px)/3);border-radius:999px;pointer-events:none;
+  background:var(--accent-soft);
+  transition:transform .42s cubic-bezier(.3,1.28,.42,1),background .25s ease}
+.tabbar button{position:relative;z-index:1;border:none;background:none;cursor:pointer;color:var(--muted);font-size:12px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:6px 0;border-radius:999px;transition:color .2s ease}
+.tabbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button.on{color:var(--accent);font-weight:600}
+/* ホーム画面に追加した時だけ：浮くLiquid Glassピル（大きめサイズ） */
+html.standalone .tabbar{left:50%;right:auto;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(520px,calc(100% - 36px));border-radius:999px;padding-bottom:0;
   background:rgba(255,255,255,.52);-webkit-backdrop-filter:blur(22px) saturate(185%);backdrop-filter:blur(22px) saturate(185%);
   border:1px solid rgba(255,255,255,.68);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.28),inset 1px 0 0 rgba(255,255,255,.35),inset -1px 0 0 rgba(255,255,255,.35),0 14px 34px rgba(60,64,67,.24),0 3px 10px rgba(60,64,67,.16);
-  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.tabbar-in{position:relative;display:grid;grid-template-columns:repeat(3,1fr);height:54px;padding:4px}
-.tab-ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:999px;pointer-events:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.28),inset 1px 0 0 rgba(255,255,255,.35),inset -1px 0 0 rgba(255,255,255,.35),0 14px 34px rgba(60,64,67,.24),0 3px 10px rgba(60,64,67,.16)}
+html.standalone .tabbar-in{height:68px;max-width:none;margin:0;padding:5px}
+html.standalone .tab-ind{top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/3);
   background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.85);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -10px 18px rgba(255,255,255,.38),inset 0 10px 18px rgba(255,255,255,.22),0 5px 16px rgba(60,64,67,.20);
-  transition:transform .42s cubic-bezier(.3,1.28,.42,1),background .25s ease}
-.tabbar.dragging .tab-ind{background:rgba(255,255,255,.82)}
-.tabbar button{position:relative;z-index:1;border:none;background:none;cursor:pointer;color:rgba(60,64,67,.72);font-size:11px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;padding:4px 0;border-radius:999px;transition:color .2s ease}
-.tabbar button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.tabbar button.on{color:#1f1f1f;font-weight:600}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -10px 18px rgba(255,255,255,.38),inset 0 10px 18px rgba(255,255,255,.22),0 5px 16px rgba(60,64,67,.20)}
+html.standalone .tabbar.dragging .tab-ind{background:rgba(255,255,255,.82)}
+html.standalone .tabbar button{color:rgba(60,64,67,.72);min-height:58px}
+html.standalone .tabbar button svg{width:25px;height:25px}
+html.standalone .tabbar button.on{color:#1f1f1f}
 
 @media(max-width:400px){
   .pf-sub .v{font-size:15px}
@@ -220,13 +230,13 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
   .charttip{background:#e3e3e3;color:#1f1f1f}
   .suggest{box-shadow:0 4px 20px rgba(0,0,0,.5)}
   .idx{border-color:#3c4043}
-  .tabbar{background:rgba(32,33,36,.52);border-color:rgba(255,255,255,.20);
+  html.standalone .tabbar{background:rgba(32,33,36,.52);border-color:rgba(255,255,255,.20);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.08),0 14px 34px rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.4)}
-  .tab-ind{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.34);
+  html.standalone .tab-ind{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.34);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -10px 18px rgba(255,255,255,.10),0 5px 16px rgba(0,0,0,.4)}
-  .tabbar.dragging .tab-ind{background:rgba(255,255,255,.26)}
-  .tabbar button{color:rgba(232,234,237,.62)}
-  .tabbar button.on{color:#fff}
+  html.standalone .tabbar.dragging .tab-ind{background:rgba(255,255,255,.26)}
+  html.standalone .tabbar button{color:rgba(232,234,237,.62)}
+  html.standalone .tabbar button.on{color:#fff}
 }
 </style>
 </head>
@@ -392,7 +402,7 @@ async function fetchFinance(symbols,range){
 /* ---- Liquid Glassタブバー：インジケーターのスライド＆長押しドラッグ ---- */
 const TAB_ORDER=['home','news','portfolio'];
 let tabIndX=0;
-function tabSegW(){ const el=$('tabbar-in'); return el?((el.clientWidth-8)/3):0; }
+function tabSegW(){ const el=$('tabbar-in'); if(!el) return 0; const pad=document.documentElement.classList.contains('standalone')?10:24; return (el.clientWidth-pad)/3; }
 function moveTabInd(index,animate){
   const ind=$('tabind'); if(!ind) return;
   const seg=tabSegW(); if(!seg) return;
@@ -430,8 +440,9 @@ function showView(view){
   if(!bar||!ind) return;
   let down=false,dragging=false,startX=0,startIndX=0,pointerId=null,downIndex=0;
   const indexFromX=x=>{
-    const r=bar.getBoundingClientRect();
-    return Math.max(0,Math.min(2,Math.floor((x-r.left-5)/tabSegW())));
+    const r=$('tabbar-in').getBoundingClientRect();
+    const pad=document.documentElement.classList.contains('standalone')?5:12;
+    return Math.max(0,Math.min(2,Math.floor((x-r.left-pad)/tabSegW())));
   };
   const switchTo=i=>{
     prevTab=TAB_ORDER[i];
