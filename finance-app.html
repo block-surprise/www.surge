@@ -86,14 +86,14 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 /* ウォッチリスト：行リスト、区切り線のみ */
 .watchhead{display:flex;align-items:baseline;gap:16px;padding:6px 22px 10px;font-size:12.5px;color:var(--faint);border-bottom:1px solid var(--line)}
 .watchhead .wh-n{flex:1}.watchhead .wh-p{text-align:right;font-variant-numeric:tabular-nums}
-.watchrow{display:flex;align-items:center;gap:16px;width:100%;padding:18px 22px;border:none;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;color:var(--ink);min-height:78px}
+.watchrow{display:flex;align-items:center;gap:13px;width:100%;padding:18px 22px;border:none;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;color:var(--ink);min-height:78px}
 .watchrow:last-of-type{border-bottom:none}
 .watchrow:active{background:var(--soft)}
 .watchrow .wn{flex:1;min-width:0}
 .watchrow .wn .a{font-size:16.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .watchrow .wn .b{font-size:13px;color:var(--faint);margin-top:4px;font-variant-numeric:tabular-nums}
-.watchrow svg{width:68px;height:28px;flex:none}
-@media(max-width:360px){.watchrow svg{display:none}}
+.watchrow svg{width:54px;height:28px;flex:none}
+@media(max-width:410px){.watchrow svg{display:none}}
 .watchrow .wp{text-align:right;font-variant-numeric:tabular-nums;flex:none}
 .watchrow .wp .a{font-size:17.5px;font-weight:600}
 .watchrow .wp .b{font-size:13.5px;font-weight:500;margin-top:4px}
@@ -111,7 +111,7 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .bigprice .c{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
 .bigprice .t{font-size:13px;color:var(--faint);font-variant-numeric:tabular-nums}
 .rangebtns{display:flex;gap:8px;padding:24px 22px 4px;flex-wrap:wrap}
-.rangebtns button{border:none;background:none;border-radius:999px;padding:11px 19px;font-weight:600;font-size:14.5px;cursor:pointer;color:var(--muted);min-height:48px}
+.rangebtns button{border:none;background:none;border-radius:999px;padding:11px 19px;font-weight:600;font-size:14.5px;cursor:pointer;color:var(--muted);min-height:48px;white-space:nowrap;flex:none}
 .rangebtns button.on{background:var(--soft);color:var(--ink)}
 .chartbox{padding:16px 10px 2px}
 .chartbox svg{width:100%;height:auto;display:block}
@@ -146,10 +146,10 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .authform label{display:block;font-size:13.5px;font-weight:500;color:var(--muted);margin:22px 0 8px}
 .authform input{width:100%;border:1px solid #d7e1ee;border-radius:14px;padding:15px 16px;font-size:16px;background:#fff;color:var(--ink);outline:none;min-height:56px}
 .authform input:focus{border-color:var(--accent)}
-.authform .submit{width:100%;margin-top:32px;border:none;background:#123a63;color:#fff;border-radius:999px;padding:16px;font-size:16.5px;font-weight:600;cursor:pointer;min-height:58px}
+.authform .submit{width:100%;margin-top:32px;border:none;background:#123a63;color:#fff;border-radius:999px;padding:16px;font-size:16.5px;font-weight:600;cursor:pointer;min-height:58px;white-space:nowrap}
 .authform .submit:disabled{opacity:.55}
 .authform .switch{margin-top:22px;text-align:center;font-size:14.5px;color:var(--muted)}
-.authform .switch button{border:none;background:none;padding:10px 6px;font-size:14.5px;font-weight:600;color:var(--accent);cursor:pointer;min-height:48px}
+.authform .switch button{border:none;background:none;padding:10px 6px;font-size:14.5px;font-weight:600;color:var(--accent);cursor:pointer;min-height:48px;white-space:nowrap}
 .formerr{display:none;margin-top:18px;background:#fce8e6;color:#a50e0e;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.8}
 
 /* ポートフォリオ：ネイビーの合計カード＋色付き銘柄アイコン・損益チップ */
@@ -175,12 +175,20 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .holdcard:last-of-type{border-bottom:none}
 .holdcard:active{background:var(--soft)}
 .hold-ava{flex:none;width:46px;height:46px;border-radius:50%;color:#fff;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.co-logo{position:relative;flex:none;border-radius:50%;overflow:hidden;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.co-logo .co-initial{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+.co-logo img{position:relative;width:74%;height:74%;object-fit:contain;background:#fff}
+.watch-ava{width:40px;height:40px;font-size:16px}
+.detail-ava{width:52px;height:52px;font-size:20px}
+.detail-head .dmain{flex:1;min-width:0}
+.detail-head .dn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){.watchbtn{padding:10px 14px;font-size:13px}}
 .hold-main{flex:1;min-width:0}
 .hold-top{display:flex;align-items:baseline;gap:14px}
 .hold-top .hn{font-size:16.5px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hold-top .hp{font-size:17.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hold-sub{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13.5px;line-height:1.6;color:var(--muted);font-variant-numeric:tabular-nums}
-.hold-pnl{display:flex;align-items:center;gap:10px;margin-top:12px;font-variant-numeric:tabular-nums}
+.hold-pnl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-variant-numeric:tabular-nums}
 .pf-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;font-size:14.5px;font-weight:700}
 .pf-chip small{font-size:12.5px;font-weight:600;opacity:.85}
 .pf-chip.up{background:#fce8e6;color:#b3261e}
@@ -191,9 +199,10 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .pf-daychip.down{background:#e8f0fe;color:#174ea6}
 .pf-daychip.flat{background:var(--soft);color:var(--muted)}
 .hold-pnl .sp{flex:1}
-.rowbtn{border:none;background:var(--soft);color:var(--muted);font-weight:600;cursor:pointer;padding:8px 14px;font-size:13.5px;min-height:44px;border-radius:999px}
+.rowbtn{border:none;background:var(--soft);color:var(--muted);font-weight:600;cursor:pointer;padding:8px 14px;font-size:13.5px;min-height:44px;border-radius:999px;white-space:nowrap;flex:none;min-width:64px}
+.rowbtns{display:flex;gap:10px;flex:none;flex-wrap:nowrap;margin-left:auto}
 .pf-actions{display:flex;gap:12px;flex-wrap:wrap;padding:24px 22px}
-.pf-actions button{border:none;background:#eef3fa;color:#123a63;border-radius:999px;padding:13px 22px;font-weight:700;font-size:14.5px;cursor:pointer;min-height:52px}
+.pf-actions button{border:none;background:#eef3fa;color:#123a63;border-radius:999px;padding:13px 22px;font-weight:700;font-size:14.5px;cursor:pointer;min-height:52px;white-space:nowrap;flex:none}
 .pf-actions button.primary{background:#123a63;color:#fff}
 .pf-editor .pf-actions button{background:#fff}
 .pf-editor{margin:0 22px 8px;padding:24px 22px;background:#eef3fa;border-radius:22px}
@@ -224,7 +233,7 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .tabbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .tabbar button.on{color:var(--accent);font-weight:600}
 /* ホーム画面に追加した時だけ：浮くLiquid Glassピル（大きめサイズ） */
-html.standalone .tabbar{left:50%;right:auto;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(520px,calc(100% - 36px));border-radius:999px;padding-bottom:0;
+html.standalone .tabbar{left:50%;right:auto;transform:translateX(-50%);bottom:calc(4px + env(safe-area-inset-bottom));width:min(520px,calc(100% - 36px));border-radius:999px;padding-bottom:0;
   background:rgba(255,255,255,.52);-webkit-backdrop-filter:blur(22px) saturate(185%);backdrop-filter:blur(22px) saturate(185%);
   border:1px solid rgba(255,255,255,.68);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.28),inset 1px 0 0 rgba(255,255,255,.35),inset -1px 0 0 rgba(255,255,255,.35),0 14px 34px rgba(60,64,67,.24),0 3px 10px rgba(60,64,67,.16)}
@@ -349,6 +358,59 @@ const INDICES=[
   {symbol:'BTC-JPY',label:'ビットコイン'}
 ];
 const KNOWN={}; INDICES.forEach(i=>KNOWN[i.symbol]=i.label);
+/* ---- 企業ロゴ（証券コード/ティッカー→ドメイン。Googleファビコンで表示、無い銘柄は頭文字） ---- */
+const CO_DOMAINS={
+'7203':'toyota.jp','6758':'sony.com','9984':'softbank.jp','4755':'rakuten.co.jp','7965':'zojirushi.co.jp',
+'7974':'nintendo.co.jp','8306':'mufg.jp','7011':'mhi.com','5020':'eneos.co.jp','9432':'ntt.co.jp',
+'9433':'kddi.com','9983':'fastretailing.com','6861':'keyence.co.jp','6098':'recruit.co.jp','8035':'tel.co.jp',
+'4063':'shinetsu.co.jp','6501':'hitachi.co.jp','8058':'mitsubishicorp.com','8001':'ito-chu.co.jp','8316':'smfg.co.jp',
+'8411':'mizuho-fg.co.jp','8766':'tokio-marine.co.jp','7267':'honda.co.jp','7201':'nissan.co.jp','7269':'suzuki.co.jp',
+'7270':'subaru.co.jp','6752':'panasonic.com','6702':'fujitsu.com','6701':'nec.com','6902':'denso.com',
+'6367':'daikin.co.jp','6981':'murata.com','7733':'olympus.co.jp','4502':'takeda.com','4568':'daiichisankyo.co.jp',
+'4519':'chugai-pharm.co.jp','3382':'7andi.com','8267':'aeon.info','9843':'nitori.co.jp','4452':'kao.com',
+'4911':'shiseido.com','2502':'asahigroup-holdings.com','2503':'kirinholdings.com','2802':'ajinomoto.co.jp','9020':'jreast.co.jp',
+'9022':'jr-central.co.jp','9021':'westjr.co.jp','9201':'jal.co.jp','9202':'ana.co.jp','9501':'tepco.co.jp',
+'9531':'tokyo-gas.co.jp','4689':'ly-corp.co.jp','4751':'cyberagent.co.jp','3659':'nexon.co.jp','9766':'konami.com',
+'7832':'bandainamco.co.jp','4307':'nri.com','9613':'nttdata.com','9434':'softbank.jp','5838':'rakuten-bank.co.jp',
+'8595':'jafco.co.jp','1518':'mitsui-matsushima.co.jp','3106':'kurabo.co.jp','4552':'jcrpharm.co.jp','9024':'seibuholdings.co.jp',
+'2914':'jt.com','4188':'m-chemical.co.jp','4503':'astellas.com','4523':'eisai.co.jp','4543':'terumo.co.jp',
+'4661':'olc.co.jp','4901':'fujifilm.com','5108':'bridgestone.co.jp','5201':'agc.com','5401':'nipponsteel.com',
+'5713':'smm.co.jp','5803':'fujikura.co.jp','6146':'disco.co.jp','6301':'komatsu.jp','6326':'kubota.com',
+'6503':'mitsubishielectric.co.jp','6506':'yaskawa.co.jp','6526':'socionext.com','6594':'nidec.com','6645':'omron.com',
+'6723':'renesas.com','6724':'epson.jp','6753':'sharp.co.jp','6762':'tdk.com','6857':'advantest.com',
+'6920':'lasertec.co.jp','6954':'fanuc.co.jp','6971':'kyocera.co.jp','7012':'khi.co.jp','7013':'ihi.co.jp',
+'7202':'isuzu.co.jp','7211':'mitsubishi-motors.com','7261':'mazda.com','7272':'yamaha-motor.co.jp','7731':'nikon.com',
+'7751':'global.canon','8002':'marubeni.com','8031':'mitsui.com','8053':'sumitomocorp.com','8233':'takashimaya.co.jp',
+'8308':'resona-gr.co.jp','8309':'smtb.jp','8331':'chibabank.co.jp','8591':'orix.co.jp','8604':'nomuraholdings.com',
+'8630':'sompo-hd.com','8725':'ms-ad-hd.com','8750':'dai-ichi-life-hd.com','8801':'mitsuifudosan.co.jp','8802':'mec.co.jp',
+'8830':'sumitomo-rd.co.jp','9001':'tobu.co.jp','9005':'tokyu.co.jp','9007':'odakyu.jp','9008':'keio.co.jp',
+'9009':'keisei.co.jp','9064':'yamato-hd.co.jp','9101':'nyk.com','9104':'mol.co.jp','9107':'kline.co.jp',
+'9502':'chuden.co.jp','9503':'kepco.co.jp','9532':'osakagas.co.jp','9602':'toho.co.jp','9735':'secom.co.jp',
+'2413':'m3.com','2432':'dena.com','3092':'corp.zozo.com','4385':'mercari.com','4478':'freee.co.jp',
+'4480':'medley.jp','6532':'baycurrent.co.jp','3778':'sakura.ad.jp','AAPL':'apple.com','MSFT':'microsoft.com','NVDA':'nvidia.com','AMZN':'amazon.com','GOOGL':'google.com',
+'GOOG':'google.com','META':'meta.com','TSLA':'tesla.com','BRK-B':'berkshirehathaway.com','JPM':'jpmorganchase.com',
+'V':'visa.com','MA':'mastercard.com','UNH':'unitedhealthgroup.com','XOM':'exxonmobil.com','JNJ':'jnj.com',
+'WMT':'walmart.com','PG':'pg.com','HD':'homedepot.com','COST':'costco.com','NFLX':'netflix.com',
+'AMD':'amd.com','INTC':'intel.com','CRM':'salesforce.com','ORCL':'oracle.com','ADBE':'adobe.com',
+'AVGO':'broadcom.com','PEP':'pepsico.com','KO':'coca-colacompany.com','MCD':'mcdonalds.com','NKE':'nike.com',
+'DIS':'thewaltdisneycompany.com','BA':'boeing.com','GS':'goldmansachs.com','MS':'morganstanley.com','IBM':'ibm.com',
+'QCOM':'qualcomm.com','TXN':'ti.com','AMAT':'appliedmaterials.com','MU':'micron.com','PLTR':'palantir.com',
+'COIN':'coinbase.com','SHOP':'shopify.com','UBER':'uber.com','ABNB':'airbnb.com','SBUX':'starbucks.com'
+};
+function coDomain(symbol){
+  const key=String(symbol||'').replace(/\.T$/i,'').toUpperCase();
+  return CO_DOMAINS[key]||'';
+}
+function coLogo(symbol,name,cls){
+  const domain=coDomain(symbol);
+  const initial=esc(pfInitial(name));
+  const img=domain
+    ? '<img src="https://www.google.com/s2/favicons?domain='+encodeURIComponent(domain)+'&sz=128" alt="" loading="lazy" onerror="this.remove()">'
+    : '';
+  return '<div class="co-logo '+(cls||'')+'" aria-hidden="true">'
+    +'<span class="co-initial" style="background:'+pfColor(symbol)+'">'+initial+'</span>'+img+'</div>';
+}
+
 const RANGES=[['1d','1日'],['5d','1週間'],['1mo','1か月'],['6mo','6か月'],['1y','1年']];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -591,6 +653,7 @@ function renderWatch(){
       sp=spark(it.points,cls,68,26);
     }
     return '<div class="watchrow" data-sym="'+esc(w.symbol)+'" data-name="'+esc(name)+'" role="button" tabindex="0">'
+      +coLogo(w.symbol,name,'watch-ava')
       +'<div class="wn"><div class="a">'+esc(name)+'</div><div class="b">'+esc(w.symbol.replace(/\.T$/,''))+'</div></div>'
       +sp+right
       +'<button type="button" class="del" data-del="'+esc(w.symbol)+'" aria-label="削除">✕</button></div>';
@@ -677,7 +740,8 @@ function renderDetail(it){
       +'</div>';
   }
   card.innerHTML=
-    '<div class="detail-head"><div><div class="dn">'+esc(cur.name)+'</div>'
+    '<div class="detail-head">'+coLogo(sym,cur.name,'detail-ava')
+    +'<div class="dmain"><div class="dn">'+esc(cur.name)+'</div>'
     +'<div class="dc">'+esc(sym.replace(/\.T$/,''))+(it.currency?' · '+esc(it.currency):'')+'</div></div>'
     +'<button type="button" class="watchbtn" id="watchtoggle"></button></div>'
     +'<div class="bigprice"><div class="p">'+fmt(sym,it.price)+'</div>'
@@ -1047,7 +1111,7 @@ function renderPortfolio(){
     const cls=dirClass(pnl);
     const dayCls=has?dirClass(q.change):'flat';
     return '<div class="holdcard" data-pf-row="'+i+'">'
-      +'<div class="hold-ava" style="background:'+pfColor(h.symbol)+'">'+esc(pfInitial(h.name))+'</div>'
+      +coLogo(h.symbol,h.name,'hold-ava')
       +'<div class="hold-main">'
       +'<div class="hold-top"><div class="hn">'+esc(h.name)+'</div>'
       +'<div class="hp">'+(value!=null?fmtYen(value):'—')+'</div></div>'
@@ -1057,8 +1121,8 @@ function renderPortfolio(){
       +'<span>現在値 '+(has?fmt(h.symbol,q.price)+'円':'—')+'</span>'
       +'<span class="pf-daychip '+dayCls+'">前日比 '+(has?fmtPct(q.changePercent):'—')+'</span></div>'
       +'<div class="hold-pnl"><span class="pf-chip '+cls+'">'+(pnl!=null?arrow(pnl)+' '+fmtYen(pnl,true)+'<small>'+fmtPct(pnlPct)+'</small>':'—')+'</span><span class="sp"></span>'
-      +'<button type="button" class="rowbtn" data-pf-edit="'+i+'">編集</button>'
-      +'<button type="button" class="rowbtn" data-pf-del="'+i+'">削除</button></div>'
+      +'<span class="rowbtns"><button type="button" class="rowbtn" data-pf-edit="'+i+'">編集</button>'
+      +'<button type="button" class="rowbtn" data-pf-del="'+i+'">削除</button></span></div>'
       +'</div></div>';
   }).join('');
   const totalAssets=t.value+pfData.cash;
