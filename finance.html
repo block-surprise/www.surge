@@ -892,12 +892,31 @@ function renderPfEditor(){
     +'<span class="suggest" id="pf-h-suggest"></span></span></label>'
     +'<label>選択中の銘柄<input id="pf-h-selected" readonly value="'+esc(pfEdit.symbol?(pfEdit.name+'（'+pfEdit.symbol.replace(/\.T$/,'')+'）'):'未選択')+'"></label>'
     +'<label>株数<input id="pf-h-shares" type="number" inputmode="decimal" min="0" step="any" value="'+(h?esc(h.shares):'')+'" required></label>'
-    +'<label>買値（円）<input id="pf-h-buy" type="number" inputmode="decimal" min="0" step="any" value="'+(h?esc(h.buyPrice):'')+'" required></label>'
+    +'<label>買値（円）'+(h?'':'<span style="font-weight:400;color:var(--muted)">　銘柄を選ぶと現在値が入ります。変更もできます</span>')
+    +'<input id="pf-h-buy" type="number" inputmode="decimal" min="0" step="any" placeholder="'+(h?'':'銘柄を選ぶと現在値が入ります')+'" value="'+(h?esc(h.buyPrice):'')+'" required></label>'
     +'</div>'
     +'<div class="formerr" id="pf-editor-err" role="alert"></div>'
     +'<div class="pf-actions" style="padding-left:0;padding-right:0;border-top:none">'
     +'<button type="submit" class="primary">保存</button><button type="button" id="pf-cancel">キャンセル</button></div></form>';
   $('pf-cancel').addEventListener('click',()=>{ pfEdit=null; renderPortfolio(); });
+  // 追加時は、銘柄を選んだら現在値を買値に自動で入れる（手で直したら上書きしない）
+  let pfBuyTouched=false,pfBuyAuto=false;
+  $('pf-h-buy').addEventListener('input',()=>{ if(!pfBuyAuto) pfBuyTouched=true; });
+  async function fillCurrentPrice(sym){
+    if(pfEdit.index>=0||pfBuyTouched) return;
+    const buyEl=$('pf-h-buy');
+    if(!buyEl) return;
+    buyEl.placeholder='現在値を取得中…';
+    try{
+      const data=await fetchFinance([sym],'1d');
+      const it=(data.items||[])[0];
+      if(!it||it.price==null||pfEdit.symbol!==sym||pfBuyTouched||!$('pf-h-buy')) return;
+      pfBuyAuto=true;
+      $('pf-h-buy').value=it.price;
+      pfBuyAuto=false;
+    }catch(e){ /* 取得できなければ手入力 */ }
+    if($('pf-h-buy')) $('pf-h-buy').placeholder='銘柄を選ぶと現在値が入ります';
+  }
   let pfSearchTimer=null,pfSearchSeq=0;
   $('pf-h-q').addEventListener('input',()=>{
     const q=$('pf-h-q').value.trim();
@@ -924,6 +943,7 @@ function renderPfEditor(){
             $('pf-h-q').value=b.dataset.name;
             $('pf-h-selected').value=b.dataset.name+'（'+b.dataset.sym.replace(/\.T$/,'')+'）';
             sbox.style.display='none';
+            fillCurrentPrice(b.dataset.sym);
           });
         });
       }catch(e){
