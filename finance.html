@@ -424,6 +424,8 @@ async function loadDetail(){
     if(!it||it.error||it.price==null) throw new Error('empty');
     if(!KNOWN[sym]&&cur.name===sym&&it.name) cur.name=it.name;
     const cls=dirClass(it.change);
+    const holding=(typeof pfData!=='undefined'&&pfData&&pfData.holdings)
+      ? pfData.holdings.find(h=>h.symbol===sym) : null;
     const vals=(it.points||[]).map(p=>p[1]);
     let chart='<div class="empty">チャートデータがありません</div>';
     let axis='';
@@ -436,8 +438,15 @@ async function loadDetail(){
       ]);
       const line=xy.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
       const color=cls==='up'?'#d93025':(cls==='down'?'#1a73e8':'#93a1af');
+      let buyLine='';
+      if(holding&&holding.buyPrice>=min&&holding.buyPrice<=max){
+        const by=(PAD+(1-(holding.buyPrice-min)/span)*(H-PAD*2)).toFixed(1);
+        buyLine='<line x1="'+PAD+'" y1="'+by+'" x2="'+(W-PAD)+'" y2="'+by+'" stroke="#e8710a" stroke-width="1.6" stroke-dasharray="6 5"/>'
+          +'<text x="'+(W-PAD-4)+'" y="'+(Number(by)-6)+'" text-anchor="end" font-size="15" font-weight="700" fill="#e8710a">買値 '+fmt(sym,holding.buyPrice)+'</text>';
+      }
       chart='<div class="chartwrap" id="chartwrap"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="価格チャート">'
         +'<polygon points="'+PAD+','+(H-PAD)+' '+line+' '+(W-PAD)+','+(H-PAD)+'" fill="'+color+'" opacity="0.10"/>'
+        +buyLine
         +'<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>'
         +'<div class="chartline" id="chartline"></div><div class="chartdot" id="chartdot"></div>'
         +'<div class="charttip" id="charttip"></div></div>';
@@ -447,6 +456,23 @@ async function loadDetail(){
       axis='<div class="chartaxis"><span>'+esc(f)+'</span><span>高値 '+fmt(sym,max)+'　安値 '+fmt(sym,min)+'</span><span>'+esc(l)+'</span></div>';
     }
     const vol=it.volume!=null?Number(it.volume).toLocaleString('ja-JP'):'—';
+    let holdingPanel='';
+    if(holding){
+      const value=it.price*holding.shares;
+      const pnl=value-holding.buyPrice*holding.shares;
+      const pnlPct=holding.buyPrice>0?(it.price/holding.buyPrice-1)*100:null;
+      const dayPnl=it.change!=null?it.change*holding.shares:null;
+      const pCls=dirClass(pnl),dCls=dirClass(dayPnl);
+      holdingPanel='<div style="border-top:1px solid var(--line);padding:14px 18px 4px;font-weight:800">あなたの保有</div>'
+        +'<div class="stats" style="border-top:none">'
+        +'<div class="stat"><div class="k">保有株数</div><div class="v">'+Number(holding.shares).toLocaleString('ja-JP')+'株</div></div>'
+        +'<div class="stat"><div class="k">買値</div><div class="v">'+fmt(sym,holding.buyPrice)+'円</div></div>'
+        +'<div class="stat"><div class="k">評価額</div><div class="v">'+fmtYen(value)+'</div></div>'
+        +'<div class="stat"><div class="k">損益（買値から）</div><div class="v '+pCls+'">'+fmtYen(pnl,true)+'（'+fmtPct(pnlPct)+'）</div></div>'
+        +'<div class="stat"><div class="k">今日の増減</div><div class="v '+dCls+'">'+(dayPnl!=null?fmtYen(dayPnl,true):'—')+'</div></div>'
+        +'<div class="stat"><div class="k">1円動くと</div><div class="v">'+fmtYen(holding.shares)+'</div></div>'
+        +'</div>';
+    }
     card.innerHTML=
       '<div class="detail-head"><div><div class="dn">'+esc(cur.name)+'</div>'
       +'<div class="dc">'+esc(sym.replace(/\.T$/,''))+(it.currency?'　'+esc(it.currency):'')+'</div></div>'
@@ -463,7 +489,7 @@ async function loadDetail(){
       +'<div class="stat"><div class="k">前日終値</div><div class="v">'+fmt(sym,it.prevClose)+'</div></div>'
       +'<div class="stat"><div class="k">出来高</div><div class="v">'+vol+'</div></div>'
       +'<div class="stat"><div class="k">前日比</div><div class="v '+cls+'">'+fmtPct(it.changePercent)+'</div></div>'
-      +'</div>';
+      +'</div>'+holdingPanel;
     renderDetailWatchBtn();
     // グラフを長押し・なぞると、その時点の価格を表示
     const wrap=$('chartwrap');
@@ -785,8 +811,8 @@ function renderPortfolio(){
     const pnlPct=has&&h.buyPrice>0?(q.price/h.buyPrice-1)*100:null;
     const cls=dirClass(pnl);
     const dayCls=has?dirClass(q.change):'flat';
-    return '<tr>'
-      +'<td><div class="hn">'+esc(h.name)+'</div><div class="hc">'+esc(h.symbol.replace(/\.T$/,''))+'</div></td>'
+    return '<tr data-pf-row="'+i+'" style="cursor:pointer" title="タップで値動きを見る">'
+      +'<td><div class="hn" style="color:var(--navy2);text-decoration:underline;text-underline-offset:3px">'+esc(h.name)+'</div><div class="hc">'+esc(h.symbol.replace(/\.T$/,''))+'</div></td>'
       +'<td>'+Number(h.shares).toLocaleString('ja-JP')+'株</td>'
       +'<td>'+fmt(h.symbol,h.buyPrice)+'</td>'
       +'<td>'+(has?fmt(h.symbol,q.price):'—')+'</td>'
@@ -806,7 +832,7 @@ function renderPortfolio(){
     +'</div>'
     +(t.missing?'<div class="privnote">一部の現在値を取得できていないため、合計は取得できた分だけの金額です。</div>':'')
     +(pfData.holdings.length
-      ? '<div class="pf-scroll"><table class="pf"><thead><tr><th>銘柄</th><th>株数</th><th>買値</th><th>現在値</th><th>前日比</th><th>評価額</th><th>損益</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+      ? '<div class="privnote">銘柄をタップすると、グラフと損益の変化が見られます。</div><div class="pf-scroll"><table class="pf"><thead><tr><th>銘柄</th><th>株数</th><th>買値</th><th>現在値</th><th>前日比</th><th>評価額</th><th>損益</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
       : '<div class="empty">保有銘柄がまだ登録されていません。<br>下の「保有を追加」から登録できます。</div>')
     +'<div class="pf-actions">'
     +'<button type="button" class="primary" id="pf-add">保有を追加</button>'
@@ -819,6 +845,13 @@ function renderPortfolio(){
   $('pf-cash').addEventListener('click',()=>{ pfEdit={type:'cash'}; renderPfEditor(); });
   $('pf-password').addEventListener('click',()=>{ pfEdit={type:'password'}; renderPfEditor(); });
   $('pf-logout').addEventListener('click',pfLogout);
+  document.querySelectorAll('[data-pf-row]').forEach(r=>{
+    r.addEventListener('click',e=>{
+      if(e.target.closest('button')) return;
+      const h=pfData.holdings[Number(r.dataset.pfRow)];
+      if(h) selectSymbol(h.symbol,h.name,true);
+    });
+  });
   document.querySelectorAll('[data-pf-edit]').forEach(b=>{
     b.addEventListener('click',()=>{
       const i=Number(b.dataset.pfEdit),h=pfData.holdings[i];
