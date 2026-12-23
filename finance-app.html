@@ -405,7 +405,14 @@ const CO_DOMAINS={
 '2670':'abc-mart.net','7453':'ryohin-keikaku.jp','2702':'mcdonalds.co.jp','4666':'park24.co.jp','5711':'mmc.co.jp','4042':'tosoh.co.jp'
 };
 function displayName(name){
-  return String(name||'').replace(/^[（(]株[）)]\s*/,'').replace(/^株式会社\s*/,'');
+  return String(name||'')
+    .replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
+    .replace(/　/g,' ')
+    .replace(/^[（(]株[）)]\s*/,'')
+    .replace(/^株式会社\s*/,'')
+    .replace(/\s*[（(]株[）)]$/,'')
+    .replace(/\s*株式会社$/,'')
+    .trim();
 }
 /* 銘柄名は1行で全文表示: 収まらない時は文字を少しだけ縮める（下限あり、極端に長い時だけ…） */
 function fitNames(){
@@ -426,8 +433,10 @@ function coDomain(symbol){
   const key=String(symbol||'').replace(/\.T$/i,'').toUpperCase();
   return CO_DOMAINS[key]||'';
 }
-/* ロゴ取得の連鎖: DuckDuckGoアイコン（無い時は404）→ www.付きfavicon → 裸ドメインfavicon → モノグラム。
-   アイコンが無い時に汎用画像を200で返す取得元は使わない（地球儀表示の原因になるため） */
+/* ロゴ取得の連鎖: Workerプロキシ経由DuckDuckGoアイコン → www.付きfavicon → 裸ドメインfavicon → モノグラム。
+   DuckDuckGoはアイコンが無い時、404なのにグレーの矢印PNGを本文で返すため、img直接だと
+   読み込み成功扱いになり矢印が表示される。Worker（?fin_icon=）がステータスを見て404を
+   画像でない本文で返し直すので、onerrorが発火して次の段階へ進む */
 function coLogoFail(img){
   const domain=img.dataset.domain||'';
   let stage=Number(img.dataset.stage||0);
@@ -451,7 +460,7 @@ function coLogo(symbol,name,cls){
   const domain=coDomain(symbol);
   const mono=pfMonogram(name);
   const img=domain
-    ? '<img src="https://icons.duckduckgo.com/ip3/'+encodeURIComponent(domain)+'.ico" data-domain="'+esc(domain)+'" data-stage="0" alt="" loading="lazy" onload="coLogoLoad(this)" onerror="coLogoFail(this)">'
+    ? '<img src="'+API+'?fin_icon='+encodeURIComponent(domain)+'" data-domain="'+esc(domain)+'" data-stage="0" alt="" loading="lazy" onload="coLogoLoad(this)" onerror="coLogoFail(this)">'
     : '';
   return '<div class="co-logo '+(cls||'')+'" aria-hidden="true">'
     +'<span class="co-initial'+(mono.length<2?' one':'')+'" style="background:'+pfColor(symbol)+'">'+esc(mono)+'</span>'+img+'</div>';
@@ -870,7 +879,7 @@ async function loadDetail(){
   }catch(e){
     if(seq!==detailSeq) return;
     if(cache.detail&&cache.detail[key]) return; // キャッシュ表示を残す
-    $('detailcard').innerHTML='<div class="errbox">「'+esc(cur.name)+'」の価格を取得できませんでした。<br><button type="button" id="detailretry">もう一度読み込む</button></div>';
+    $('detailcard').innerHTML='<div class="errbox">「'+esc(displayName(cur.name))+'」の価格を取得できませんでした。<br><button type="button" id="detailretry">もう一度読み込む</button></div>';
     const r=$('detailretry'); if(r) r.addEventListener('click',loadDetail);
   }
 }
@@ -896,7 +905,7 @@ async function doSearch(q){
     }
     box.innerHTML=items.map(it=>
       '<button type="button" data-sym="'+esc(it.symbol)+'" data-name="'+esc(it.name)+'">'
-      +'<span class="sn">'+esc(it.name)+'</span>'
+      +'<span class="sn">'+esc(displayName(it.name))+'</span>'
       +'<span class="sc">'+esc(it.symbol.replace(/\.T$/,''))+(it.market?'　'+esc(it.market):'')+'</span></button>'
     ).join('');
     box.querySelectorAll('button').forEach(b=>{
@@ -1137,6 +1146,7 @@ function pfColor(symbol){
 }
 function pfMonogram(name){
   const clean=String(name||'')
+    .replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
     .replace(/^[（(]株[）)]/,'')
     .replace(/^株式会社/,'')
     .replace(/^[\s　（(【\[]+/,'')
@@ -1346,7 +1356,7 @@ function renderPfEditor(){
         const items=data.items||[];
         if(!items.length){ sbox.innerHTML='<div class="none">見つかりませんでした。</div>'; return; }
         sbox.innerHTML=items.map(it=>'<button type="button" data-sym="'+esc(it.symbol)+'" data-name="'+esc(it.name)+'">'
-          +'<span class="sn">'+esc(it.name)+'</span><span class="sc">'+esc(it.symbol.replace(/\.T$/,''))+'</span></button>').join('');
+          +'<span class="sn">'+esc(displayName(it.name))+'</span><span class="sc">'+esc(it.symbol.replace(/\.T$/,''))+'</span></button>').join('');
         sbox.querySelectorAll('button').forEach(b=>{
           b.addEventListener('click',()=>{
             pfEdit.symbol=b.dataset.sym;

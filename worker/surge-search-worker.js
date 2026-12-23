@@ -1,4 +1,4 @@
-// SURGE 検索用中継 Worker（v17：ファイナンス複数ユーザー対応・各自の保有）
+// SURGE 検索用中継 Worker（v18：企業アイコンプロキシ fin_icon 追加）
 // 全タブとも Yahoo!検索の取得を第一候補にする（ウェブ/動画/画像/ニュース/リアルタイム）。
 // ウェブは初回に2ページ分まとめて返す。失敗時は Jina経由DDG → Scrappa。
 // 成功レスポンスは1時間キャッシュ。レスポンスには next_start を含める。
@@ -768,6 +768,45 @@ export default {
         return finErr(405, 'method not allowed');
       } catch (e) {
         return finErr(500, 'error');
+      }
+    }
+    // 企業アイコンのプロキシ（?fin_icon=<ドメイン>）
+    // DuckDuckGoのアイコン取得は、アイコンが無いドメインに404を返すが本文が
+    // グレーの矢印PNGのため、img直接だと読み込み成功扱いになってしまう。
+    // ここでステータスを確認し、無い時は画像でない404を返し直す。
+    if (url.searchParams.has('fin_icon')) {
+      if (request.method !== 'GET') {
+        return new Response('method not allowed', { status: 405, headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } });
+      }
+      const domain = (url.searchParams.get('fin_icon') || '').toLowerCase();
+      const label = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+      const valid = domain.length >= 4 && domain.length <= 253
+        && new RegExp('^' + label + '(?:\\.' + label + ')*\\.[a-z]{2,63}$').test(domain);
+      if (!valid) {
+        return new Response('bad domain', { status: 400, headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+      }
+      try {
+        const res = await fetch('https://icons.duckduckgo.com/ip3/' + domain + '.ico', {
+          headers: { 'User-Agent': UA },
+          signal: AbortSignal.timeout(8000),
+        });
+        const type = res.headers.get('content-type') || '';
+        const len = Number(res.headers.get('content-length') || 0);
+        if (res.status !== 200 || !type.startsWith('image/') || len > 524288) {
+          return new Response('icon not found', {
+            status: 404,
+            headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+          });
+        }
+        return new Response(res.body, {
+          status: 200,
+          headers: { ...cors, 'Content-Type': type, 'Cache-Control': 'public, max-age=604800' },
+        });
+      } catch (e) {
+        return new Response('icon unavailable', {
+          status: 502,
+          headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+        });
       }
     }
     const finance = url.searchParams.get('finance') || '';
