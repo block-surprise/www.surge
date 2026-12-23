@@ -242,11 +242,11 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
   padding-bottom:env(safe-area-inset-bottom);
   touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tabbar-in{position:relative;display:grid;grid-template-columns:repeat(3,1fr);height:64px;max-width:520px;margin:0 auto;padding:6px 12px}
-.tab-ind{position:absolute;top:6px;bottom:6px;left:12px;width:calc((100% - 24px)/3);border-radius:999px;pointer-events:none;
+.tab-ind{position:absolute;top:6px;bottom:6px;left:12px;width:calc((100% - 24px)/3);border-radius:999px;pointer-events:none;will-change:transform;
   background:var(--accent-soft);
-  transition:transform .42s cubic-bezier(.3,1.28,.42,1),background .25s ease}
-.tabbar button{position:relative;z-index:1;border:none;background:none;cursor:pointer;color:var(--muted);font-size:12px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:6px 0;border-radius:999px;transition:color .2s ease}
-.tabbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  transition:transform .3s cubic-bezier(.3,1.28,.42,1),background .18s ease}
+.tabbar button{position:relative;z-index:1;border:none;background:none;cursor:pointer;color:var(--muted);font-size:12px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:6px 0;border-radius:999px;transition:color .12s ease}
+.tabbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .tabbar button.on{color:var(--accent);font-weight:600}
 /* ホーム画面に追加した時だけ：浮くLiquid Glassピル（大きめサイズ） */
 html.standalone .tabbar{left:50%;right:auto;transform:translateX(-50%);bottom:calc(4px + env(safe-area-inset-bottom));width:min(520px,calc(100% - 36px));border-radius:999px;padding-bottom:0;
@@ -603,38 +603,42 @@ function showView(view){
 (function(){
   const bar=$('tabbar'),ind=$('tabind');
   if(!bar||!ind) return;
-  let down=false,dragging=false,startX=0,startIndX=0,pointerId=null,downIndex=0;
+  const btns=[...bar.querySelectorAll('button')];
+  let down=false,dragging=false,startX=0,startIndX=0,pointerId=null,downIndex=0,segW=0,barRect=null,nearIdx=-1;
   const indexFromX=x=>{
-    const r=$('tabbar-in').getBoundingClientRect();
+    const r=barRect||$('tabbar-in').getBoundingClientRect();
     const pad=document.documentElement.classList.contains('standalone')?5:12;
-    return Math.max(0,Math.min(2,Math.floor((x-r.left-pad)/tabSegW())));
+    return Math.max(0,Math.min(2,Math.floor((x-r.left-pad)/(segW||tabSegW()))));
   };
   const switchTo=i=>{
     prevTab=TAB_ORDER[i];
     showView(TAB_ORDER[i]);
   };
+  const preview=i=>{
+    btns.forEach((b,j)=>b.classList.toggle('on',j===i));
+    moveTabInd(i,true);
+  };
   bar.addEventListener('pointerdown',e=>{
-    down=true; dragging=false; pointerId=e.pointerId;
-    startX=e.clientX; startIndX=tabIndX; downIndex=indexFromX(e.clientX);
+    if(down) return;
+    down=true; dragging=false; pointerId=e.pointerId; nearIdx=-1;
+    segW=tabSegW(); barRect=$('tabbar-in').getBoundingClientRect();
+    startX=e.clientX; downIndex=indexFromX(e.clientX);
+    startIndX=downIndex*segW;
+    // 押した瞬間に選択表示とインジケーターを動かす（画面切替は離した時。ドラッグに移行したら指に追従）
+    preview(downIndex);
     try{ bar.setPointerCapture(e.pointerId); }catch(err){}
   });
   bar.addEventListener('pointermove',e=>{
     if(!down||e.pointerId!==pointerId) return;
     const dx=e.clientX-startX;
-    if(!dragging&&Math.abs(dx)<5) return;
-    if(!dragging){
-      // 選択中でないタブを長押ししてずらした場合も、指の位置からインジケーターが追従する
-      const seg0=tabSegW();
-      if(downIndex!==activeTabIndex()) startIndX=downIndex*seg0-dx;
-    }
+    if(!dragging&&Math.abs(dx)<3) return;
     dragging=true;
     bar.classList.add('dragging');
-    const seg=tabSegW();
-    tabIndX=Math.max(0,Math.min(2*seg,startIndX+dx));
+    tabIndX=Math.max(0,Math.min(2*segW,startIndX+dx));
     ind.style.transition='none';
     ind.style.transform='translateX('+tabIndX+'px) scale(1.08)';
-    const near=Math.round(tabIndX/seg);
-    document.querySelectorAll('.tabbar button').forEach((b,i)=>b.classList.toggle('on',i===near));
+    const near=Math.round(tabIndX/segW);
+    if(near!==nearIdx){ nearIdx=near; btns.forEach((b,i)=>b.classList.toggle('on',i===near)); }
   });
   const finish=e=>{
     if(!down||e.pointerId!==pointerId) return;
@@ -642,9 +646,9 @@ function showView(view){
     bar.classList.remove('dragging');
     if(dragging){
       dragging=false;
-      switchTo(Math.max(0,Math.min(2,Math.round(tabIndX/tabSegW()))));
+      switchTo(Math.max(0,Math.min(2,Math.round(tabIndX/segW))));
     }else{
-      switchTo(indexFromX(e.clientX));
+      switchTo(downIndex);
     }
   };
   bar.addEventListener('pointerup',finish);
@@ -652,12 +656,13 @@ function showView(view){
     if(e.pointerId!==pointerId) return;
     down=false; dragging=false;
     bar.classList.remove('dragging');
-    document.querySelectorAll('.tabbar button').forEach((b,i)=>b.classList.toggle('on',TAB_ORDER[i]===(currentView==='detail'?prevTab:currentView)));
-    moveTabInd(activeTabIndex(),true);
+    const cur=TAB_ORDER.indexOf(currentView==='detail'?prevTab:currentView);
+    btns.forEach((b,i)=>b.classList.toggle('on',i===cur));
+    moveTabInd(cur,true);
   });
   bar.addEventListener('contextmenu',e=>e.preventDefault());
   // キーボード操作（Enter/Spaceのclickはdetail=0）
-  bar.querySelectorAll('button').forEach(b=>{
+  btns.forEach(b=>{
     b.addEventListener('click',e=>{
       if(e.detail===0){ prevTab=b.dataset.tab; showView(b.dataset.tab); }
     });
