@@ -58,21 +58,38 @@ button{font:inherit}
   .pullrefresh.refreshing svg{animation:none}
 }
 
-/* ヘッダー：白背景、装飾なし */
-.appbar{position:sticky;top:0;z-index:100;background:var(--bg);padding-top:env(safe-area-inset-top)}
-.appbar-in{max-width:760px;margin:0 auto;padding:16px 22px 14px}
-.appbar-row{display:flex;align-items:center;gap:14px;min-height:48px}
-.backbtn{display:none;align-items:center;gap:2px;border:none;background:none;color:var(--accent);border-radius:999px;padding:8px 12px 8px 4px;font-size:15px;font-weight:600;cursor:pointer;min-height:44px}
+/* ヘッダー：白背景、装飾なし。スクロールすると小さくなる（body.hdr-compact） */
+.appbar{position:sticky;top:0;z-index:100;background:var(--bg);padding-top:env(safe-area-inset-top);transition:box-shadow .22s ease}
+body.hdr-compact .appbar{box-shadow:0 1px 0 var(--line)}
+.appbar-in{max-width:760px;margin:0 auto;padding:16px 22px 14px;transition:padding .22s ease}
+body.hdr-compact .appbar-in{padding:8px 22px}
+.appbar-row{display:flex;align-items:center;gap:14px;min-height:48px;max-height:58px;overflow:hidden;transition:max-height .22s ease,min-height .22s ease,opacity .18s ease}
+/* ホームで縮んだ時はタイトル行が消えて検索欄だけ細く残る */
+body.hdr-compact[data-view="home"] .appbar-row{max-height:0;min-height:0;opacity:0;pointer-events:none}
+/* 詳細・ニュース・ポートフォリオでは戻るボタン／小さいタイトルを1行だけ残す */
+body.hdr-compact:not([data-view="home"]) .appbar-row{max-height:40px;min-height:40px}
+.backbtn{display:none;align-items:center;gap:2px;border:none;background:none;color:var(--accent);border-radius:999px;padding:8px 12px 8px 4px;font-size:15px;font-weight:600;cursor:pointer;min-height:44px;white-space:nowrap;flex:none}
 body[data-view="detail"] .backbtn{display:inline-flex}
-.apptitle{font-size:21px;font-weight:600;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.apptitle small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.appupdated{margin-left:auto;font-size:13px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
-.searchbox{position:relative;margin-top:14px}
+body.hdr-compact .backbtn{min-height:36px;padding-top:4px;padding-bottom:4px}
+.apptitle{font-size:21px;font-weight:600;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;transition:font-size .22s ease}
+body.hdr-compact:not([data-view="home"]) .apptitle{font-size:16px}
+.apptitle small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:24px;opacity:1;transition:max-height .22s ease,opacity .18s ease,margin-top .22s ease}
+body.hdr-compact .apptitle small{max-height:0;opacity:0;margin-top:0}
+.appupdated{margin-left:auto;font-size:13px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums;transition:opacity .18s ease}
+body.hdr-compact .appupdated{opacity:0}
+.searchbox{position:relative;margin-top:14px;transition:margin-top .22s ease}
+body.hdr-compact .searchbox{margin-top:6px}
+body.hdr-compact[data-view="home"] .searchbox{margin-top:0}
 body[data-view="news"] .searchbox,body[data-view="portfolio"] .searchbox{display:none}
 .searchrow{display:flex;background:var(--soft);border-radius:999px;overflow:hidden}
-.searchrow input{flex:1;border:none;outline:none;padding:15px 6px 15px 22px;font-size:16px;min-height:54px;min-width:0;color:var(--ink);background:transparent}
+.searchrow input{flex:1;border:none;outline:none;padding:15px 6px 15px 22px;font-size:16px;min-height:54px;min-width:0;color:var(--ink);background:transparent;transition:min-height .22s ease,padding .22s ease}
+body.hdr-compact .searchrow input{min-height:44px;padding-top:10px;padding-bottom:10px}
 .searchrow input::placeholder{color:var(--faint)}
-.searchrow button{border:none;background:none;color:var(--accent);font-weight:600;padding:0 22px;font-size:16px;cursor:pointer;min-height:54px}
+.searchrow button{border:none;background:none;color:var(--accent);font-weight:600;padding:0 22px;font-size:16px;cursor:pointer;min-height:54px;transition:min-height .22s ease}
+body.hdr-compact .searchrow button{min-height:44px}
+@media(prefers-reduced-motion:reduce){
+  .appbar,.appbar-in,.appbar-row,.apptitle,.apptitle small,.appupdated,.searchbox,.searchrow input,.searchrow button{transition:none}
+}
 .suggest{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 20px rgba(60,64,67,.18);overflow:hidden;display:none;z-index:200;max-height:55vh;overflow-y:auto}
 .suggest button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);padding:17px 20px;cursor:pointer;color:var(--ink);min-height:60px}
 .suggest button:last-child{border-bottom:none}
@@ -711,6 +728,28 @@ function activeTabIndex(){
 }
 window.addEventListener('resize',()=>moveTabInd(activeTabIndex(),false));
 
+/* ---- ヘッダー：スクロールしたら小さくする ---- */
+// 縮む/戻るのしきい値に差を付けて、境界付近で開閉を繰り返さないようにする。
+// 検索入力中は高さを変えない（入力欄や候補が跳ねないように）。
+let hdrCompact=false,hdrTicking=false;
+function updateHeaderCompact(){
+  const y=window.scrollY||0;
+  const q=$('q');
+  if(q&&document.activeElement===q) return;
+  if(!hdrCompact&&y>80) hdrCompact=true;
+  else if(hdrCompact&&y<24) hdrCompact=false;
+  else return;
+  document.body.classList.toggle('hdr-compact',hdrCompact);
+}
+window.addEventListener('scroll',()=>{
+  if(hdrTicking) return;
+  hdrTicking=true;
+  requestAnimationFrame(()=>{ hdrTicking=false; updateHeaderCompact(); });
+},{passive:true});
+document.addEventListener('focusout',e=>{
+  if(e.target&&e.target.id==='q') requestAnimationFrame(updateHeaderCompact);
+});
+
 /* ---- 画面遷移 ---- */
 function showView(view){
   clearPendingFlashes();
@@ -726,6 +765,7 @@ function showView(view){
   const subs={home:'株価・為替・指数',detail:cur.name,news:'経済ニュース',portfolio:'マイポートフォリオ'};
   $('appsub').textContent=subs[view]||'';
   window.scrollTo(0,0);
+  updateHeaderCompact(); // 先頭に戻るのでヘッダーは元の大きさに
   // 初回読み込み等の重い処理は画面切替の描画後に回し、タップへの反応を先に出す
   if(view==='news'&&!newsLoaded){ newsLoaded=true; requestAnimationFrame(()=>loadNews()); }
   if(view==='portfolio'&&!pfInited){ pfInited=true; requestAnimationFrame(()=>initPortfolio()); }
