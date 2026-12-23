@@ -1,0 +1,8 @@
+name = "surge-search"
+main = "worker/surge-search-worker.js"
+compatibility_date = "2024-09-23"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "FIN_KV"
+id = "2130b5cd1d424e849d5365ac8f8b65cd"
