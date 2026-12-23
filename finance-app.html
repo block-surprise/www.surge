@@ -207,7 +207,7 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .pf-actions{display:flex;gap:12px;flex-wrap:wrap;padding:24px 22px}
 .pf-actions button{border:none;background:#eef3fa;color:#123a63;border-radius:999px;padding:13px 22px;font-weight:700;font-size:14.5px;cursor:pointer;min-height:52px;white-space:nowrap;flex:none}
 .pf-actions button.primary{background:#123a63;color:#fff}
-.pf-editor .pf-actions button{background:#fff}
+.pf-editor .pf-actions button:not(.primary){background:#fff}
 .pf-editor{margin:0 22px 8px;padding:24px 22px;background:#eef3fa;border-radius:22px}
 .pf-editor h3{margin:0 0 10px;font-size:18px;font-weight:600}
 .pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px}
@@ -282,7 +282,7 @@ html.standalone .tabbar button.on{color:#1f1f1f}
   .authform .lock{background:#2a5a8f}
   .pf-hero{background:#1d3a5f}
   .pf-actions button{background:#1f2c3a;color:#a8c7fa}
-  .pf-editor .pf-actions button{background:#131314}
+  .pf-editor .pf-actions button:not(.primary){background:#131314}
   .pf-chip.up,.pf-daychip.up{background:#5f2120;color:#f9dedc}
   .pf-chip.down,.pf-daychip.down{background:#004a77;color:#d3e3fd}
   .formerr{background:#410e0b;color:#f2b8b5}
