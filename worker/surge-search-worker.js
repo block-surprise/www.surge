@@ -1,4 +1,4 @@
-// SURGE 検索用中継 Worker（v14：遅延詳細）
+// SURGE 検索用中継 Worker（v16：ファイナンス専用ログイン・保有）
 // 全タブとも Yahoo!検索の取得を第一候補にする（ウェブ/動画/画像/ニュース/リアルタイム）。
 // ウェブは初回に2ページ分まとめて返す。失敗時は Jina経由DDG → Scrappa。
 // 成功レスポンスは1時間キャッシュ。レスポンスには next_start を含める。
@@ -427,17 +427,339 @@ async function fetchDelayDetail(id) {
   throw new Error('delay detail parse');
 }
 
+// ---- ファイナンス（SURGEファイナンス用、Yahoo!ファイナンス） ----
+async function fetchFinanceQuote(symbol, range) {
+  const intervals = { '1d': '5m', '5d': '15m', '1mo': '1d', '6mo': '1d', '1y': '1d' };
+  const interval = intervals[range] || '5m';
+  const u = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(symbol)
+    + '?interval=' + interval + '&range=' + range;
+  const res = await fetch(u, {
+    headers: { 'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'ja-JP,ja;q=0.9' },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) throw new Error('finance http ' + res.status);
+  const data = await res.json();
+  const r = data?.chart?.result?.[0];
+  if (!r || !r.meta) throw new Error('finance empty');
+  const m = r.meta;
+  const ts = r.timestamp || [];
+  const closes = r.indicators?.quote?.[0]?.close || [];
+  let points = [];
+  for (let i = 0; i < ts.length; i++) {
+    if (closes[i] != null && isFinite(closes[i])) points.push([ts[i], closes[i]]);
+  }
+  if (points.length > 180) {
+    const step = Math.ceil(points.length / 180);
+    const sampled = points.filter((_, i) => i % step === 0);
+    if (sampled[sampled.length - 1] !== points[points.length - 1]) sampled.push(points[points.length - 1]);
+    points = sampled;
+  }
+  const price = m.regularMarketPrice;
+  // chartPreviousCloseは表示期間の直前終値なので、1日以外では前日終値を前日比%から逆算する
+  let prev = (range === '1d') ? (m.chartPreviousClose ?? m.previousClose ?? null) : null;
+  if (prev == null && price != null && m.regularMarketChangePercent != null) {
+    prev = price / (1 + m.regularMarketChangePercent / 100);
+  }
+  return {
+    symbol: m.symbol || symbol,
+    name: m.longName || m.shortName || symbol,
+    price,
+    prevClose: prev,
+    change: (price != null && prev != null) ? price - prev : (m.regularMarketChange ?? null),
+    changePercent: m.regularMarketChangePercent ?? ((price != null && prev) ? (price - prev) / prev * 100 : null),
+    currency: m.currency || '',
+    time: m.regularMarketTime || null,
+    open: m.regularMarketOpen ?? null,
+    high: m.regularMarketDayHigh ?? null,
+    low: m.regularMarketDayLow ?? null,
+    volume: m.regularMarketVolume ?? null,
+    points,
+  };
+}
+async function fetchFinance(symbols, range) {
+  const settled = await Promise.allSettled(symbols.map(s => fetchFinanceQuote(s, range)));
+  const items = [];
+  settled.forEach((r, i) => {
+    if (r.status === 'fulfilled') items.push(r.value);
+    else items.push({ symbol: symbols[i], error: true });
+  });
+  return { items, range, fetchedAt: Math.floor(Date.now() / 1000) };
+}
+async function searchFinance(q) {
+  const items = [];
+  const seen = new Set();
+  const push = (symbol, name, market) => {
+    if (!symbol || seen.has(symbol) || items.length >= 12) return;
+    seen.add(symbol);
+    items.push({ symbol, name: name || symbol, market: market || '' });
+  };
+  if (/^[0-9]{4}[A-Za-z]?$/.test(q)) push(q.toUpperCase() + '.T', '証券コード ' + q.toUpperCase(), '東証');
+  // 日本語名はYahoo!ファイナンスの検索結果から拾う
+  try {
+    const res = await fetch('https://finance.yahoo.co.jp/search/?query=' + encodeURIComponent(q), {
+      headers: { 'User-Agent': UA, 'Accept-Language': 'ja-JP,ja;q=0.9' },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (res.ok) {
+      const html = await res.text();
+      const re = /href="\/quote\/([0-9A-Z]{4})\.T"[^>]*>[\s\S]*?<span>([^<]+)<\/span>[\s\S]*?<li class="MultipurposeName__supplement__[^"]*">[0-9A-Z]{4}<\/li><li class="MultipurposeName__supplement__[^"]*">([^<]+)<\/li>/g;
+      let m;
+      while ((m = re.exec(html)) !== null) push(m[1] + '.T', stripTags(m[2]), stripTags(m[3]));
+    }
+  } catch (e) {}
+  // 英字・コードはYahoo Financeの検索APIでも補う
+  if (/^[\x20-\x7e]+$/.test(q)) {
+    try {
+      const res = await fetch('https://query2.finance.yahoo.com/v1/finance/search?q=' + encodeURIComponent(q) + '&quotesCount=8&newsCount=0', {
+        headers: { 'User-Agent': 'Mozilla/5.0' },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const x of (data.quotes || [])) {
+          if (x.symbol && (x.quoteType === 'EQUITY' || x.quoteType === 'ETF' || x.quoteType === 'INDEX')) {
+            push(x.symbol, x.longname || x.shortname || x.symbol, x.exchDisp || x.exchange || '');
+          }
+        }
+      }
+    } catch (e) {}
+  }
+  return { items };
+}
+
+// ---- ファイナンス専用ログイン・保有（SURGEファイナンス個人エリア） ----
+// 保有データは公開コードに置かず、KV（FIN_KV、キー接頭辞 fin:）にだけ保存する。
+const FIN_SETUP_HASH = '6d2be92c9a43a7420c5489c13d49fc14bb6f52c7d933452c18dc00345c816ad1';
+const FIN_ITERATIONS = 100000;
+const FIN_SESSION_TTL = 7 * 24 * 60 * 60;
+
+function bytesToB64(bytes) {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s);
+}
+function b64ToBytes(b64) {
+  const s = atob(b64);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+function bytesToB64Url(bytes) {
+  return bytesToB64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function pbkdf2B64(password, saltB64, iterations) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: b64ToBytes(saltB64), iterations }, key, 256);
+  return bytesToB64(new Uint8Array(bits));
+}
+function timingSafeEqual(a, b) {
+  const x = String(a || ''), y = String(b || '');
+  let diff = x.length ^ y.length;
+  const len = Math.max(x.length, y.length);
+  for (let i = 0; i < len; i++) diff |= (x.charCodeAt(i) || 0) ^ (y.charCodeAt(i) || 0);
+  return diff === 0;
+}
+async function finIssueSession(env, id) {
+  const token = bytesToB64Url(crypto.getRandomValues(new Uint8Array(32)));
+  const exp = Math.floor(Date.now() / 1000) + FIN_SESSION_TTL;
+  await env.FIN_KV.put('fin:session:' + await sha256Hex(token),
+    JSON.stringify({ id, exp }), { expirationTtl: FIN_SESSION_TTL });
+  return { token, exp };
+}
+async function finAuthSession(request, env) {
+  const m = (request.headers.get('Authorization') || '').match(/^Bearer\s+(.+)$/);
+  if (!m) return null;
+  const key = 'fin:session:' + await sha256Hex(m[1].trim());
+  const raw = await env.FIN_KV.get(key);
+  if (!raw) return null;
+  let session;
+  try { session = JSON.parse(raw); } catch (e) { return null; }
+  if (!session || !session.exp || session.exp < Math.floor(Date.now() / 1000)) {
+    await env.FIN_KV.delete(key);
+    return null;
+  }
+  return { ...session, key };
+}
+function finValidatePortfolio(body) {
+  if (!body || typeof body !== 'object') return null;
+  const cash = Number(body.cash);
+  if (!isFinite(cash) || cash < 0 || cash > 1e12) return null;
+  if (!Array.isArray(body.holdings) || body.holdings.length > 50) return null;
+  const holdings = [];
+  for (const h of body.holdings) {
+    if (!h || typeof h !== 'object') return null;
+    const symbol = String(h.symbol || '').trim();
+    const name = String(h.name || '').trim().slice(0, 80);
+    const shares = Number(h.shares);
+    const buyPrice = Number(h.buyPrice);
+    if (!/^[A-Za-z0-9^.\-=]{1,15}$/.test(symbol)) return null;
+    if (!name) return null;
+    if (!isFinite(shares) || shares <= 0 || shares > 1e9) return null;
+    if (!isFinite(buyPrice) || buyPrice < 0 || buyPrice > 1e9) return null;
+    holdings.push({ symbol, name, shares, buyPrice });
+  }
+  return { cash, holdings };
+}
+
 export default {
   async fetch(request, env, ctx) {
     const cors = {
       'Access-Control-Allow-Origin': 'https://www.surge.f5.si',
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     };
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: cors });
     }
     const url = new URL(request.url);
+    // ファイナンス専用ログイン・保有（fin_register 等。fin_search / finance とは別）
+    const finAuthParam = ['fin_register', 'fin_login', 'fin_logout', 'fin_status', 'fin_portfolio', 'fin_password']
+      .find(k => url.searchParams.has(k));
+    if (finAuthParam) {
+      const finHeaders = { ...cors, 'Cache-Control': 'no-store' };
+      const finErr = (status, error) => Response.json({ error }, { status, headers: finHeaders });
+      if (!env || !env.FIN_KV) return finErr(503, 'not configured');
+      let body = null;
+      if (request.method === 'POST') {
+        try { body = await request.json(); } catch (e) { body = null; }
+      }
+      try {
+        if (finAuthParam === 'fin_status') {
+          if (request.method !== 'GET') return finErr(405, 'method not allowed');
+          const account = await env.FIN_KV.get('fin:account');
+          return Response.json({ registered: !!account }, { headers: finHeaders });
+        }
+        if (finAuthParam === 'fin_register') {
+          if (request.method !== 'POST') return finErr(405, 'method not allowed');
+          if (await env.FIN_KV.get('fin:account')) return finErr(409, 'already registered');
+          const id = String(body?.id || '');
+          const password = String(body?.password || '');
+          const setupCode = String(body?.setupCode || '');
+          if (!timingSafeEqual(await sha256Hex(setupCode), FIN_SETUP_HASH)) return finErr(403, 'invalid setup code');
+          if (!/^[A-Za-z0-9_-]{3,32}$/.test(id)) return finErr(400, 'invalid id');
+          if (password.length < 8 || password.length > 200) return finErr(400, 'invalid password');
+          const salt = bytesToB64(crypto.getRandomValues(new Uint8Array(16)));
+          const hash = await pbkdf2B64(password, salt, FIN_ITERATIONS);
+          await env.FIN_KV.put('fin:account', JSON.stringify({
+            id, salt, hash, iterations: FIN_ITERATIONS, createdAt: Math.floor(Date.now() / 1000),
+          }));
+          await env.FIN_KV.delete('fin:fail');
+          const session = await finIssueSession(env, id);
+          return Response.json({ ok: true, ...session }, { headers: finHeaders });
+        }
+        if (finAuthParam === 'fin_login') {
+          if (request.method !== 'POST') return finErr(405, 'method not allowed');
+          const now = Math.floor(Date.now() / 1000);
+          let fail = null;
+          try { fail = JSON.parse(await env.FIN_KV.get('fin:fail') || 'null'); } catch (e) { fail = null; }
+          if (fail && fail.lockedUntil && fail.lockedUntil > now) return finErr(429, 'locked');
+          if (fail && fail.lockedUntil && fail.lockedUntil <= now) {
+            fail = null;
+            await env.FIN_KV.delete('fin:fail');
+          }
+          const id = String(body?.id || '');
+          const password = String(body?.password || '');
+          let account = null;
+          try { account = JSON.parse(await env.FIN_KV.get('fin:account') || 'null'); } catch (e) { account = null; }
+          let ok = false;
+          if (account && account.salt && account.hash) {
+            const hash = await pbkdf2B64(password, account.salt, account.iterations || FIN_ITERATIONS);
+            ok = timingSafeEqual(id, account.id) && timingSafeEqual(hash, account.hash);
+          }
+          if (!ok) {
+            const count = ((fail && fail.count) || 0) + 1;
+            const record = { count, updatedAt: now };
+            if (count >= 5) record.lockedUntil = now + 15 * 60;
+            await env.FIN_KV.put('fin:fail', JSON.stringify(record), { expirationTtl: 3600 });
+            return finErr(count >= 5 ? 429 : 401, count >= 5 ? 'locked' : 'invalid credentials');
+          }
+          await env.FIN_KV.delete('fin:fail');
+          const session = await finIssueSession(env, account.id);
+          return Response.json({ ok: true, ...session }, { headers: finHeaders });
+        }
+        // 以降はログイン必須
+        const session = await finAuthSession(request, env);
+        if (!session) return finErr(401, 'unauthorized');
+        if (finAuthParam === 'fin_logout') {
+          if (request.method !== 'POST') return finErr(405, 'method not allowed');
+          await env.FIN_KV.delete(session.key);
+          return Response.json({ ok: true }, { headers: finHeaders });
+        }
+        if (finAuthParam === 'fin_portfolio' && request.method === 'GET') {
+          const raw = await env.FIN_KV.get('fin:portfolio');
+          let portfolio = { cash: 0, holdings: [] };
+          if (raw) {
+            try {
+              const parsed = finValidatePortfolio(JSON.parse(raw));
+              if (parsed) portfolio = parsed;
+            } catch (e) { /* 壊れた値は空として返す */ }
+          }
+          return Response.json(portfolio, { headers: finHeaders });
+        }
+        if (finAuthParam === 'fin_portfolio' && request.method === 'POST') {
+          const portfolio = finValidatePortfolio(body);
+          if (!portfolio) return finErr(400, 'invalid portfolio');
+          await env.FIN_KV.put('fin:portfolio', JSON.stringify(portfolio));
+          return Response.json({ ok: true, ...portfolio }, { headers: finHeaders });
+        }
+        if (finAuthParam === 'fin_password') {
+          if (request.method !== 'POST') return finErr(405, 'method not allowed');
+          const currentPassword = String(body?.currentPassword || '');
+          const newPassword = String(body?.newPassword || '');
+          if (newPassword.length < 8 || newPassword.length > 200) return finErr(400, 'invalid password');
+          let account = null;
+          try { account = JSON.parse(await env.FIN_KV.get('fin:account') || 'null'); } catch (e) { account = null; }
+          if (!account) return finErr(401, 'unauthorized');
+          const currentHash = await pbkdf2B64(currentPassword, account.salt, account.iterations || FIN_ITERATIONS);
+          if (!timingSafeEqual(currentHash, account.hash)) return finErr(401, 'invalid credentials');
+          const salt = bytesToB64(crypto.getRandomValues(new Uint8Array(16)));
+          account.salt = salt;
+          account.hash = await pbkdf2B64(newPassword, salt, FIN_ITERATIONS);
+          account.iterations = FIN_ITERATIONS;
+          await env.FIN_KV.put('fin:account', JSON.stringify(account));
+          // 他のセッションは無効化する（今のセッションだけ残す）
+          try {
+            if (env.FIN_KV.list) {
+              const listed = await env.FIN_KV.list({ prefix: 'fin:session:' });
+              for (const k of (listed.keys || [])) {
+                if (k.name !== session.key) await env.FIN_KV.delete(k.name);
+              }
+            }
+          } catch (e) { /* 一覧が取れなくても変更自体は完了 */ }
+          return Response.json({ ok: true }, { headers: finHeaders });
+        }
+        return finErr(405, 'method not allowed');
+      } catch (e) {
+        return finErr(500, 'error');
+      }
+    }
+    const finance = url.searchParams.get('finance') || '';
+    if (finance) {
+      try {
+        const symbols = [...new Set(finance.split(',').map(s => s.trim()).filter(s => /^[A-Za-z0-9^.\-=]{1,15}$/.test(s)))].slice(0, 24);
+        if (!symbols.length) throw new Error('bad symbols');
+        const rangeParam = url.searchParams.get('range') || '1d';
+        const range = ['1d', '5d', '1mo', '6mo', '1y'].includes(rangeParam) ? rangeParam : '1d';
+        const r = await fetchFinance(symbols, range);
+        return Response.json(r, { headers: { ...cors, 'Cache-Control': 'public, max-age=60' } });
+      } catch (e) {
+        return Response.json({ error: 'finance unavailable' }, { status: 502, headers: cors });
+      }
+    }
+    const finSearch = url.searchParams.get('fin_search') || '';
+    if (finSearch) {
+      try {
+        const r = await searchFinance(finSearch.slice(0, 60));
+        return Response.json(r, { headers: { ...cors, 'Cache-Control': 'public, max-age=3600' } });
+      } catch (e) {
+        return Response.json({ error: 'fin search unavailable', items: [] }, { status: 502, headers: cors });
+      }
+    }
     const delayDetail = url.searchParams.get('delay_detail') || '';
     if (delayDetail) {
       try {
