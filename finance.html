@@ -140,7 +140,7 @@ table.pf th{background:#f4f8fb;color:var(--navy2);font-size:12px}
 table.pf th:first-child,table.pf td:first-child{text-align:left}
 table.pf .hn{font-weight:800;font-size:13.5px}
 table.pf .hc{font-size:11.5px;color:var(--muted);font-weight:600}
-table.pf .rowbtn{border:none;background:none;color:var(--navy2);font-weight:800;cursor:pointer;padding:5px 6px;font-size:12.5px}
+table.pf .rowbtn{border:none;background:none;color:var(--navy2);font-weight:800;cursor:pointer;padding:5px 6px;font-size:12.5px;white-space:nowrap}
 .pf-actions{display:flex;gap:8px;flex-wrap:wrap;padding:14px 18px;border-top:1px solid #edf1f5}
 .pf-actions button{border:1px solid var(--navy2);background:var(--card);color:var(--navy2);border-radius:999px;padding:9px 17px;font-weight:800;font-size:13px;cursor:pointer}
 .pf-actions button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -723,10 +723,21 @@ function pfNext(overrides){
   if(overrides) Object.keys(overrides).forEach(k=>{ next[k]=overrides[k]; });
   return next;
 }
+/* 売却の計算（現金は常に追加。追加時の控除設定とは独立） */
+function pfSellResult(holding,sellShares,sellPrice,cash){
+  if(!holding) return {error:'売却する銘柄が見つかりませんでした。開き直して試してください。'};
+  if(!isFinite(sellShares)||sellShares<=0) return {error:'売る株数は0より大きい数で入力してください。'};
+  if(sellShares>Number(holding.shares)+1e-9) return {error:'保有株数（'+Number(holding.shares).toLocaleString('ja-JP')+'株）を超える株数は売れません。'};
+  if(!isFinite(sellPrice)||sellPrice<=0) return {error:'売値は0より大きい金額で入力してください。'};
+  const proceeds=Math.round(sellShares*sellPrice);
+  const realized=proceeds-Math.round(Number(holding.buyPrice)*sellShares);
+  const remaining=Math.round((Number(holding.shares)-sellShares)*1e6)/1e6;
+  return {proceeds:proceeds,realized:realized,remaining:remaining,cashAfter:(Number(cash)||0)+proceeds};
+}
 function pfSettingHtml(){
   return '<div class="pf-setting"><div class="pf-setting-main">'
     +'<div class="pf-setting-t">保有を追加したら現金から引く</div>'
-    +'<div class="pf-setting-d">新規追加の時だけ、購入額（株数×買値）を現金から引きます。編集・削除では現金は動きません。</div></div>'
+    +'<div class="pf-setting-d">新規追加の時だけ、購入額（株数×買値）を現金から引きます。編集・削除では現金は動きません。売却では売却額が現金に加わります。</div></div>'
     +'<label class="pf-switch" aria-label="保有を追加したら現金から引く">'
     +'<input type="checkbox" id="pf-deduct-toggle"'+(pfDeductOn()?' checked':'')+'><span></span></label></div>';
 }
@@ -928,7 +939,8 @@ function renderPortfolio(){
       +'<td class="'+dayCls+'">'+(has?fmtPct(q.changePercent):'—')+'</td>'
       +'<td>'+(value!=null?'<span class="price-flash-target" data-flash-symbol="'+esc(h.symbol)+'">'+fmtYen(value)+'</span>':'—')+'</td>'
       +'<td class="'+cls+'">'+(pnl!=null?fmtYen(pnl,true)+'<br><span style="font-size:11.5px">'+fmtPct(pnlPct)+'</span>':'—')+'</td>'
-      +'<td><button type="button" class="rowbtn" data-pf-edit="'+i+'">編集</button>'
+      +'<td><button type="button" class="rowbtn" data-pf-sell="'+i+'">売る</button>'
+      +'<button type="button" class="rowbtn" data-pf-edit="'+i+'">編集</button>'
       +'<button type="button" class="rowbtn" data-pf-del="'+i+'">削除</button></td>'
       +'</tr>';
   }).join('');
@@ -964,6 +976,12 @@ function renderPortfolio(){
       if(h) selectSymbol(h.symbol,h.name,true);
     });
   });
+  document.querySelectorAll('[data-pf-sell]').forEach(b=>{
+    b.addEventListener('click',()=>{
+      pfEdit={type:'sell',index:Number(b.dataset.pfSell)};
+      renderPfEditor();
+    });
+  });
   document.querySelectorAll('[data-pf-edit]').forEach(b=>{
     b.addEventListener('click',()=>{
       const i=Number(b.dataset.pfEdit),h=pfData.holdings[i];
@@ -974,7 +992,7 @@ function renderPortfolio(){
   document.querySelectorAll('[data-pf-del]').forEach(b=>{
     b.addEventListener('click',async()=>{
       const i=Number(b.dataset.pfDel),h=pfData.holdings[i];
-      if(!confirm('「'+h.name+'」を保有から削除しますか？')) return;
+      if(!confirm('「'+h.name+'」を保有から削除しますか？\n削除では現金は増えません。売却して現金にしたい場合は「売る」を使ってください。')) return;
       const next=pfNext({holdings:pfData.holdings.filter((_,j)=>j!==i)});
       await savePortfolio(next);
     });
@@ -1026,6 +1044,64 @@ function renderPfEditor(){
         if(r&&r.status===401&&r.data&&r.data.error==='unauthorized') return pfSessionExpired();
         showFormError('pf-editor-err',pfErrorText(r&&r.status,r&&r.data));
       }
+    });
+    return;
+  }
+  if(pfEdit.type==='sell'){
+    const h=pfData.holdings[pfEdit.index];
+    if(!h){ pfEdit=null; renderPortfolio(); return; }
+    const q=pfQuotes[h.symbol];
+    const curPrice=(q&&!q.error&&q.price!=null)?q.price:'';
+    box.innerHTML='<form class="pf-editor" id="pf-sell-form"><h3>売る：'+esc(h.name)+'</h3>'
+      +'<div class="pf-cash-preview" style="margin-top:0">売ると売却額が現金に加わります（現金が増えない「削除」とは違います）。保有 '+Number(h.shares).toLocaleString('ja-JP')+'株・買値 '+fmt(h.symbol,h.buyPrice)+'円</div>'
+      +'<div class="pf-grid">'
+      +'<label>売る株数<input id="pf-sell-shares" type="number" inputmode="decimal" min="0" step="any" value="'+esc(h.shares)+'" required></label>'
+      +'<label>売値（円）<span style="font-weight:400;color:var(--muted)">　現在値が入ります。変更もできます</span>'
+      +'<input id="pf-sell-price" type="number" inputmode="decimal" min="0" step="any" placeholder="現在値を取得中…" value="'+esc(curPrice)+'" required></label>'
+      +'</div>'
+      +'<div class="pf-cash-preview" id="pf-sell-preview" aria-live="polite"></div>'
+      +'<div class="formerr" id="pf-editor-err" role="alert"></div>'
+      +'<div class="pf-actions" style="padding-left:0;padding-right:0;border-top:none">'
+      +'<button type="submit" class="primary">売る</button><button type="button" id="pf-cancel">キャンセル</button></div></form>';
+    $('pf-cancel').addEventListener('click',()=>{ pfEdit=null; renderPortfolio(); });
+    let pfSellTouched=false,pfSellAuto=false;
+    function updateSellPreview(){
+      const el=$('pf-sell-preview');
+      if(!el) return;
+      const sharesRaw=$('pf-sell-shares').value.trim(),priceRaw=$('pf-sell-price').value.trim();
+      if(!sharesRaw||!priceRaw){ el.textContent='売る株数と売値を入れると、売却額と売却後の現金がここに出ます。'; return; }
+      const r=pfSellResult(h,Number(sharesRaw),Number(priceRaw),pfData.cash);
+      if(r.error){ el.textContent=r.error; return; }
+      const cls=dirClass(r.realized);
+      el.innerHTML='売却額 '+fmtYen(r.proceeds)+' を現金に加えます。売却後の現金：'+fmtYen(r.cashAfter)
+        +'<br>確定損益：<span class="'+cls+'" style="font-weight:700">'+arrow(r.realized)+' '+fmtYen(r.realized,true)+'</span>'
+        +(r.remaining>0?'（残り '+r.remaining.toLocaleString('ja-JP')+'株）':'（全株売却で保有から消えます）');
+    }
+    $('pf-sell-shares').addEventListener('input',updateSellPreview);
+    $('pf-sell-price').addEventListener('input',()=>{ if(!pfSellAuto) pfSellTouched=true; updateSellPreview(); });
+    updateSellPreview();
+    if(curPrice===''){
+      (async()=>{
+        try{
+          const data=await fetchFinance([h.symbol],'1d');
+          const it=(data.items||[])[0];
+          if(!it||it.price==null||pfSellTouched||!$('pf-sell-price')) return;
+          pfSellAuto=true;
+          $('pf-sell-price').value=it.price;
+          pfSellAuto=false;
+          updateSellPreview();
+        }catch(e){ /* 取得できなければ手入力 */ }
+        if($('pf-sell-price')&&!$('pf-sell-price').value) $('pf-sell-price').placeholder='売値を入力してください';
+      })();
+    }
+    $('pf-sell-form').addEventListener('submit',async e=>{
+      e.preventDefault();
+      const r=pfSellResult(h,Number($('pf-sell-shares').value),Number($('pf-sell-price').value),pfData.cash);
+      if(r.error) return showFormError('pf-editor-err',r.error);
+      const holdings=pfData.holdings.slice();
+      if(r.remaining>0) holdings[pfEdit.index]={symbol:h.symbol,name:h.name,shares:r.remaining,buyPrice:h.buyPrice};
+      else holdings.splice(pfEdit.index,1);
+      await savePortfolio(pfNext({cash:r.cashAfter,holdings:holdings}));
     });
     return;
   }
