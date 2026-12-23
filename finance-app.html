@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SURGEファイナンス</title>
+<meta name="description" content="SURGEファイナンス アプリ版。株価・為替・指数・経済ニュース・ポートフォリオ。">
+<link rel="manifest" href="finance-app.webmanifest">
+<link rel="apple-touch-icon" href="img/finance-icon-192.png">
+<link rel="icon" type="image/png" href="img/finance-icon-192.png">
+<meta name="theme-color" content="#0b2a4a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ファイナンス">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --navy:#0b2a4a;--navy2:#123a63;--accent:#0e7c6b;--gold:#c9a227;
+  --bg:#f2f5f8;--card:#fff;--ink:#1c2733;--muted:#68737f;--line:#e1e8ef;
+  --up:#d93025;--down:#1a73e8;--soft:#f4f8fb;
+  --tabh:60px;
+}
+html{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14.5px;overflow-x:hidden;-webkit-text-size-adjust:100%}
+a{color:var(--navy2);text-decoration:none}
+button{font:inherit}
+.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--muted)}
+
+/* ヘッダー */
+.appbar{position:sticky;top:0;z-index:100;background:var(--navy);color:#fff;padding-top:env(safe-area-inset-top)}
+.appbar-in{max-width:760px;margin:0 auto;padding:12px 16px 12px}
+.appbar-row{display:flex;align-items:center;gap:12px;min-height:34px}
+.backbtn{display:none;align-items:center;gap:2px;border:none;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:8px 14px 8px 10px;font-size:14px;font-weight:800;cursor:pointer;min-height:40px}
+body[data-view="detail"] .backbtn{display:inline-flex}
+.apptitle{font-size:19px;font-weight:900;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apptitle small{display:block;font-size:11px;font-weight:600;opacity:.85;letter-spacing:.06em}
+.appupdated{margin-left:auto;font-size:11.5px;opacity:.88;white-space:nowrap;font-variant-numeric:tabular-nums}
+.searchbox{position:relative;margin-top:10px}
+body[data-view="news"] .searchbox,body[data-view="portfolio"] .searchbox{display:none}
+.searchrow{display:flex;background:#fff;border-radius:12px;overflow:hidden}
+.searchrow input{flex:1;border:none;outline:none;padding:13px 14px;font-size:16px;min-width:0;color:#1c2733;background:#fff}
+.searchrow button{border:none;background:var(--accent);color:#fff;font-weight:800;padding:0 20px;font-size:15px;cursor:pointer;min-height:48px}
+.suggest{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 10px 32px rgba(11,42,74,.28);overflow:hidden;display:none;z-index:200;max-height:55vh;overflow-y:auto}
+.suggest button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);padding:15px 16px;cursor:pointer;color:var(--ink);min-height:54px}
+.suggest button:last-child{border-bottom:none}
+.suggest .sn{font-size:15px;font-weight:700;flex:1;min-width:0}
+.suggest .sc{font-size:12.5px;color:var(--muted);font-weight:700;white-space:nowrap}
+.suggest .none{padding:15px 16px;color:var(--muted);font-size:13.5px}
+
+/* 画面 */
+main{max-width:760px;margin:0 auto;padding:16px 14px calc(var(--tabh) + env(safe-area-inset-bottom) + 26px)}
+.view{display:none}
+.view.on{display:block;animation:fadein .16s ease}
+@keyframes fadein{from{opacity:.35}to{opacity:1}}
+.sect{font-size:16px;font-weight:900;margin:22px 4px 10px;display:flex;align-items:baseline;gap:10px}
+.sect:first-child{margin-top:2px}
+.sect small{font-size:12px;color:var(--muted);font-weight:600}
+.sect .right{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.note{color:var(--muted);font-size:12px;line-height:1.9;margin:18px 4px 0}
+.empty{padding:28px 18px;text-align:center;color:var(--muted);line-height:1.9;font-size:13.5px}
+.errbox{padding:26px 18px;text-align:center;color:var(--muted);line-height:1.8}
+.errbox button{margin-top:10px;border:1px solid var(--navy2);background:var(--card);color:var(--navy2);border-radius:999px;padding:11px 24px;font-weight:800;cursor:pointer;min-height:46px}
+.privnote{padding:11px 16px;background:var(--soft);border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);line-height:1.7}
+
+/* スケルトン */
+.skel{border-radius:12px;background:linear-gradient(100deg,var(--line) 40%,var(--soft) 50%,var(--line) 60%);background-size:200% 100%;animation:skel 1.2s infinite}
+@keyframes skel{from{background-position:120% 0}to{background-position:-80% 0}}
+.skelgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:640px){.skelgrid{grid-template-columns:repeat(4,1fr)}}
+.skelgrid .skel{height:112px}
+.skelrows .skel{height:64px;margin-bottom:10px}
+
+/* 主要指標 */
+.idxgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:640px){.idxgrid{grid-template-columns:repeat(4,1fr)}}
+.idx{padding:14px 14px 10px;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;color:var(--ink);min-width:0;min-height:112px}
+.idx:active{background:var(--soft)}
+.idx .n{font-size:13px;font-weight:800;color:var(--navy2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idx .p{font-size:20px;font-weight:900;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.idx .c{font-size:12.5px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.idx svg{width:100%;height:28px;display:block;margin-top:7px}
+
+/* ウォッチリスト */
+.watchrow{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:none;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;color:var(--ink);min-height:64px}
+.watchrow:last-child{border-bottom:none}
+.watchrow:active{background:var(--soft)}
+.watchrow .wn{flex:1;min-width:0}
+.watchrow .wn .a{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.watchrow .wn .b{font-size:12px;color:var(--muted);font-weight:600}
+.watchrow svg{width:68px;height:26px;flex:none}
+@media(max-width:420px){.watchrow svg{display:none}}
+.watchrow .wp{text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.watchrow .wp .a{font-size:16px;font-weight:900}
+.watchrow .wp .b{font-size:12px;font-weight:800}
+.watchrow .del{flex:none;border:none;background:none;color:var(--muted);font-size:17px;cursor:pointer;padding:10px 6px;min-width:40px;min-height:44px}
+
+/* 詳細 */
+.detail-head{padding:18px 18px 6px;display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.detail-head .dn{font-size:21px;font-weight:900}
+.detail-head .dc{font-size:13px;color:var(--muted);font-weight:700;margin-top:2px}
+.watchbtn{margin-left:auto;border:1px solid var(--accent);background:var(--card);color:var(--accent);border-radius:999px;padding:10px 18px;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap;min-height:44px}
+.watchbtn.on{background:var(--accent);color:#fff}
+.bigprice{padding:2px 18px 0;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.bigprice .p{font-size:38px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.bigprice .c{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.bigprice .t{font-size:12px;color:var(--muted)}
+.rangebtns{display:flex;gap:6px;padding:14px 18px 4px;flex-wrap:wrap}
+.rangebtns button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 17px;font-weight:800;font-size:13.5px;cursor:pointer;color:var(--muted);min-height:42px}
+.rangebtns button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chartbox{padding:10px 12px 4px}
+.chartbox svg{width:100%;height:auto;display:block}
+.chartwrap{position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.chartline{position:absolute;top:0;bottom:0;width:1px;background:#8a97a5;display:none;pointer-events:none}
+.chartdot{position:absolute;width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid var(--navy2);display:none;pointer-events:none;transform:translate(-50%,-50%);box-sizing:border-box}
+.charttip{position:absolute;display:none;pointer-events:none;transform:translate(-50%,calc(-100% - 14px));background:#10243c;color:#fff;border-radius:9px;padding:7px 11px;font-size:12px;line-height:1.45;white-space:nowrap;text-align:center;box-shadow:0 4px 14px rgba(16,36,60,.3);z-index:3}
+.charttip b{font-size:15px;font-variant-numeric:tabular-nums}
+.chartaxis{display:flex;justify-content:space-between;padding:2px 18px 12px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{padding:12px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.stat .k{font-size:12px;color:var(--muted);font-weight:700}
+.stat .v{font-size:16px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.holding-h{border-top:1px solid var(--line);padding:15px 18px 4px;font-weight:900;font-size:15.5px}
+
+/* ニュース */
+.newsitem{display:flex;gap:12px;padding:15px 16px;border-bottom:1px solid var(--line);align-items:flex-start;min-height:70px}
+.newsitem:last-child{border-bottom:none}
+.newsitem:active{background:var(--soft)}
+.newsitem img{width:78px;height:54px;object-fit:cover;border-radius:9px;flex:none;background:var(--soft)}
+.newsitem .nt{font-size:14.5px;font-weight:700;line-height:1.55;color:var(--ink)}
+.newsitem .nm{font-size:12px;color:var(--muted);margin-top:4px}
+.newsitem.read .nt{color:var(--muted)}
+
+/* 認証・フォーム */
+.authform{padding:24px 20px 26px;max-width:460px;margin:0 auto}
+.authform .lock{width:54px;height:54px;margin:0 auto 12px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center}
+.authform .lt{font-size:17px;font-weight:900;text-align:center}
+.authform .ld{font-size:13px;color:var(--muted);line-height:1.8;margin:8px 0 8px;text-align:center}
+.authform label{display:block;font-size:12.5px;font-weight:800;color:var(--navy2);margin:15px 0 6px}
+.authform input{width:100%;border:1px solid var(--line);border-radius:11px;padding:13px;font-size:16px;background:var(--card);color:var(--ink);outline:none;min-height:50px}
+.authform input:focus{border-color:var(--accent)}
+.authform .submit{width:100%;margin-top:22px;border:none;background:var(--navy);color:#fff;border-radius:999px;padding:14px;font-size:15.5px;font-weight:800;cursor:pointer;min-height:52px}
+.authform .submit:disabled{opacity:.55}
+.authform .switch{margin-top:16px;text-align:center;font-size:13.5px;color:var(--muted)}
+.authform .switch button{border:none;background:none;padding:8px 4px;font-size:13.5px;font-weight:800;color:var(--accent);cursor:pointer;text-decoration:underline;min-height:40px}
+.formerr{display:none;margin-top:14px;background:#fdecec;color:#8c1d18;border:1px solid #f3b8b8;border-radius:10px;padding:11px 13px;font-size:13px;line-height:1.7}
+
+/* ポートフォリオ */
+.pf-summary{display:grid;grid-template-columns:repeat(2,1fr)}
+@media(min-width:640px){.pf-summary{grid-template-columns:repeat(4,1fr)}}
+.holdcard{padding:15px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.holdcard:last-child{border-bottom:none}
+.holdcard:active{background:var(--soft)}
+.hold-top{display:flex;align-items:baseline;gap:10px}
+.hold-top .hn{font-size:15.5px;font-weight:900;color:var(--navy2);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hold-top .hp{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hold-sub{display:flex;gap:14px;flex-wrap:wrap;margin-top:5px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hold-sub b{color:var(--ink)}
+.hold-pnl{display:flex;align-items:center;gap:10px;margin-top:9px;font-variant-numeric:tabular-nums}
+.hold-pnl .amt{font-size:16px;font-weight:900}
+.hold-pnl .pct{font-size:13px;font-weight:800}
+.hold-pnl .sp{flex:1}
+.rowbtn{border:1px solid var(--line);background:var(--card);color:var(--navy2);font-weight:800;cursor:pointer;padding:8px 15px;font-size:13px;border-radius:999px;min-height:40px}
+.pf-actions{display:flex;gap:8px;flex-wrap:wrap;padding:15px 16px}
+.pf-actions button{border:1px solid var(--navy2);background:var(--card);color:var(--navy2);border-radius:999px;padding:11px 18px;font-weight:800;font-size:13.5px;cursor:pointer;min-height:46px}
+.pf-actions button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.pf-editor{padding:17px 16px;border-top:1px solid var(--line);background:var(--soft)}
+.pf-editor h3{margin:0 0 6px;font-size:15.5px}
+.pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+@media(max-width:560px){.pf-grid{grid-template-columns:1fr}}
+.pf-grid label{display:block;font-size:12.5px;font-weight:800;color:var(--navy2);margin-top:10px}
+.pf-grid input{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:11px;padding:12px;font-size:16px;background:var(--card);color:var(--ink);outline:none;min-height:50px}
+.pf-suggest{position:relative;display:block}
+.pf-suggest .suggest{top:calc(100% + 4px)}
+
+/* ホーム画面追加の案内 */
+.installhint{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;margin-top:20px;font-size:13px;line-height:1.75;color:var(--muted)}
+.installhint img{width:44px;height:44px;border-radius:10px;flex:none}
+.installhint b{color:var(--ink)}
+.installhint .x{margin-left:auto;border:none;background:none;color:var(--muted);font-size:16px;cursor:pointer;padding:8px;min-width:40px;min-height:40px;flex:none}
+
+/* 下タブ */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:100;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar-in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);height:var(--tabh)}
+.tabbar button{border:none;background:none;cursor:pointer;color:var(--muted);font-size:11.5px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:var(--tabh)}
+.tabbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button.on{color:var(--navy2)}
+
+@media(prefers-color-scheme:dark){
+  :root{--bg:#10161d;--card:#1a222c;--ink:#e8edf2;--muted:#93a1af;--line:#2b3644;--navy2:#7fb2e0;--soft:#161f29}
+  .appbar{background:#0d2138}
+  .rangebtns button.on{background:#2c5d8f;border-color:#2c5d8f}
+  .authform .submit{background:#2c5d8f}
+  .formerr{background:#3a2023;color:#f3b8b8;border-color:#5c3036}
+  .tabbar{background:#141c25}
+  .tabbar button.on{color:#9fc3e8}
+  .skel{background:linear-gradient(100deg,#232f3d 40%,#1a222c 50%,#232f3d 60%);background-size:200% 100%}
+}
+</style>
+</head>
+<body data-view="home">
+<header class="appbar"><div class="appbar-in">
+  <div class="appbar-row">
+    <button type="button" class="backbtn" id="backbtn" aria-label="戻る">‹ 戻る</button>
+    <div class="apptitle">SURGEファイナンス<small id="appsub">株価・為替・指数</small></div>
+    <div class="appupdated" id="updated"></div>
+  </div>
+  <div class="searchbox">
+    <div class="searchrow">
+      <input id="q" type="search" placeholder="証券コード・会社名で検索" autocomplete="off" enterkeyhint="search">
+      <button id="qbtn" type="button">検索</button>
+    </div>
+    <div class="suggest" id="suggest"></div>
+  </div>
+</div></header>
+
+<main>
+  <!-- ホーム -->
+  <section class="view on" id="view-home">
+    <div class="sect">主要指標<small>タップで詳細</small></div>
+    <div id="idxwrap"><div class="skelgrid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
+    <div class="sect">ウォッチリスト<small>気になる銘柄を登録</small></div>
+    <div class="card"><div id="watchlist"><div class="empty">読み込み中…</div></div>
+      <div class="privnote">ウォッチリストはこの端末の中だけに保存されます。サーバーには送信されず、他の人には見えません。</div>
+    </div>
+    <div id="installhint"></div>
+    <p class="note">出典：Yahoo!ファイナンス。価格は表示が遅れる場合があります。TOPIXは指数そのものではなく、TOPIX連動ETF（1306）の価格を表示しています。投資判断は自己責任でお願いします。</p>
+  </section>
+
+  <!-- 銘柄詳細 -->
+  <section class="view" id="view-detail">
+    <div class="card" id="detailcard"><div class="skelrows" style="padding:18px"><div class="skel"></div><div class="skel"></div><div class="skel" style="height:180px"></div></div></div>
+    <p class="note">出典：Yahoo!ファイナンス。価格は表示が遅れる場合があります。投資判断は自己責任でお願いします。</p>
+  </section>
+
+  <!-- ニュース -->
+  <section class="view" id="view-news">
+    <div class="sect">経済ニュース<small>SURGEニュースと同じ記事表示</small><span class="right" id="news-updated"></span></div>
+    <div class="card"><div id="news"><div class="skelrows" style="padding:14px"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div></div>
+  </section>
+
+  <!-- ポートフォリオ -->
+  <section class="view" id="view-portfolio">
+    <div class="sect">マイポートフォリオ<small>ログイン必須</small><span class="right" id="pf-updated"></span></div>
+    <div class="card"><div id="portfolio"><div class="empty">読み込み中…</div></div>
+      <div class="privnote">保有銘柄や損益は、ファイナンス専用IDでログインした本人だけに表示されます。公開ページには表示されません。</div>
+    </div>
+    <p class="note">出典：Yahoo!ファイナンス。価格は表示が遅れる場合があります。投資判断は自己責任でお願いします。</p>
+  </section>
+</main>
+
+<nav class="tabbar"><div class="tabbar-in">
+  <button type="button" data-tab="home" class="on">
+    <svg viewBox="0 0 24 24"><path d="M3 19h18"/><path d="M4 16l4.5-5 3.5 3L17 8"/><path d="M14.5 8H17v2.5"/></svg>
+    ホーム
+  </button>
+  <button type="button" data-tab="news">
+    <svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h2a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7M7 17h4"/></svg>
+    ニュース
+  </button>
+  <button type="button" data-tab="portfolio">
+    <svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 10h16"/><circle cx="16.5" cy="14.5" r="1.1" fill="currentColor" stroke="none"/></svg>
+    ポートフォリオ
+  </button>
+</div></nav>
+
+<script>
+'use strict';
+const API='https://surge-search.proluce.workers.dev/';
+const INDICES=[
+  {symbol:'^N225',label:'日経平均'},
+  {symbol:'1306.T',label:'TOPIX連動ETF'},
+  {symbol:'^DJI',label:'NYダウ'},
+  {symbol:'^IXIC',label:'ナスダック'},
+  {symbol:'^GSPC',label:'S&P500'},
+  {symbol:'USDJPY=X',label:'ドル円'},
+  {symbol:'EURJPY=X',label:'ユーロ円'},
+  {symbol:'BTC-JPY',label:'ビットコイン'}
+];
+const KNOWN={}; INDICES.forEach(i=>KNOWN[i.symbol]=i.label);
+const RANGES=[['1d','1日'],['5d','1週間'],['1mo','1か月'],['6mo','6か月'],['1y','1年']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let watch=[];
+try{ watch=JSON.parse(localStorage.getItem('surge_fin_watch')||'[]'); if(!Array.isArray(watch)) watch=[]; }catch(e){ watch=[]; }
+let cur={symbol:'^N225',name:'日経平均',range:'1d'};
+let currentView='home',prevTab='home';
+let scrubbing=false;
+let boardBySym={};
+let newsLoaded=false,pfInited=false;
+
+/* ---- キャッシュ（起動直後に前回データを即表示） ---- */
+const CACHE_KEY='surge_fin_app_cache_v1';
+let cache={};
+try{ cache=JSON.parse(localStorage.getItem(CACHE_KEY)||'{}')||{}; }catch(e){ cache={}; }
+let cacheTimer=null;
+function saveCache(){
+  clearTimeout(cacheTimer);
+  cacheTimer=setTimeout(()=>{ try{ localStorage.setItem(CACHE_KEY,JSON.stringify(cache)); }catch(e){} },300);
+}
+
+/* ---- 表示ユーティリティ（finance.htmlと共通） ---- */
+function decimals(symbol,price){
+  if(symbol.endsWith('=X')) return 3;
+  if(symbol==='BTC-JPY') return 0;
+  if(symbol.startsWith('^')) return 2;
+  if(symbol.endsWith('.T')) return (price!=null&&Math.abs(price)<1000)?1:0;
+  return 2;
+}
+function fmt(symbol,v,signed){
+  if(v==null||!isFinite(v)) return '—';
+  const d=decimals(symbol,v);
+  const s=Math.abs(v).toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d});
+  if(v<0) return '-'+s;
+  return (signed&&v>0?'+':'')+s;
+}
+function fmtPct(v){
+  if(v==null||!isFinite(v)) return '—';
+  return (v>0?'+':'')+v.toFixed(2)+'%';
+}
+function fmtYen(v,signed){
+  if(v==null||!isFinite(v)) return '—';
+  const s=Math.round(Math.abs(v)).toLocaleString('ja-JP');
+  if(v<0) return '-'+s+'円';
+  return (signed&&v>0?'+':'')+s+'円';
+}
+function dirClass(v){ return v==null||v===0?'flat':(v>0?'up':'down'); }
+function arrow(v){ return v==null||v===0?'':(v>0?'▲':'▼'); }
+function fmtTimeJST(sec,withDate){
+  if(!sec) return '';
+  const d=new Date(sec*1000);
+  const o={timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hour12:false};
+  if(withDate){ o.month='numeric'; o.day='numeric'; }
+  return d.toLocaleString('ja-JP',o);
+}
+function fmtDateJST(sec){
+  if(!sec) return '';
+  return new Date(sec*1000).toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric',day:'numeric'});
+}
+function spark(points,cls,w,h){
+  if(!points||points.length<2) return '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"></svg>';
+  const vals=points.map(p=>p[1]);
+  const min=Math.min.apply(null,vals),max=Math.max.apply(null,vals),span=(max-min)||1;
+  const pts=points.map((p,i)=>{
+    const x=(i/(points.length-1))*w;
+    const y=h-2-((p[1]-min)/span)*(h-4);
+    return x.toFixed(1)+','+y.toFixed(1);
+  }).join(' ');
+  const color=cls==='up'?'#d93025':(cls==='down'?'#1a73e8':'#93a1af');
+  return '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+}
+async function fetchFinance(symbols,range){
+  const u=API+'?'+new URLSearchParams({finance:symbols.join(','),range:range||'1d'});
+  const res=await fetch(u);
+  if(!res.ok) throw new Error('http '+res.status);
+  return res.json();
+}
+
+/* ---- 画面遷移 ---- */
+function showView(view){
+  currentView=view;
+  document.body.dataset.view=view;
+  ['home','detail','news','portfolio'].forEach(v=>{
+    $('view-'+v).classList.toggle('on',v===view);
+  });
+  document.querySelectorAll('.tabbar button').forEach(b=>{
+    b.classList.toggle('on',b.dataset.tab===(view==='detail'?prevTab:view));
+  });
+  const subs={home:'株価・為替・指数',detail:cur.name,news:'経済ニュース',portfolio:'マイポートフォリオ'};
+  $('appsub').textContent=subs[view]||'';
+  window.scrollTo(0,0);
+  if(view==='news'&&!newsLoaded){ newsLoaded=true; loadNews(); }
+  if(view==='portfolio'&&!pfInited){ pfInited=true; initPortfolio(); }
+}
+document.querySelectorAll('.tabbar button').forEach(b=>{
+  b.addEventListener('click',()=>{ prevTab=b.dataset.tab; showView(b.dataset.tab); });
+});
+$('backbtn').addEventListener('click',()=>showView(prevTab));
+function selectSymbol(symbol,name){
+  cur.symbol=symbol;
+  cur.name=name||KNOWN[symbol]||symbol;
+  document.title=cur.name+' | SURGEファイナンス';
+  if(currentView!=='detail') prevTab=currentView;
+  showView('detail');
+  loadDetail();
+}
+
+/* ---- ホーム：主要指標＋ウォッチリスト ---- */
+function renderBoard(data){
+  boardBySym={};
+  (data.items||[]).forEach(it=>boardBySym[it.symbol]=it);
+  $('idxwrap').innerHTML='<div class="idxgrid">'+INDICES.map(idx=>{
+    const it=boardBySym[idx.symbol];
+    if(!it||it.error||it.price==null){
+      return '<button type="button" class="idx" data-sym="'+esc(idx.symbol)+'" data-name="'+esc(idx.label)+'"><div class="n">'+esc(idx.label)+'</div><div class="p flat">—</div><div class="c flat">取得できません</div></button>';
+    }
+    const cls=dirClass(it.change);
+    return '<button type="button" class="idx" data-sym="'+esc(idx.symbol)+'" data-name="'+esc(idx.label)+'">'
+      +'<div class="n">'+esc(idx.label)+'</div>'
+      +'<div class="p">'+fmt(idx.symbol,it.price)+'</div>'
+      +'<div class="c '+cls+'">'+arrow(it.change)+' '+fmt(idx.symbol,it.change,true)+'（'+fmtPct(it.changePercent)+'）</div>'
+      +spark(it.points,cls,100,28)+'</button>';
+  }).join('')+'</div>';
+  document.querySelectorAll('#idxwrap .idx').forEach(b=>{
+    b.addEventListener('click',()=>selectSymbol(b.dataset.sym,b.dataset.name));
+  });
+  renderWatch();
+  if(data.fetchedAt) $('updated').textContent=fmtTimeJST(data.fetchedAt)+' 更新';
+}
+async function loadBoard(){
+  const symbols=INDICES.map(i=>i.symbol);
+  watch.forEach(w=>{ if(!symbols.includes(w.symbol)) symbols.push(w.symbol); });
+  try{
+    const data=await fetchFinance(symbols.slice(0,24),'1d');
+    cache.board=data; saveCache();
+    renderBoard(data);
+  }catch(e){
+    if(cache.board){ renderBoard(cache.board); return; }
+    $('idxwrap').innerHTML='<div class="card"><div class="errbox">指標を取得できませんでした。<br><button type="button" id="boardretry">もう一度読み込む</button></div></div>';
+    const r=$('boardretry'); if(r) r.addEventListener('click',loadBoard);
+    renderWatch();
+  }
+}
+function renderWatch(){
+  const box=$('watchlist');
+  if(!watch.length){
+    box.innerHTML='<div class="empty">まだ登録がありません。<br>上の検索で銘柄を探して、詳細画面の「ウォッチリストに追加」を押すと、ここに表示されます。</div>';
+    return;
+  }
+  box.innerHTML=watch.map(w=>{
+    const it=boardBySym[w.symbol];
+    const name=w.name||KNOWN[w.symbol]||w.symbol;
+    let right='<div class="wp"><div class="a flat">—</div><div class="b flat">取得できません</div></div>';
+    let sp='';
+    if(it&&!it.error&&it.price!=null){
+      const cls=dirClass(it.change);
+      right='<div class="wp"><div class="a">'+fmt(w.symbol,it.price)+'</div><div class="b '+cls+'">'+arrow(it.change)+' '+fmt(w.symbol,it.change,true)+'（'+fmtPct(it.changePercent)+'）</div></div>';
+      sp=spark(it.points,cls,68,26);
+    }
+    return '<div class="watchrow" data-sym="'+esc(w.symbol)+'" data-name="'+esc(name)+'" role="button" tabindex="0">'
+      +'<div class="wn"><div class="a">'+esc(name)+'</div><div class="b">'+esc(w.symbol.replace(/\.T$/,''))+'</div></div>'
+      +sp+right
+      +'<button type="button" class="del" data-del="'+esc(w.symbol)+'" aria-label="削除">✕</button></div>';
+  }).join('');
+  box.querySelectorAll('.watchrow').forEach(r=>{
+    r.addEventListener('click',e=>{
+      if(e.target.closest('.del')) return;
+      selectSymbol(r.dataset.sym,r.dataset.name);
+    });
+  });
+  box.querySelectorAll('.del').forEach(b=>{
+    b.addEventListener('click',()=>{
+      watch=watch.filter(w=>w.symbol!==b.dataset.del);
+      saveWatch(); loadBoard(); renderDetailWatchBtn();
+    });
+  });
+}
+function saveWatch(){
+  try{ localStorage.setItem('surge_fin_watch',JSON.stringify(watch)); }catch(e){}
+}
+function isWatched(sym){ return watch.some(w=>w.symbol===sym); }
+
+/* ---- 銘柄詳細 ---- */
+function renderDetailWatchBtn(){
+  const b=$('watchtoggle');
+  if(!b) return;
+  const on=isWatched(cur.symbol);
+  b.textContent=on?'ウォッチリストから削除':'ウォッチリストに追加';
+  b.classList.toggle('on',on);
+}
+function renderDetail(it){
+  const card=$('detailcard');
+  const sym=cur.symbol,range=cur.range;
+  if(!KNOWN[sym]&&cur.name===sym&&it.name) cur.name=it.name;
+  $('appsub').textContent=cur.name;
+  const cls=dirClass(it.change);
+  const holding=(typeof pfData!=='undefined'&&pfData&&pfData.holdings)
+    ? pfData.holdings.find(h=>h.symbol===sym) : null;
+  const vals=(it.points||[]).map(p=>p[1]);
+  let chart='<div class="empty">チャートデータがありません</div>';
+  let axis='';
+  if(vals.length>=2){
+    const W=640,H=220,PAD=8;
+    const min=Math.min.apply(null,vals),max=Math.max.apply(null,vals),span=(max-min)||1;
+    const xy=it.points.map((p,i)=>[
+      PAD+(i/(it.points.length-1))*(W-PAD*2),
+      PAD+(1-(p[1]-min)/span)*(H-PAD*2)
+    ]);
+    const line=xy.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+    const color=cls==='up'?'#d93025':(cls==='down'?'#1a73e8':'#93a1af');
+    let buyLine='';
+    if(holding&&holding.buyPrice>=min&&holding.buyPrice<=max){
+      const by=(PAD+(1-(holding.buyPrice-min)/span)*(H-PAD*2)).toFixed(1);
+      buyLine='<line x1="'+PAD+'" y1="'+by+'" x2="'+(W-PAD)+'" y2="'+by+'" stroke="#e8710a" stroke-width="1.6" stroke-dasharray="6 5"/>'
+        +'<text x="'+(W-PAD-4)+'" y="'+(Number(by)-6)+'" text-anchor="end" font-size="15" font-weight="700" fill="#e8710a">買値 '+fmt(sym,holding.buyPrice)+'</text>';
+    }
+    chart='<div class="chartwrap" id="chartwrap"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="価格チャート">'
+      +'<polygon points="'+PAD+','+(H-PAD)+' '+line+' '+(W-PAD)+','+(H-PAD)+'" fill="'+color+'" opacity="0.10"/>'
+      +buyLine
+      +'<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>'
+      +'<div class="chartline" id="chartline"></div><div class="chartdot" id="chartdot"></div>'
+      +'<div class="charttip" id="charttip"></div></div>';
+    const first=it.points[0][0],last=it.points[it.points.length-1][0];
+    const f=range==='1d'?fmtTimeJST(first):fmtDateJST(first);
+    const l=range==='1d'?fmtTimeJST(last):fmtDateJST(last);
+    axis='<div class="chartaxis"><span>'+esc(f)+'</span><span>高値 '+fmt(sym,max)+'　安値 '+fmt(sym,min)+'</span><span>'+esc(l)+'</span></div>';
+  }
+  const vol=it.volume!=null?Number(it.volume).toLocaleString('ja-JP'):'—';
+  let holdingPanel='';
+  if(holding){
+    const value=it.price*holding.shares;
+    const pnl=value-holding.buyPrice*holding.shares;
+    const pnlPct=holding.buyPrice>0?(it.price/holding.buyPrice-1)*100:null;
+    const dayPnl=it.change!=null?it.change*holding.shares:null;
+    const pCls=dirClass(pnl),dCls=dirClass(dayPnl);
+    holdingPanel='<div class="holding-h">あなたの保有</div>'
+      +'<div class="stats" style="border-top:none">'
+      +'<div class="stat"><div class="k">保有株数</div><div class="v">'+Number(holding.shares).toLocaleString('ja-JP')+'株</div></div>'
+      +'<div class="stat"><div class="k">買値</div><div class="v">'+fmt(sym,holding.buyPrice)+'円</div></div>'
+      +'<div class="stat"><div class="k">評価額</div><div class="v">'+fmtYen(value)+'</div></div>'
+      +'<div class="stat"><div class="k">損益（買値から）</div><div class="v '+pCls+'">'+fmtYen(pnl,true)+'（'+fmtPct(pnlPct)+'）</div></div>'
+      +'<div class="stat"><div class="k">今日の増減</div><div class="v '+dCls+'">'+(dayPnl!=null?fmtYen(dayPnl,true):'—')+'</div></div>'
+      +'<div class="stat"><div class="k">1円動くと</div><div class="v">'+fmtYen(holding.shares)+'</div></div>'
+      +'</div>';
+  }
+  card.innerHTML=
+    '<div class="detail-head"><div><div class="dn">'+esc(cur.name)+'</div>'
+    +'<div class="dc">'+esc(sym.replace(/\.T$/,''))+(it.currency?'　'+esc(it.currency):'')+'</div></div>'
+    +'<button type="button" class="watchbtn" id="watchtoggle"></button></div>'
+    +'<div class="bigprice"><span class="p">'+fmt(sym,it.price)+'</span>'
+    +'<span class="c '+cls+'">'+arrow(it.change)+' '+fmt(sym,it.change,true)+'（'+fmtPct(it.changePercent)+'）</span>'
+    +'<span class="t">'+(it.time?fmtTimeJST(it.time,true)+' 時点':'')+'</span></div>'
+    +'<div class="rangebtns">'+RANGES.map(r=>'<button type="button" data-range="'+r[0]+'" class="'+(r[0]===range?'on':'')+'">'+r[1]+'</button>').join('')+'</div>'
+    +'<div class="chartbox">'+chart+'</div>'+axis
+    +'<div class="stats">'
+    +'<div class="stat"><div class="k">始値</div><div class="v">'+fmt(sym,it.open)+'</div></div>'
+    +'<div class="stat"><div class="k">高値</div><div class="v">'+fmt(sym,it.high)+'</div></div>'
+    +'<div class="stat"><div class="k">安値</div><div class="v">'+fmt(sym,it.low)+'</div></div>'
+    +'<div class="stat"><div class="k">前日終値</div><div class="v">'+fmt(sym,it.prevClose)+'</div></div>'
+    +'<div class="stat"><div class="k">出来高</div><div class="v">'+vol+'</div></div>'
+    +'<div class="stat"><div class="k">前日比</div><div class="v '+cls+'">'+fmtPct(it.changePercent)+'</div></div>'
+    +'</div>'+holdingPanel;
+  renderDetailWatchBtn();
+  // グラフを長押し・なぞると、その時点の価格を表示
+  const wrap=$('chartwrap');
+  if(wrap&&it.points&&it.points.length>=2){
+    const pts=it.points,unit=sym.startsWith('^')?'':(it.currency&&it.currency!=='JPY'?' '+it.currency:'円');
+    const lineEl=$('chartline'),dotEl=$('chartdot'),tipEl=$('charttip');
+    const minV=Math.min.apply(null,pts.map(p=>p[1])),maxV=Math.max.apply(null,pts.map(p=>p[1])),spanV=(maxV-minV)||1;
+    const showAt=clientX=>{
+      const r=wrap.getBoundingClientRect();
+      if(!r.width) return;
+      const ratio=Math.min(1,Math.max(0,(clientX-r.left)/r.width));
+      const idx=Math.round(ratio*(pts.length-1));
+      const p=pts[idx];
+      const xPct=(idx/(pts.length-1))*100;
+      const yPct=(8/220+(1-(p[1]-minV)/spanV)*(1-16/220))*100;
+      lineEl.style.display='block'; lineEl.style.left=xPct+'%';
+      dotEl.style.display='block'; dotEl.style.left=xPct+'%'; dotEl.style.top=yPct+'%';
+      const when=range==='1d'?fmtTimeJST(p[0],true):fmtDateJST(p[0]);
+      tipEl.innerHTML=esc(when)+'<br><b>'+esc(fmt(sym,p[1]))+esc(unit)+'</b>';
+      tipEl.style.display='block';
+      tipEl.style.left=Math.min(86,Math.max(14,xPct))+'%';
+      tipEl.style.top=yPct+'%';
+      tipEl.style.transform=yPct<30?'translate(-50%,16px)':'translate(-50%,calc(-100% - 14px))';
+    };
+    const hide=()=>{ lineEl.style.display='none'; dotEl.style.display='none'; tipEl.style.display='none'; };
+    wrap.addEventListener('pointerdown',e=>{ scrubbing=true; try{wrap.setPointerCapture(e.pointerId);}catch(err){} showAt(e.clientX); });
+    wrap.addEventListener('pointermove',e=>{ if(scrubbing||e.pointerType==='mouse') showAt(e.clientX); });
+    wrap.addEventListener('pointerup',()=>{ scrubbing=false; });
+    wrap.addEventListener('pointercancel',()=>{ scrubbing=false; hide(); });
+    wrap.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'&&!scrubbing) hide(); });
+    wrap.addEventListener('contextmenu',e=>e.preventDefault());
+  }
+  $('watchtoggle').addEventListener('click',()=>{
+    if(isWatched(cur.symbol)) watch=watch.filter(w=>w.symbol!==cur.symbol);
+    else watch.push({symbol:cur.symbol,name:cur.name});
+    saveWatch(); renderDetailWatchBtn(); loadBoard();
+  });
+  card.querySelectorAll('[data-range]').forEach(b=>{
+    b.addEventListener('click',()=>{ cur.range=b.dataset.range; loadDetail(); });
+  });
+}
+let detailSeq=0;
+async function loadDetail(){
+  const sym=cur.symbol,range=cur.range;
+  const seq=++detailSeq;
+  const key=sym+'_'+range;
+  if(cache.detail&&cache.detail[key]) renderDetail(cache.detail[key]);
+  try{
+    const data=await fetchFinance([sym],range);
+    if(seq!==detailSeq||cur.symbol!==sym||cur.range!==range) return;
+    const it=(data.items||[])[0];
+    if(!it||it.error||it.price==null) throw new Error('empty');
+    cache.detail=cache.detail||{};
+    cache.detail[key]=it;
+    const keys=Object.keys(cache.detail);
+    if(keys.length>6) delete cache.detail[keys[0]];
+    saveCache();
+    if(!scrubbing) renderDetail(it);
+  }catch(e){
+    if(seq!==detailSeq) return;
+    if(cache.detail&&cache.detail[key]) return; // キャッシュ表示を残す
+    $('detailcard').innerHTML='<div class="errbox">「'+esc(cur.name)+'」の価格を取得できませんでした。<br><button type="button" id="detailretry">もう一度読み込む</button></div>';
+    const r=$('detailretry'); if(r) r.addEventListener('click',loadDetail);
+  }
+}
+
+/* ---- 検索 ---- */
+let searchTimer=null,searchSeq=0;
+function hideSuggest(){ $('suggest').style.display='none'; }
+async function doSearch(q){
+  const seq=++searchSeq;
+  const box=$('suggest');
+  if(!q){ hideSuggest(); return; }
+  box.innerHTML='<div class="none">検索中…</div>';
+  box.style.display='block';
+  try{
+    const res=await fetch(API+'?'+new URLSearchParams({fin_search:q}));
+    if(!res.ok) throw new Error('http '+res.status);
+    const data=await res.json();
+    if(seq!==searchSeq) return;
+    const items=data.items||[];
+    if(!items.length){
+      box.innerHTML='<div class="none">見つかりませんでした。証券コード（4桁）でも検索できます。</div>';
+      return;
+    }
+    box.innerHTML=items.map(it=>
+      '<button type="button" data-sym="'+esc(it.symbol)+'" data-name="'+esc(it.name)+'">'
+      +'<span class="sn">'+esc(it.name)+'</span>'
+      +'<span class="sc">'+esc(it.symbol.replace(/\.T$/,''))+(it.market?'　'+esc(it.market):'')+'</span></button>'
+    ).join('');
+    box.querySelectorAll('button').forEach(b=>{
+      b.addEventListener('click',()=>{
+        hideSuggest();
+        $('q').value='';
+        $('q').blur();
+        selectSymbol(b.dataset.sym,b.dataset.name);
+      });
+    });
+  }catch(e){
+    if(seq!==searchSeq) return;
+    box.innerHTML='<div class="none">検索できませんでした。少し待ってから試してください。</div>';
+  }
+}
+$('q').addEventListener('input',()=>{
+  const q=$('q').value.trim();
+  clearTimeout(searchTimer);
+  if(!q){ hideSuggest(); return; }
+  searchTimer=setTimeout(()=>doSearch(q),350);
+});
+$('q').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    e.preventDefault();
+    const first=$('suggest').querySelector('button[data-sym]');
+    if(first) first.click();
+    else doSearch($('q').value.trim());
+  }
+});
+$('qbtn').addEventListener('click',()=>{
+  const first=$('suggest').querySelector('button[data-sym]');
+  if(first&&$('suggest').style.display!=='none') first.click();
+  else doSearch($('q').value.trim());
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.searchbox')) hideSuggest();
+});
+
+/* ---- 経済ニュース（SURGEニュースと同じく、記事はSURGE内で読む） ---- */
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a.newsitem[data-link]');
+  if(!a) return;
+  try{
+    const read=JSON.parse(localStorage.getItem('surge_news_read')||'[]');
+    if(!read.includes(a.dataset.link)){ read.unshift(a.dataset.link); localStorage.setItem('surge_news_read',JSON.stringify(read.slice(0,300))); }
+  }catch(err){}
+});
+function renderNews(items){
+  let readList=[];
+  try{ readList=JSON.parse(localStorage.getItem('surge_news_read')||'[]'); }catch(e){}
+  $('news').innerHTML=items.map(it=>
+    '<a class="newsitem'+(readList.includes(it.link)?' read':'')+'" data-link="'+esc(it.link)+'" href="./article.html?a='+encodeURIComponent(it.link)
+    +'&t='+encodeURIComponent(it.title||'')+'&s='+encodeURIComponent(it.source||'')+'&d='+encodeURIComponent(it.date||'')+'">'
+    +(it.thumbnail?'<img src="'+esc(it.thumbnail)+'" alt="" loading="lazy">':'')
+    +'<span><span class="nt">'+esc(it.title)+'</span>'
+    +'<div class="nm">'+esc(it.source||'')+(it.date?'　'+esc(it.date):'')+'</div></span></a>'
+  ).join('');
+}
+async function loadNews(){
+  if(cache.news&&cache.news.length) renderNews(cache.news);
+  try{
+    const res=await fetch(API+'?'+new URLSearchParams({q:'日経平均 株価',tbm:'nws',start:0}));
+    if(!res.ok) throw new Error('http '+res.status);
+    const data=await res.json();
+    const items=(data.news_results||[]).slice(0,15);
+    if(!items.length) throw new Error('empty');
+    cache.news=items; saveCache();
+    renderNews(items);
+    $('news-updated').textContent=fmtTimeJST(Math.floor(Date.now()/1000))+' 更新';
+  }catch(e){
+    if(cache.news&&cache.news.length) return;
+    $('news').innerHTML='<div class="errbox">ニュースを取得できませんでした。<br><button type="button" id="newsretry">もう一度読み込む</button></div>';
+    const r=$('newsretry'); if(r) r.addEventListener('click',loadNews);
+  }
+}
+
+/* ---- マイポートフォリオ（ファイナンス専用ログイン、finance.htmlとトークン共通） ---- */
+let pfToken='';
+try{ pfToken=localStorage.getItem('surge_fin_token')||''; }catch(e){}
+let pfData=null,pfQuotes={},pfEdit=null;
+async function apiFin(param,method,body){
+  const opt={method:method||'GET',headers:{}};
+  if(pfToken) opt.headers['Authorization']='Bearer '+pfToken;
+  if(body!==undefined){
+    opt.headers['Content-Type']='application/json';
+    opt.body=JSON.stringify(body);
+  }
+  const res=await fetch(API+'?'+param,opt);
+  let data=null;
+  try{ data=await res.json(); }catch(e){}
+  return {status:res.status,data:data};
+}
+function pfErrorText(status,data){
+  const err=data&&data.error;
+  if(status===429||err==='locked') return 'ログインの失敗が続いたため、15分ほどロックされています。少し待ってから試してください。';
+  if(err==='invalid credentials') return 'IDまたはパスワードが違います。';
+  if(err==='invalid setup code') return '引き継ぎコードが違います。持っていない場合は空欄にしてください。';
+  if(err==='id taken') return 'そのIDはすでに使われています。別のIDにしてください。';
+  if(err==='not configured') return 'ログイン機能の準備がまだ終わっていません。少し待ってから開き直してください。';
+  if(err==='invalid id') return 'IDは英数字と _ - で3〜32文字にしてください。';
+  if(err==='invalid password') return 'パスワードは8文字以上にしてください。';
+  if(status===401) return 'ログインの有効期限が切れました。もう一度ログインしてください。';
+  return 'うまくいきませんでした。通信状態を確認して、もう一度試してください。';
+}
+function showFormError(id,msg){
+  const el=$(id);
+  if(el){ el.textContent=msg; el.style.display='block'; }
+}
+function lockIcon(){
+  return '<div class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#123a63" stroke-width="2" stroke-linecap="round" style="width:25px;height:25px"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>';
+}
+function renderRegisterForm(){
+  pfData=null;pfQuotes={};pfEdit=null;
+  $('pf-updated').textContent='';
+  $('portfolio').innerHTML='<form class="authform" id="pf-register" autocomplete="on">'
+    +lockIcon()
+    +'<div class="lt">新規登録</div>'
+    +'<div class="ld">ファイナンス専用のIDとパスワードを決めてください。<br>登録すると、自分の保有と損益だけが見られるようになります。</div>'
+    +'<label for="pf-reg-id">ログインID（英数字と _ -、3〜32文字）</label>'
+    +'<input id="pf-reg-id" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>'
+    +'<label for="pf-reg-pw">パスワード（8文字以上）</label>'
+    +'<input id="pf-reg-pw" name="new-password" type="password" autocomplete="new-password" required>'
+    +'<label for="pf-reg-pw2">パスワード（確認）</label>'
+    +'<input id="pf-reg-pw2" type="password" autocomplete="new-password" required>'
+    +'<label for="pf-reg-code">引き継ぎコード（持っている人だけ）</label>'
+    +'<input id="pf-reg-code" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="持っていない人は空欄でOK">'
+    +'<div class="formerr" id="pf-reg-err" role="alert"></div>'
+    +'<button class="submit" type="submit" id="pf-reg-btn">登録してログイン</button>'
+    +'<div class="switch">すでに登録済みの方は <button type="button" id="pf-to-login">ログインに戻る</button></div>'
+    +'</form>';
+  $('pf-to-login').addEventListener('click',()=>renderLoginForm());
+  $('pf-register').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const id=$('pf-reg-id').value.trim();
+    const pw=$('pf-reg-pw').value,pw2=$('pf-reg-pw2').value,code=$('pf-reg-code').value.trim();
+    if(!/^[A-Za-z0-9_-]{3,32}$/.test(id)) return showFormError('pf-reg-err','IDは英数字と _ - で3〜32文字にしてください。');
+    if(pw.length<8) return showFormError('pf-reg-err','パスワードは8文字以上にしてください。');
+    if(pw!==pw2) return showFormError('pf-reg-err','確認用パスワードが一致しません。');
+    $('pf-reg-btn').disabled=true;
+    try{
+      const r=await apiFin('fin_register','POST',{id:id,password:pw,setupCode:code});
+      if(r.status!==200||!r.data||!r.data.token) throw r;
+      pfToken=r.data.token;
+      try{ localStorage.setItem('surge_fin_token',pfToken); }catch(err){}
+      await loadPortfolio();
+    }catch(r){
+      $('pf-reg-btn').disabled=false;
+      showFormError('pf-reg-err',pfErrorText(r&&r.status,r&&r.data));
+    }
+  });
+}
+function renderLoginForm(msg){
+  pfData=null;pfQuotes={};pfEdit=null;
+  $('pf-updated').textContent='';
+  $('portfolio').innerHTML='<form class="authform" id="pf-login" autocomplete="on">'
+    +lockIcon()
+    +'<div class="lt">ログイン</div>'
+    +'<div class="ld">ログインすると自分の保有と損益が見られます。</div>'
+    +'<label for="pf-login-id">ログインID</label>'
+    +'<input id="pf-login-id" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>'
+    +'<label for="pf-login-pw">パスワード</label>'
+    +'<input id="pf-login-pw" name="current-password" type="password" autocomplete="current-password" required>'
+    +'<div class="formerr" id="pf-login-err" role="alert"></div>'
+    +'<button class="submit" type="submit" id="pf-login-btn">ログイン</button>'
+    +'<div class="switch">初めての方は <button type="button" id="pf-to-register">新規登録</button></div>'
+    +'</form>';
+  $('pf-to-register').addEventListener('click',()=>renderRegisterForm());
+  if(msg) showFormError('pf-login-err',msg);
+  $('pf-login').addEventListener('submit',async e=>{
+    e.preventDefault();
+    $('pf-login-btn').disabled=true;
+    try{
+      const r=await apiFin('fin_login','POST',{id:$('pf-login-id').value.trim(),password:$('pf-login-pw').value});
+      if(r.status!==200||!r.data||!r.data.token) throw r;
+      pfToken=r.data.token;
+      try{ localStorage.setItem('surge_fin_token',pfToken); }catch(err){}
+      await loadPortfolio();
+    }catch(r){
+      $('pf-login-btn').disabled=false;
+      showFormError('pf-login-err',pfErrorText(r&&r.status,r&&r.data));
+    }
+  });
+}
+function renderPortfolioUnavailable(){
+  $('portfolio').innerHTML='<div class="errbox">ログイン機能の準備がまだ終わっていません。<br>少し待ってから開き直してください。<br><button type="button" id="pf-retry">もう一度読み込む</button></div>';
+  $('pf-retry').addEventListener('click',initPortfolio);
+}
+async function initPortfolio(){
+  if(pfToken){
+    const ok=await loadPortfolio(true);
+    if(ok) return;
+  }
+  try{
+    const r=await apiFin('fin_status','GET');
+    if(r.status===503) return renderPortfolioUnavailable();
+    if(r.status!==200||!r.data) throw r;
+    renderLoginForm();
+  }catch(e){
+    renderPortfolioUnavailable();
+  }
+}
+async function loadPortfolio(silent){
+  try{
+    const r=await apiFin('fin_portfolio','GET');
+    if(r.status===401){
+      pfToken='';
+      try{ localStorage.removeItem('surge_fin_token'); }catch(e){}
+      return false;
+    }
+    if(r.status!==200||!r.data) throw r;
+    pfData={cash:Number(r.data.cash)||0,holdings:Array.isArray(r.data.holdings)?r.data.holdings:[]};
+    renderPortfolio();
+    refreshPortfolioQuotes();
+    return true;
+  }catch(e){
+    if(!silent) renderPortfolioUnavailable();
+    return false;
+  }
+}
+async function refreshPortfolioQuotes(){
+  if(!pfToken||!pfData) return;
+  const symbols=[...new Set(pfData.holdings.map(h=>h.symbol))];
+  if(!symbols.length){ if(!pfEdit) renderPortfolio(); return; }
+  try{
+    const data=await fetchFinance(symbols.slice(0,24),'1d');
+    pfQuotes={};
+    (data.items||[]).forEach(it=>pfQuotes[it.symbol]=it);
+    if(data.fetchedAt) $('pf-updated').textContent=fmtTimeJST(data.fetchedAt)+' 更新';
+    if(!pfEdit) renderPortfolio();
+  }catch(e){ /* 前回の表示を残す */ }
+}
+function pfTotals(){
+  let value=0,cost=0,missing=false;
+  pfData.holdings.forEach(h=>{
+    const q=pfQuotes[h.symbol];
+    cost+=h.buyPrice*h.shares;
+    if(q&&!q.error&&q.price!=null) value+=q.price*h.shares;
+    else missing=true;
+  });
+  return {value:value,cost:cost,pnl:value-cost,missing:missing};
+}
+function renderPortfolio(){
+  if(!pfData) return;
+  const t=pfTotals();
+  const pnlCls=dirClass(t.pnl);
+  const cards=pfData.holdings.map((h,i)=>{
+    const q=pfQuotes[h.symbol];
+    const has=q&&!q.error&&q.price!=null;
+    const value=has?q.price*h.shares:null;
+    const pnl=has?value-h.buyPrice*h.shares:null;
+    const pnlPct=has&&h.buyPrice>0?(q.price/h.buyPrice-1)*100:null;
+    const cls=dirClass(pnl);
+    const dayCls=has?dirClass(q.change):'flat';
+    return '<div class="holdcard" data-pf-row="'+i+'">'
+      +'<div class="hold-top"><div class="hn">'+esc(h.name)+'</div>'
+      +'<div class="hp">'+(has?fmt(h.symbol,q.price)+'円':'—')+'</div></div>'
+      +'<div class="hold-sub"><span>'+esc(h.symbol.replace(/\.T$/,''))+'</span>'
+      +'<span><b>'+Number(h.shares).toLocaleString('ja-JP')+'株</b></span>'
+      +'<span>買値 <b>'+fmt(h.symbol,h.buyPrice)+'円</b></span>'
+      +'<span class="'+dayCls+'">前日比 '+(has?fmtPct(q.changePercent):'—')+'</span>'
+      +'<span>評価額 <b>'+(value!=null?fmtYen(value):'—')+'</b></span></div>'
+      +'<div class="hold-pnl"><span class="amt '+cls+'">'+(pnl!=null?fmtYen(pnl,true):'—')+'</span>'
+      +'<span class="pct '+cls+'">'+(pnl!=null?fmtPct(pnlPct):'')+'</span><span class="sp"></span>'
+      +'<button type="button" class="rowbtn" data-pf-edit="'+i+'">編集</button>'
+      +'<button type="button" class="rowbtn" data-pf-del="'+i+'">削除</button></div>'
+      +'</div>';
+  }).join('');
+  $('portfolio').innerHTML=
+    '<div class="pf-summary">'
+    +'<div class="stat"><div class="k">保有評価額</div><div class="v">'+fmtYen(t.value)+'</div></div>'
+    +'<div class="stat"><div class="k">損益合計</div><div class="v '+pnlCls+'">'+fmtYen(t.pnl,true)+'</div></div>'
+    +'<div class="stat"><div class="k">現金</div><div class="v">'+fmtYen(pfData.cash)+'</div></div>'
+    +'<div class="stat"><div class="k">総資産</div><div class="v">'+fmtYen(t.value+pfData.cash)+'</div></div>'
+    +'</div>'
+    +(t.missing?'<div class="privnote">一部の現在値を取得できていないため、合計は取得できた分だけの金額です。</div>':'')
+    +(pfData.holdings.length
+      ? '<div class="privnote">銘柄をタップすると、グラフと損益の変化が見られます。</div>'+cards
+      : '<div class="empty">保有銘柄がまだ登録されていません。<br>下の「保有を追加」から登録できます。</div>')
+    +'<div class="pf-actions">'
+    +'<button type="button" class="primary" id="pf-add">保有を追加</button>'
+    +'<button type="button" id="pf-cash">現金を編集</button>'
+    +'<button type="button" id="pf-password">パスワード変更</button>'
+    +'<button type="button" id="pf-logout">ログアウト</button>'
+    +'</div>'
+    +'<div id="pf-editor"></div>';
+  $('pf-add').addEventListener('click',()=>{ pfEdit={type:'holding',index:-1,symbol:'',name:''}; renderPfEditor(); });
+  $('pf-cash').addEventListener('click',()=>{ pfEdit={type:'cash'}; renderPfEditor(); });
+  $('pf-password').addEventListener('click',()=>{ pfEdit={type:'password'}; renderPfEditor(); });
+  $('pf-logout').addEventListener('click',pfLogout);
+  document.querySelectorAll('[data-pf-row]').forEach(r=>{
+    r.addEventListener('click',e=>{
+      if(e.target.closest('button')) return;
+      const h=pfData.holdings[Number(r.dataset.pfRow)];
+      if(h) selectSymbol(h.symbol,h.name);
+    });
+  });
+  document.querySelectorAll('[data-pf-edit]').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const i=Number(b.dataset.pfEdit),h=pfData.holdings[i];
+      pfEdit={type:'holding',index:i,symbol:h.symbol,name:h.name};
+      renderPfEditor();
+    });
+  });
+  document.querySelectorAll('[data-pf-del]').forEach(b=>{
+    b.addEventListener('click',async()=>{
+      const i=Number(b.dataset.pfDel),h=pfData.holdings[i];
+      if(!confirm('「'+h.name+'」を保有から削除しますか？')) return;
+      const next={cash:pfData.cash,holdings:pfData.holdings.filter((_,j)=>j!==i)};
+      await savePortfolio(next);
+    });
+  });
+  if(pfEdit) renderPfEditor();
+}
+function renderPfEditor(){
+  const box=$('pf-editor');
+  if(!box||!pfEdit) return;
+  if(pfEdit.type==='cash'){
+    box.innerHTML='<form class="pf-editor" id="pf-cash-form"><h3>現金を編集</h3>'
+      +'<div class="pf-grid"><label>現金（円）<input id="pf-cash-input" type="number" inputmode="numeric" min="0" step="1" value="'+esc(pfData.cash)+'"></label></div>'
+      +'<div class="formerr" id="pf-editor-err" role="alert"></div>'
+      +'<div class="pf-actions" style="padding-left:0;padding-right:0">'
+      +'<button type="submit" class="primary">保存</button><button type="button" id="pf-cancel">キャンセル</button></div></form>';
+    $('pf-cancel').addEventListener('click',()=>{ pfEdit=null; renderPortfolio(); });
+    $('pf-cash-form').addEventListener('submit',async e=>{
+      e.preventDefault();
+      const cash=Number($('pf-cash-input').value);
+      if(!isFinite(cash)||cash<0) return showFormError('pf-editor-err','現金は0以上の金額で入力してください。');
+      await savePortfolio({cash:cash,holdings:pfData.holdings});
+    });
+    box.scrollIntoView({behavior:'smooth',block:'nearest'});
+    return;
+  }
+  if(pfEdit.type==='password'){
+    box.innerHTML='<form class="pf-editor" id="pf-pw-form" autocomplete="on"><h3>パスワード変更</h3>'
+      +'<div class="pf-grid">'
+      +'<label>現在のパスワード<input id="pf-pw-cur" type="password" autocomplete="current-password" required></label>'
+      +'<label>新しいパスワード（8文字以上）<input id="pf-pw-new" type="password" autocomplete="new-password" required></label>'
+      +'<label>新しいパスワード（確認）<input id="pf-pw-new2" type="password" autocomplete="new-password" required></label>'
+      +'</div>'
+      +'<div class="formerr" id="pf-editor-err" role="alert"></div>'
+      +'<div class="pf-actions" style="padding-left:0;padding-right:0">'
+      +'<button type="submit" class="primary">変更する</button><button type="button" id="pf-cancel">キャンセル</button></div></form>';
+    $('pf-cancel').addEventListener('click',()=>{ pfEdit=null; renderPortfolio(); });
+    $('pf-pw-form').addEventListener('submit',async e=>{
+      e.preventDefault();
+      const curPw=$('pf-pw-cur').value,nw=$('pf-pw-new').value,nw2=$('pf-pw-new2').value;
+      if(nw.length<8) return showFormError('pf-editor-err','新しいパスワードは8文字以上にしてください。');
+      if(nw!==nw2) return showFormError('pf-editor-err','確認用パスワードが一致しません。');
+      try{
+        const r=await apiFin('fin_password','POST',{currentPassword:curPw,newPassword:nw});
+        if(r.status!==200) throw r;
+        pfEdit=null;
+        renderPortfolio();
+        $('pf-updated').textContent='パスワードを変更しました';
+      }catch(r){
+        if(r&&r.status===401&&r.data&&r.data.error==='unauthorized') return pfSessionExpired();
+        showFormError('pf-editor-err',pfErrorText(r&&r.status,r&&r.data));
+      }
+    });
+    box.scrollIntoView({behavior:'smooth',block:'nearest'});
+    return;
+  }
+  const h=pfEdit.index>=0?pfData.holdings[pfEdit.index]:null;
+  box.innerHTML='<form class="pf-editor" id="pf-holding-form"><h3>'+(h?'保有を編集':'保有を追加')+'</h3>'
+    +'<div class="pf-grid">'
+    +'<label>銘柄（コード・会社名で検索）'
+    +'<span class="pf-suggest"><input id="pf-h-q" type="search" autocomplete="off" placeholder="例：証券コード4桁" value="'+esc(pfEdit.name||'')+'">'
+    +'<span class="suggest" id="pf-h-suggest"></span></span></label>'
+    +'<label>選択中の銘柄<input id="pf-h-selected" readonly value="'+esc(pfEdit.symbol?(pfEdit.name+'（'+pfEdit.symbol.replace(/\.T$/,'')+'）'):'未選択')+'"></label>'
+    +'<label>株数<input id="pf-h-shares" type="number" inputmode="decimal" min="0" step="any" value="'+(h?esc(h.shares):'')+'" required></label>'
+    +'<label>買値（円）'+(h?'':'<span style="font-weight:400;color:var(--muted)">　銘柄を選ぶと現在値が入ります。変更もできます</span>')
+    +'<input id="pf-h-buy" type="number" inputmode="decimal" min="0" step="any" placeholder="'+(h?'':'銘柄を選ぶと現在値が入ります')+'" value="'+(h?esc(h.buyPrice):'')+'" required></label>'
+    +'</div>'
+    +'<div class="formerr" id="pf-editor-err" role="alert"></div>'
+    +'<div class="pf-actions" style="padding-left:0;padding-right:0">'
+    +'<button type="submit" class="primary">保存</button><button type="button" id="pf-cancel">キャンセル</button></div></form>';
+  $('pf-cancel').addEventListener('click',()=>{ pfEdit=null; renderPortfolio(); });
+  // 追加時は、銘柄を選んだら現在値を買値に自動で入れる（手で直したら上書きしない）
+  let pfBuyTouched=false,pfBuyAuto=false;
+  $('pf-h-buy').addEventListener('input',()=>{ if(!pfBuyAuto) pfBuyTouched=true; });
+  async function fillCurrentPrice(sym){
+    if(pfEdit.index>=0||pfBuyTouched) return;
+    const buyEl=$('pf-h-buy');
+    if(!buyEl) return;
+    buyEl.placeholder='現在値を取得中…';
+    try{
+      const data=await fetchFinance([sym],'1d');
+      const it=(data.items||[])[0];
+      if(!it||it.price==null||pfEdit.symbol!==sym||pfBuyTouched||!$('pf-h-buy')) return;
+      pfBuyAuto=true;
+      $('pf-h-buy').value=it.price;
+      pfBuyAuto=false;
+    }catch(e){ /* 取得できなければ手入力 */ }
+    if($('pf-h-buy')) $('pf-h-buy').placeholder='銘柄を選ぶと現在値が入ります';
+  }
+  let pfSearchTimer=null,pfSearchSeq=0;
+  $('pf-h-q').addEventListener('input',()=>{
+    const q=$('pf-h-q').value.trim();
+    clearTimeout(pfSearchTimer);
+    if(!q){ $('pf-h-suggest').style.display='none'; return; }
+    pfSearchTimer=setTimeout(async()=>{
+      const seq=++pfSearchSeq;
+      const sbox=$('pf-h-suggest');
+      if(!sbox) return;
+      sbox.innerHTML='<div class="none">検索中…</div>';
+      sbox.style.display='block';
+      try{
+        const res=await fetch(API+'?'+new URLSearchParams({fin_search:q}));
+        const data=await res.json();
+        if(seq!==pfSearchSeq||!$('pf-h-suggest')) return;
+        const items=data.items||[];
+        if(!items.length){ sbox.innerHTML='<div class="none">見つかりませんでした。</div>'; return; }
+        sbox.innerHTML=items.map(it=>'<button type="button" data-sym="'+esc(it.symbol)+'" data-name="'+esc(it.name)+'">'
+          +'<span class="sn">'+esc(it.name)+'</span><span class="sc">'+esc(it.symbol.replace(/\.T$/,''))+'</span></button>').join('');
+        sbox.querySelectorAll('button').forEach(b=>{
+          b.addEventListener('click',()=>{
+            pfEdit.symbol=b.dataset.sym;
+            pfEdit.name=b.dataset.name;
+            $('pf-h-q').value=b.dataset.name;
+            $('pf-h-selected').value=b.dataset.name+'（'+b.dataset.sym.replace(/\.T$/,'')+'）';
+            sbox.style.display='none';
+            fillCurrentPrice(b.dataset.sym);
+          });
+        });
+      }catch(e){
+        if(seq===pfSearchSeq&&$('pf-h-suggest')) $('pf-h-suggest').innerHTML='<div class="none">検索できませんでした。</div>';
+      }
+    },350);
+  });
+  $('pf-holding-form').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const shares=Number($('pf-h-shares').value);
+    const buyPrice=Number($('pf-h-buy').value);
+    if(!pfEdit.symbol) return showFormError('pf-editor-err','検索結果から銘柄を選んでください。');
+    if(!isFinite(shares)||shares<=0) return showFormError('pf-editor-err','株数は0より大きい数で入力してください。');
+    if(!isFinite(buyPrice)||buyPrice<0) return showFormError('pf-editor-err','買値は0以上の金額で入力してください。');
+    const holding={symbol:pfEdit.symbol,name:pfEdit.name,shares:shares,buyPrice:buyPrice};
+    const holdings=pfData.holdings.slice();
+    if(pfEdit.index>=0) holdings[pfEdit.index]=holding;
+    else holdings.push(holding);
+    if(holdings.length>50) return showFormError('pf-editor-err','保有は50件までです。');
+    await savePortfolio({cash:pfData.cash,holdings:holdings});
+  });
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function savePortfolio(next){
+  try{
+    const r=await apiFin('fin_portfolio','POST',next);
+    if(r.status===401) return pfSessionExpired();
+    if(r.status!==200||!r.data) throw r;
+    pfData={cash:Number(r.data.cash)||0,holdings:r.data.holdings||[]};
+    pfEdit=null;
+    renderPortfolio();
+    refreshPortfolioQuotes();
+  }catch(r){
+    alert(pfErrorText(r&&r.status,r&&r.data));
+  }
+}
+function pfSessionExpired(){
+  pfToken='';
+  try{ localStorage.removeItem('surge_fin_token'); }catch(e){}
+  renderLoginForm('ログインの有効期限が切れました。もう一度ログインしてください。');
+}
+async function pfLogout(){
+  try{ await apiFin('fin_logout','POST',{}); }catch(e){}
+  pfToken='';
+  try{ localStorage.removeItem('surge_fin_token'); }catch(e){}
+  renderLoginForm();
+}
+
+/* ---- ホーム画面追加の案内 ---- */
+(function(){
+  const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  let dismissed=false;
+  try{ dismissed=localStorage.getItem('surge_fin_install_dismissed')==='1'; }catch(e){}
+  if(standalone||dismissed) return;
+  $('installhint').innerHTML='<div class="installhint">'
+    +'<img src="img/finance-icon-192.png" alt="">'
+    +'<div><b>アプリとして使えます</b><br>Safariの共有ボタンから「ホーム画面に追加」すると、アプリのようにすぐ開けます。</div>'
+    +'<button type="button" class="x" id="installhint-x" aria-label="閉じる">✕</button></div>';
+  $('installhint-x').addEventListener('click',()=>{
+    try{ localStorage.setItem('surge_fin_install_dismissed','1'); }catch(e){}
+    $('installhint').innerHTML='';
+  });
+})();
+
+/* ---- 起動 ---- */
+if(cache.board) renderBoard(cache.board); // 前回データを即表示
+loadBoard();
+if(pfToken){ pfInited=true; initPortfolio(); } // 保有パネル用に裏で取得
+setTimeout(()=>{ if(!newsLoaded){ newsLoaded=true; loadNews(); } },1200); // ニュースは少し遅らせて先読み
+setInterval(()=>{
+  if(document.visibilityState!=='visible') return;
+  loadBoard();
+  if(currentView==='detail'&&!scrubbing) loadDetail();
+  if(!pfEdit) refreshPortfolioQuotes();
+},60000);
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){ loadBoard(); if(currentView==='detail'&&!scrubbing) loadDetail(); }
+});
+</script>
+</body>
+</html>
