@@ -136,6 +136,7 @@ table.pf .rowbtn{border:none;background:none;color:var(--navy2);font-weight:800;
 .newsitem img{width:76px;height:52px;object-fit:cover;border-radius:8px;flex:none;background:#eef3f8}
 .newsitem .nt{font-size:14.5px;font-weight:700;line-height:1.55;color:var(--ink)}
 .newsitem .nm{font-size:12px;color:var(--muted);margin-top:4px}
+.newsitem.read .nt{color:var(--muted)}
 .loading{padding:34px 0;text-align:center;color:var(--muted)}
 .errbox{padding:24px 18px;text-align:center;color:var(--muted);line-height:1.8}
 .errbox button{margin-top:10px;border:1px solid var(--navy2);background:#fff;color:var(--navy2);border-radius:999px;padding:9px 22px;font-weight:800;cursor:pointer}
@@ -528,7 +529,15 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('.searchbox')) hideSuggest();
 });
 
-// 経済ニュース
+// 経済ニュース（SURGEニュースと同じく、記事はSURGE内で読む）
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a.newsitem[data-link]');
+  if(!a) return;
+  try{
+    const read=JSON.parse(localStorage.getItem('surge_news_read')||'[]');
+    if(!read.includes(a.dataset.link)){ read.unshift(a.dataset.link); localStorage.setItem('surge_news_read',JSON.stringify(read.slice(0,300))); }
+  }catch(err){}
+});
 async function loadNews(){
   try{
     const res=await fetch(API+'?'+new URLSearchParams({q:'日経平均 株価',tbm:'nws',start:0}));
@@ -536,8 +545,11 @@ async function loadNews(){
     const data=await res.json();
     const items=(data.news_results||[]).slice(0,10);
     if(!items.length) throw new Error('empty');
+    let readList=[];
+    try{ readList=JSON.parse(localStorage.getItem('surge_news_read')||'[]'); }catch(e){}
     $('news').innerHTML=items.map(it=>
-      '<a class="newsitem" href="'+esc(it.link)+'" target="_blank" rel="noopener">'
+      '<a class="newsitem'+(readList.includes(it.link)?' read':'')+'" data-link="'+esc(it.link)+'" href="./article.html?a='+encodeURIComponent(it.link)
+      +'&t='+encodeURIComponent(it.title||'')+'&s='+encodeURIComponent(it.source||'')+'&d='+encodeURIComponent(it.date||'')+'">'
       +(it.thumbnail?'<img src="'+esc(it.thumbnail)+'" alt="" loading="lazy">':'')
       +'<span><span class="nt">'+esc(it.title)+'</span>'
       +'<div class="nm">'+esc(it.source||'')+(it.date?'　'+esc(it.date):'')+'</div></span></a>'
