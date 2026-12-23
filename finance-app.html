@@ -139,48 +139,69 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .newsitem.read .nt{color:var(--faint)}
 
 /* 認証・フォーム */
-.authform{padding:40px 26px 36px;max-width:460px;margin:0 auto}
-.authform .lock{color:var(--muted);width:60px;height:60px;margin:0 auto 18px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center}
+.authform{padding:38px 26px 34px;max-width:460px;margin:6px 22px 10px;background:#eef3fa;border-radius:26px}
+.authform .lock{color:#fff;width:62px;height:62px;margin:0 auto 18px;border-radius:50%;background:#123a63;display:flex;align-items:center;justify-content:center}
 .authform .lt{font-size:20px;font-weight:600;text-align:center}
 .authform .ld{font-size:14px;color:var(--muted);line-height:1.9;margin:12px 0;text-align:center}
 .authform label{display:block;font-size:13.5px;font-weight:500;color:var(--muted);margin:22px 0 8px}
-.authform input{width:100%;border:1px solid var(--line);border-radius:12px;padding:15px 16px;font-size:16px;background:var(--card);color:var(--ink);outline:none;min-height:56px}
+.authform input{width:100%;border:1px solid #d7e1ee;border-radius:14px;padding:15px 16px;font-size:16px;background:#fff;color:var(--ink);outline:none;min-height:56px}
 .authform input:focus{border-color:var(--accent)}
-.authform .submit{width:100%;margin-top:32px;border:none;background:var(--accent);color:#fff;border-radius:999px;padding:16px;font-size:16.5px;font-weight:600;cursor:pointer;min-height:58px}
+.authform .submit{width:100%;margin-top:32px;border:none;background:#123a63;color:#fff;border-radius:999px;padding:16px;font-size:16.5px;font-weight:600;cursor:pointer;min-height:58px}
 .authform .submit:disabled{opacity:.55}
 .authform .switch{margin-top:22px;text-align:center;font-size:14.5px;color:var(--muted)}
 .authform .switch button{border:none;background:none;padding:10px 6px;font-size:14.5px;font-weight:600;color:var(--accent);cursor:pointer;min-height:48px}
 .formerr{display:none;margin-top:18px;background:#fce8e6;color:#a50e0e;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.8}
 
-/* ポートフォリオ：合計を大きな数字で、保有は行リスト */
-.pf-hero{padding:24px 22px 10px}
-.pf-hero .k{font-size:13.5px;color:var(--muted)}
-.pf-hero .total{font-size:42px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:6px}
-.pf-hero .pnl{font-size:16.5px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:8px}
-.pf-sub{display:grid;grid-template-columns:repeat(3,1fr);column-gap:20px;padding:20px 22px 22px;border-bottom:1px solid var(--line)}
-.pf-sub .k{font-size:13px;color:var(--muted)}
-.pf-sub .v{font-size:16.5px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:6px;white-space:nowrap}
-.holdcard{padding:20px 22px;border-bottom:1px solid var(--line);cursor:pointer}
+/* ポートフォリオ：ネイビーの合計カード＋色付き銘柄アイコン・損益チップ */
+.pf-hero{margin:6px 22px 8px;background:#123a63;color:#fff;border-radius:26px;padding:26px 24px 24px}
+.pf-hero .k{font-size:13.5px;color:#a9c3de;font-weight:500}
+.pf-hero .total{font-size:42px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:6px;letter-spacing:.01em}
+.pf-pnlchip{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:8px 16px;border-radius:999px;font-size:15.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.pf-pnlchip small{font-size:12.5px;font-weight:500;opacity:.85}
+.pf-pnlchip.up{background:#f9dedc;color:#a50e0e}
+.pf-pnlchip.down{background:#d3e3fd;color:#174ea6}
+.pf-pnlchip.flat{background:rgba(255,255,255,.16);color:#dbe7f5}
+.pf-hero-sub{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+.pf-hero-sub>div{background:rgba(255,255,255,.10);border-radius:16px;padding:14px 16px}
+.pf-hero-sub .k{font-size:12.5px;color:#a9c3de}
+.pf-hero-sub .v{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:5px;white-space:nowrap}
+.pf-alloc{margin-top:20px}
+.pf-alloc .k{font-size:12.5px;color:#a9c3de;margin-bottom:9px}
+.pf-allocbar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.14)}
+.pf-allocbar span{display:block;height:100%}
+.pf-alloclegend{display:flex;flex-wrap:wrap;gap:7px 16px;margin-top:11px;font-size:12.5px;color:#c9daee;font-variant-numeric:tabular-nums}
+.pf-alloclegend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.holdcard{display:flex;gap:16px;padding:20px 22px;border-bottom:1px solid var(--line);cursor:pointer}
 .holdcard:last-of-type{border-bottom:none}
 .holdcard:active{background:var(--soft)}
+.hold-ava{flex:none;width:46px;height:46px;border-radius:50%;color:#fff;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.hold-main{flex:1;min-width:0}
 .hold-top{display:flex;align-items:baseline;gap:14px}
 .hold-top .hn{font-size:16.5px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hold-top .hp{font-size:17.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.hold-sub{display:flex;gap:8px 16px;flex-wrap:wrap;margin-top:8px;font-size:13.5px;line-height:1.6;color:var(--muted);font-variant-numeric:tabular-nums}
-.hold-pnl{display:flex;align-items:center;gap:12px;margin-top:10px;font-variant-numeric:tabular-nums}
-.hold-pnl .amt{font-size:16px;font-weight:600}
-.hold-pnl .pct{font-size:14px;font-weight:500}
+.hold-top .hp{font-size:17.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hold-sub{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13.5px;line-height:1.6;color:var(--muted);font-variant-numeric:tabular-nums}
+.hold-pnl{display:flex;align-items:center;gap:10px;margin-top:12px;font-variant-numeric:tabular-nums}
+.pf-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;font-size:14.5px;font-weight:700}
+.pf-chip small{font-size:12.5px;font-weight:600;opacity:.85}
+.pf-chip.up{background:#fce8e6;color:#b3261e}
+.pf-chip.down{background:#e8f0fe;color:#174ea6}
+.pf-chip.flat{background:var(--soft);color:var(--muted)}
+.pf-daychip{display:inline-flex;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700}
+.pf-daychip.up{background:#fce8e6;color:#b3261e}
+.pf-daychip.down{background:#e8f0fe;color:#174ea6}
+.pf-daychip.flat{background:var(--soft);color:var(--muted)}
 .hold-pnl .sp{flex:1}
-.rowbtn{border:none;background:none;color:var(--faint);font-weight:500;cursor:pointer;padding:10px 8px;font-size:14px;min-height:48px;min-width:48px}
+.rowbtn{border:none;background:var(--soft);color:var(--muted);font-weight:600;cursor:pointer;padding:8px 14px;font-size:13.5px;min-height:44px;border-radius:999px}
 .pf-actions{display:flex;gap:12px;flex-wrap:wrap;padding:24px 22px}
-.pf-actions button{border:1px solid var(--line);background:none;color:var(--accent);border-radius:999px;padding:13px 22px;font-weight:600;font-size:14.5px;cursor:pointer;min-height:52px}
-.pf-actions button.primary{background:var(--accent);border-color:transparent;color:#fff}
-.pf-editor{padding:26px 22px;border-top:1px solid var(--line)}
+.pf-actions button{border:none;background:#eef3fa;color:#123a63;border-radius:999px;padding:13px 22px;font-weight:700;font-size:14.5px;cursor:pointer;min-height:52px}
+.pf-actions button.primary{background:#123a63;color:#fff}
+.pf-editor .pf-actions button{background:#fff}
+.pf-editor{margin:0 22px 8px;padding:24px 22px;background:#eef3fa;border-radius:22px}
 .pf-editor h3{margin:0 0 10px;font-size:18px;font-weight:600}
 .pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px}
 @media(max-width:560px){.pf-grid{grid-template-columns:1fr}}
 .pf-grid label{display:block;font-size:13.5px;font-weight:500;color:var(--muted);margin-top:16px}
-.pf-grid input{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:15px 16px;font-size:16px;background:var(--card);color:var(--ink);outline:none;min-height:56px}
+.pf-grid input{width:100%;margin-top:8px;border:1px solid #d7e1ee;border-radius:14px;padding:15px 16px;font-size:16px;background:#fff;color:var(--ink);outline:none;min-height:56px}
 .pf-grid input:focus{border-color:var(--accent)}
 .pf-suggest{position:relative;display:block}
 .pf-suggest .suggest{top:calc(100% + 4px)}
@@ -217,15 +238,23 @@ html.standalone .tabbar button svg{width:25px;height:25px}
 html.standalone .tabbar button.on{color:#1f1f1f}
 
 @media(max-width:400px){
-  .pf-sub .v{font-size:15px}
   .bigprice .p{font-size:41px}
-  .pf-hero .total{font-size:38px}
+  .pf-hero .total{font-size:37px}
+  .pf-hero-sub .v{font-size:15.5px}
 }
 @media(prefers-color-scheme:dark){
   :root{--bg:#131314;--card:#131314;--ink:#e3e3e3;--muted:#9aa0a6;--faint:#80868b;
     --line:#2e2f31;--soft:#1f1f20;--accent:#a8c7fa;--accent-soft:#004a77;
     --up:#f28b82;--down:#8ab4f8}
   .authform .submit,.pf-actions button.primary{background:#a8c7fa;color:#062e6f}
+  .authform,.pf-editor{background:#1a2733}
+  .authform input,.pf-grid input{background:#131314;border-color:#33465c}
+  .authform .lock{background:#2a5a8f}
+  .pf-hero{background:#1d3a5f}
+  .pf-actions button{background:#1f2c3a;color:#a8c7fa}
+  .pf-editor .pf-actions button{background:#131314}
+  .pf-chip.up,.pf-daychip.up{background:#5f2120;color:#f9dedc}
+  .pf-chip.down,.pf-daychip.down{background:#004a77;color:#d3e3fd}
   .formerr{background:#410e0b;color:#f2b8b5}
   .charttip{background:#e3e3e3;color:#1f1f1f}
   .suggest{box-shadow:0 4px 20px rgba(0,0,0,.5)}
@@ -984,6 +1013,17 @@ async function refreshPortfolioQuotes(){
     if(!pfEdit) renderPortfolio();
   }catch(e){ /* 前回の表示を残す */ }
 }
+const PF_PALETTE=['#1a73e8','#0f766e','#b45309','#7c3aed','#be185d','#0369a1','#15803d','#c2410c','#4338ca','#0e7490'];
+function pfColor(symbol){
+  let hash=0;
+  const str=String(symbol||'');
+  for(let i=0;i<str.length;i++) hash=(hash*31+str.charCodeAt(i))>>>0;
+  return PF_PALETTE[hash%PF_PALETTE.length];
+}
+function pfInitial(name){
+  const clean=String(name||'').replace(/^[（(]株[）)]/,'').trim();
+  return clean?clean.charAt(0):'?';
+}
 function pfTotals(){
   let value=0,cost=0,missing=false;
   pfData.holdings.forEach(h=>{
@@ -1007,28 +1047,45 @@ function renderPortfolio(){
     const cls=dirClass(pnl);
     const dayCls=has?dirClass(q.change):'flat';
     return '<div class="holdcard" data-pf-row="'+i+'">'
+      +'<div class="hold-ava" style="background:'+pfColor(h.symbol)+'">'+esc(pfInitial(h.name))+'</div>'
+      +'<div class="hold-main">'
       +'<div class="hold-top"><div class="hn">'+esc(h.name)+'</div>'
       +'<div class="hp">'+(value!=null?fmtYen(value):'—')+'</div></div>'
       +'<div class="hold-sub"><span>'+esc(h.symbol.replace(/\.T$/,''))+'</span>'
       +'<span>'+Number(h.shares).toLocaleString('ja-JP')+'株</span>'
       +'<span>買値 '+fmt(h.symbol,h.buyPrice)+'円</span>'
       +'<span>現在値 '+(has?fmt(h.symbol,q.price)+'円':'—')+'</span>'
-      +'<span class="'+dayCls+'">前日比 '+(has?fmtPct(q.changePercent):'—')+'</span></div>'
-      +'<div class="hold-pnl"><span class="amt '+cls+'">'+(pnl!=null?fmtYen(pnl,true):'—')+'</span>'
-      +'<span class="pct '+cls+'">'+(pnl!=null?fmtPct(pnlPct):'')+'</span><span class="sp"></span>'
+      +'<span class="pf-daychip '+dayCls+'">前日比 '+(has?fmtPct(q.changePercent):'—')+'</span></div>'
+      +'<div class="hold-pnl"><span class="pf-chip '+cls+'">'+(pnl!=null?arrow(pnl)+' '+fmtYen(pnl,true)+'<small>'+fmtPct(pnlPct)+'</small>':'—')+'</span><span class="sp"></span>'
       +'<button type="button" class="rowbtn" data-pf-edit="'+i+'">編集</button>'
       +'<button type="button" class="rowbtn" data-pf-del="'+i+'">削除</button></div>'
-      +'</div>';
+      +'</div></div>';
   }).join('');
+  const totalAssets=t.value+pfData.cash;
+  let allocHtml='';
+  if(totalAssets>0&&(pfData.holdings.length||pfData.cash>0)){
+    const segs=[];
+    pfData.holdings.forEach(h=>{
+      const q=pfQuotes[h.symbol];
+      const v=(q&&!q.error&&q.price!=null)?q.price*h.shares:0;
+      if(v>0) segs.push({name:h.name,value:v,color:pfColor(h.symbol)});
+    });
+    if(pfData.cash>0) segs.push({name:'現金',value:pfData.cash,color:'#8fa9c4'});
+    segs.sort((a,b)=>b.value-a.value);
+    if(segs.length){
+      allocHtml='<div class="pf-alloc"><div class="k">保有割合</div>'
+        +'<div class="pf-allocbar">'+segs.map(sg=>'<span style="width:'+(sg.value/totalAssets*100).toFixed(2)+'%;background:'+sg.color+'"></span>').join('')+'</div>'
+        +'<div class="pf-alloclegend">'+segs.slice(0,6).map(sg=>'<span><i style="background:'+sg.color+'"></i>'+esc(sg.name)+' '+(sg.value/totalAssets*100).toFixed(1)+'%</span>').join('')+'</div></div>';
+    }
+  }
   $('portfolio').innerHTML=
     '<div class="pf-hero"><div class="k">総資産</div>'
-    +'<div class="total">'+fmtYen(t.value+pfData.cash)+'</div>'
-    +'<div class="pnl '+pnlCls+'">'+arrow(t.pnl)+' '+fmtYen(t.pnl,true)+'<span style="color:var(--faint);font-weight:400;font-size:13.5px">　損益合計</span></div></div>'
-    +'<div class="pf-sub">'
+    +'<div class="total">'+fmtYen(totalAssets)+'</div>'
+    +'<div><span class="pf-pnlchip '+pnlCls+'">'+arrow(t.pnl)+' '+fmtYen(t.pnl,true)+'<small>損益合計</small></span></div>'
+    +'<div class="pf-hero-sub">'
     +'<div><div class="k">保有評価額</div><div class="v">'+fmtYen(t.value)+'</div></div>'
     +'<div><div class="k">現金</div><div class="v">'+fmtYen(pfData.cash)+'</div></div>'
-    +'<div><div class="k">損益合計</div><div class="v '+pnlCls+'">'+fmtYen(t.pnl,true)+'</div></div>'
-    +'</div>'
+    +'</div>'+allocHtml+'</div>'
     +(t.missing?'<div class="privnote">一部の現在値を取得できていないため、合計は取得できた分だけの金額です。</div>':'')
     +(pfData.holdings.length
       ? '<div class="privnote">銘柄をタップすると、グラフと損益の変化が見られます。</div>'+cards
