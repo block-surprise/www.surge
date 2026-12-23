@@ -119,8 +119,8 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .chartwrap{position:relative;min-width:0;max-width:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
 .chartline{position:absolute;top:0;bottom:0;width:1px;background:var(--faint);display:none;pointer-events:none}
 .chartdot{position:absolute;width:11px;height:11px;border-radius:50%;background:var(--card);border:2.5px solid var(--accent);display:none;pointer-events:none;transform:translate(-50%,-50%);box-sizing:border-box}
-.charttip{position:absolute;display:none;pointer-events:none;transform:translate(-50%,calc(-100% - 14px));background:#3c4043;color:#fff;border-radius:10px;padding:9px 14px;font-size:13px;line-height:1.55;white-space:normal;overflow-wrap:anywhere;max-width:min(240px,calc(100vw - 32px));text-align:center;z-index:3}
-.charttip b{font-size:16.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.charttip{position:absolute;display:none;pointer-events:none;transform:translate(-50%,calc(-100% - 14px));background:#3c4043;color:#fff;border-radius:10px;padding:9px 14px;font-size:13px;line-height:1.55;white-space:nowrap;width:max-content;max-width:calc(100vw - 32px);text-align:center;z-index:3}
+.charttip b{font-size:16.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .chartaxis{display:flex;justify-content:space-between;gap:10px;padding:10px 22px 20px;font-size:12.5px;color:var(--faint);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line);min-width:0;max-width:100%}
 .chartaxis span{min-width:0;overflow-wrap:anywhere}
 .chartaxis span:nth-child(2){flex:1 1 auto;text-align:center}
@@ -1016,6 +1016,7 @@ function renderDetail(it){
       dotEl.style.display='block'; dotEl.style.left=xPct+'%'; dotEl.style.top=yPct+'%';
       const when=range==='1d'?fmtTimeJST(p[0],true):fmtDateJST(p[0]);
       tipEl.innerHTML=esc(when)+'<br><b>'+esc(fmt(sym,p[1]))+esc(unit)+'</b>';
+      tipEl.style.left='0px';
       tipEl.style.display='block';
       const half=tipEl.offsetWidth/2;
       const xPx=(xPct/100)*r.width;
