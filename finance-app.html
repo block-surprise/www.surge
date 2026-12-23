@@ -250,6 +250,15 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .pf-daychip.up{background:#e6f4ea;color:#137333}
 .pf-daychip.down{background:#fce8e6;color:#b3261e}
 .pf-daychip.flat{background:var(--soft);color:var(--muted)}
+.ptsbadge{display:inline-flex;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ptsbadge.up{background:#e6f4ea;color:#137333}
+.ptsbadge.down{background:#fce8e6;color:#b3261e}
+.ptsbadge.flat{background:var(--soft);color:var(--muted)}
+.ptsline{margin-top:8px}
+.ptstotal{margin-top:14px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;color:#fff}
+.ptstotal-k{color:#a9c3de;font-weight:600;font-size:13px;margin-right:4px}
+.ptstotal .up{color:#81c995}.ptstotal .down{color:#f28b82}.ptstotal .flat{color:#dbe7f5}
+.ptstotal-note{font-size:11.5px;font-weight:500;color:#a9c3de;margin-top:3px}
 .hold-pnl .sp{flex:1}
 .rowbtn{border:none;background:var(--soft);color:var(--muted);font-weight:600;cursor:pointer;padding:8px 14px;font-size:13.5px;min-height:44px;border-radius:999px;white-space:nowrap;flex:none;min-width:64px}
 .rowbtns{display:flex;gap:10px;flex:none;flex-wrap:nowrap;margin-left:auto}
@@ -709,6 +718,70 @@ async function fetchFinance(symbols,range){
   return res.json();
 }
 
+/* ---- 夜間PTS価格（東証が開いていない時間帯だけ表示。株探経由・15分遅れ） ---- */
+const ptsData={};
+function ptsCode(symbol){
+  const m=/^([0-9A-Za-z]{4})\.T$/.exec(symbol||'');
+  return m?m[1].toUpperCase():null;
+}
+function tseClosed(){
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Tokyo',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+  const o={}; parts.forEach(p=>o[p.type]=p.value);
+  if(o.weekday==='Sat'||o.weekday==='Sun') return true;
+  const mins=(Number(o.hour)%24)*60+Number(o.minute);
+  return mins<9*60||mins>=15*60+30;
+}
+function ptsBadge(symbol,closePrice){
+  if(!tseClosed()) return '';
+  const code=ptsCode(symbol);
+  const p=code?ptsData[code]:null;
+  if(!p||closePrice==null||!isFinite(closePrice)||closePrice<=0) return '';
+  const diff=p.price-closePrice;
+  const pct=diff/closePrice*100;
+  const cls=dirClass(diff);
+  return '<span class="ptsbadge '+cls+'">PTS '+fmt(symbol,p.price)+'円（'+fmtPct(pct)+'）'+(p.time?' '+esc(p.time):'')+'</span>';
+}
+function ptsTotalHtml(){
+  if(!tseClosed()||!pfData||!pfData.holdings.length) return '';
+  let ptsValue=0,closeValue=0,got=0,missing=0;
+  pfData.holdings.forEach(h=>{
+    const q=pfQuotes[h.symbol];
+    const close=(q&&!q.error&&q.price!=null)?q.price:null;
+    if(close==null){ missing++; return; }
+    closeValue+=close*h.shares;
+    const code=ptsCode(h.symbol);
+    const p=code?ptsData[code]:null;
+    if(p){ ptsValue+=p.price*h.shares; got++; }
+    else { ptsValue+=close*h.shares; missing++; }
+  });
+  if(!got) return '';
+  const diff=ptsValue-closeValue;
+  const cls=dirClass(diff);
+  return '<div class="ptstotal"><span class="ptstotal-k">PTS評価額</span> 約'+fmtYen(ptsValue+pfData.cash)
+    +' <span class="'+cls+'">（終値比 '+fmtYen(diff,true)+'）</span>'
+    +'<div class="ptstotal-note">夜間PTS（15分遅れ）で計算'+(missing?'・一部銘柄は終値で計算':'')+'</div></div>';
+}
+async function loadPts(symbols){
+  if(!tseClosed()) return;
+  const codes=[...new Set((symbols||[]).map(ptsCode).filter(Boolean))].slice(0,24);
+  if(!codes.length) return;
+  try{
+    const res=await fetch(API+'?'+new URLSearchParams({fin_pts:codes.join(',')}));
+    if(!res.ok) return;
+    const data=await res.json();
+    const before=JSON.stringify(ptsData);
+    Object.assign(ptsData,data.items||{});
+    if(JSON.stringify(ptsData)!==before) rerenderPtsViews();
+  }catch(e){ /* PTSが取れない時は静かに非表示 */ }
+}
+
+let lastDetailItem=null;
+function rerenderPtsViews(){
+  withPreservedScroll($('view-home'),()=>renderWatch());
+  if(currentView==='detail'&&lastDetailItem&&!scrubbing) renderDetail(lastDetailItem);
+  if(typeof pfData!=='undefined'&&pfData&&!pfEdit) renderPortfolio();
+}
+
 /* ---- Liquid Glassタブバー：インジケーターのスライド＆長押しドラッグ ---- */
 const TAB_ORDER=['home','news','portfolio'];
 let tabIndX=0;
@@ -1039,6 +1112,7 @@ async function loadBoard(allowFlash){
     const data=await fetchFinance(symbols.slice(0,24),'1d');
     cache.board=data; saveCache();
     renderBoard(data,allowFlash===true);
+    loadPts(watch.map(w=>w.symbol));
   }catch(e){
     if(cache.board){ renderBoard(cache.board); return; }
     $('idxwrap').innerHTML='<div class="card"><div class="errbox">指標を取得できませんでした。<br><button type="button" id="boardretry">もう一度読み込む</button></div></div>';
@@ -1062,6 +1136,7 @@ function renderWatch(){
       const cls=dirClass(it.change);
       right='<div class="wp"><div class="a"><span class="price-flash-target" data-flash-symbol="'+esc(w.symbol)+'">'+fmt(w.symbol,it.price)+'</span></div></div>';
       sub+='　<span class="'+cls+'" style="font-weight:600">'+arrow(it.change)+' '+fmt(w.symbol,it.change,true)+'（'+fmtPct(it.changePercent)+'）</span>';
+      const pb=ptsBadge(w.symbol,it.price); if(pb) sub+=' '+pb;
       sp=spark(it.points,cls,68,26);
     }
     return '<div class="watchrow" data-sym="'+esc(w.symbol)+'" data-name="'+esc(name)+'" role="button" tabindex="0">'
@@ -1098,6 +1173,7 @@ function renderDetailWatchBtn(){
   b.classList.toggle('on',on);
 }
 function renderDetail(it,allowFlash){
+  lastDetailItem=it;
   if(allowFlash!=null) observePrices([it],allowFlash===true);
   const card=$('detailcard');
   const sym=cur.symbol,range=cur.range;
@@ -1160,7 +1236,8 @@ function renderDetail(it,allowFlash){
     +'<button type="button" class="watchbtn" id="watchtoggle"></button></div>'
     +'<div class="bigprice"><div class="p"><span class="price-flash-target" data-flash-symbol="'+esc(sym)+'">'+fmt(sym,it.price)+'</span></div>'
     +'<div class="sub"><span class="c '+cls+'">'+arrow(it.change)+' '+fmt(sym,it.change,true)+' ('+fmtPct(it.changePercent)+') 今日</span>'
-    +'<span class="t">'+(it.time?fmtTimeJST(it.time,true)+' 時点':'')+'</span></div></div>'
+    +'<span class="t">'+(it.time?fmtTimeJST(it.time,true)+' 時点':'')+'</span></div>'
+    +(ptsBadge(sym,it.price)?'<div class="ptsline">'+ptsBadge(sym,it.price)+'</div>':'')+'</div>'
     +'<div class="rangebtns">'+RANGES.map(r=>'<button type="button" data-range="'+r[0]+'" class="'+(r[0]===range?'on':'')+'">'+r[1]+'</button>').join('')+'</div>'
     +'<div class="chartbox">'+chart+'</div>'+axis
     +'<div class="holding-h">主な統計</div>'
@@ -1237,6 +1314,7 @@ async function loadDetail(allowFlash){
     if(keys.length>6) delete cache.detail[keys[0]];
     saveCache();
     if(!scrubbing) renderDetail(it,allowFlash===true);
+    loadPts([sym]);
   }catch(e){
     if(seq!==detailSeq) return;
     if(cache.detail&&cache.detail[key]) return; // キャッシュ表示を残す
@@ -1540,6 +1618,7 @@ async function refreshPortfolioQuotes(allowFlash){
     observePrices(data.items,allowFlash===true);
     if(data.fetchedAt) $('pf-updated').textContent=fmtTimeJST(data.fetchedAt)+' 更新';
     if(!pfEdit) renderPortfolio();
+    loadPts(symbols);
   }catch(e){ /* 前回の表示を残す */ }
 }
 const PF_PALETTE=['#5b7a99','#5f8a7d','#a67c52','#7d7396','#a05c6e','#4f7d8c','#6b8a5a','#a9714b','#66739e','#5d8a8a'];
@@ -1590,7 +1669,8 @@ function renderPortfolio(){
       +'<span>'+Number(h.shares).toLocaleString('ja-JP')+'株</span>'
       +'<span>買値 '+fmt(h.symbol,h.buyPrice)+'円</span>'
       +'<span>現在値 '+(has?'<span class="price-flash-target" data-flash-symbol="'+esc(h.symbol)+'">'+fmt(h.symbol,q.price)+'円</span>':'—')+'</span>'
-      +'<span class="pf-daychip '+dayCls+'">前日比 '+(has?fmtPct(q.changePercent):'—')+'</span></div>'
+      +'<span class="pf-daychip '+dayCls+'">前日比 '+(has?fmtPct(q.changePercent):'—')+'</span>'
+      +(has&&ptsBadge(h.symbol,q.price)?ptsBadge(h.symbol,q.price):'')+'</div>'
       +'<div class="hold-pnl"><span class="pf-chip '+cls+'">'+(pnl!=null?arrow(pnl)+' '+fmtYen(pnl,true)+'<small>'+fmtPct(pnlPct)+'</small>':'—')+'</span><span class="sp"></span>'
       +'<span class="rowbtns"><button type="button" class="rowbtn" data-pf-sell="'+i+'">売る</button>'
       +'<button type="button" class="rowbtn" data-pf-edit="'+i+'">編集</button>'
@@ -1618,6 +1698,7 @@ function renderPortfolio(){
     '<div class="pf-hero"><div class="k">総資産</div>'
     +'<div class="total">'+fmtYen(totalAssets)+'</div>'
     +'<div><span class="pf-pnlchip '+pnlCls+'">'+arrow(t.pnl)+' '+fmtYen(t.pnl,true)+'<small>損益合計</small></span></div>'
+    +ptsTotalHtml()
     +'<div class="pf-hero-sub">'
     +'<div><div class="k">保有評価額</div><div class="v">'+fmtYen(t.value)+'</div></div>'
     +'<div><div class="k">現金</div><div class="v">'+fmtYen(pfData.cash)+'</div></div>'

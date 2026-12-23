@@ -111,6 +111,14 @@ a{color:var(--navy2);text-decoration:none}
 .watchrow .del{flex:none;border:none;background:none;color:var(--muted);font-size:17px;cursor:pointer;padding:6px 4px}
 .empty{padding:26px 18px;text-align:center;color:var(--muted);line-height:1.9;font-size:13.5px}
 .privnote{padding:11px 18px;background:#f4f8fb;border-top:1px solid #edf1f5;font-size:12.5px;color:#51606f;line-height:1.7}
+.ptsbadge{display:inline-flex;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ptsbadge.up{background:#e6f4ea;color:#137333}
+.ptsbadge.down{background:#fce8e6;color:#b3261e}
+.ptsbadge.flat{background:#edf1f5;color:var(--muted)}
+.ptsline{margin-top:8px}
+.ptstotal{padding:11px 18px;background:#f4f8fb;border-top:1px solid #edf1f5;font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.ptstotal-k{color:var(--muted);font-weight:600;font-size:12.5px;margin-right:4px}
+.ptstotal-note{font-size:11.5px;font-weight:500;color:var(--muted);margin-top:3px}
 .loginbox{padding:24px 18px;text-align:center}
 .loginbox .lock{width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:#eef3f8;display:flex;align-items:center;justify-content:center}
 .loginbox .lock svg{width:24px;height:24px;stroke:var(--navy2)}
@@ -199,6 +207,10 @@ footer{background:var(--card);border-top:1px solid var(--line);padding:24px 16px
   .rangebtns button.on{background:#2c5d8f;border-color:#2c5d8f}
   .watchbtn{background:#1a222c}
   .privnote{background:#161f29;color:#9fb0c0;border-color:#242f3b}
+  .ptsbadge.up{background:#17301f;color:#81c995}
+  .ptsbadge.down{background:#3a1d1b;color:#f28b82}
+  .ptsbadge.flat{background:#232e3a;color:var(--muted)}
+  .ptstotal{background:#161f29;border-color:#242f3b}
   .loginbox .lock{background:#232f3d}
   .loginbox .lock svg{stroke:#9fc3e8}
   .loginbox button{background:#2c5d8f}
@@ -425,6 +437,71 @@ async function fetchFinance(symbols,range){
   return res.json();
 }
 
+/* ---- 夜間PTS価格（東証が開いていない時間帯だけ表示。株探経由・15分遅れ） ---- */
+const ptsData={};
+function ptsCode(symbol){
+  const m=/^([0-9A-Za-z]{4})\.T$/.exec(symbol||'');
+  return m?m[1].toUpperCase():null;
+}
+function tseClosed(){
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Tokyo',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+  const o={}; parts.forEach(p=>o[p.type]=p.value);
+  if(o.weekday==='Sat'||o.weekday==='Sun') return true;
+  const mins=(Number(o.hour)%24)*60+Number(o.minute);
+  return mins<9*60||mins>=15*60+30;
+}
+function ptsBadge(symbol,closePrice){
+  if(!tseClosed()) return '';
+  const code=ptsCode(symbol);
+  const p=code?ptsData[code]:null;
+  if(!p||closePrice==null||!isFinite(closePrice)||closePrice<=0) return '';
+  const diff=p.price-closePrice;
+  const pct=diff/closePrice*100;
+  const cls=dirClass(diff);
+  return '<span class="ptsbadge '+cls+'">PTS '+fmt(symbol,p.price)+'円（'+fmtPct(pct)+'）'+(p.time?' '+esc(p.time):'')+'</span>';
+}
+function ptsTotalHtml(){
+  if(!tseClosed()||!pfData||!pfData.holdings.length) return '';
+  let ptsValue=0,closeValue=0,got=0,missing=0;
+  pfData.holdings.forEach(h=>{
+    const q=pfQuotes[h.symbol];
+    const close=(q&&!q.error&&q.price!=null)?q.price:null;
+    if(close==null){ missing++; return; }
+    closeValue+=close*h.shares;
+    const code=ptsCode(h.symbol);
+    const p=code?ptsData[code]:null;
+    if(p){ ptsValue+=p.price*h.shares; got++; }
+    else { ptsValue+=close*h.shares; missing++; }
+  });
+  if(!got) return '';
+  const diff=ptsValue-closeValue;
+  const cls=dirClass(diff);
+  return '<div class="ptstotal"><span class="ptstotal-k">PTS評価額</span> 約'+fmtYen(ptsValue+pfData.cash)
+    +' <span class="'+cls+'">（終値比 '+fmtYen(diff,true)+'）</span>'
+    +'<div class="ptstotal-note">夜間PTS（15分遅れ）で計算'+(missing?'・一部銘柄は終値で計算':'')+'</div></div>';
+}
+async function loadPts(symbols){
+  if(!tseClosed()) return;
+  const codes=[...new Set((symbols||[]).map(ptsCode).filter(Boolean))].slice(0,24);
+  if(!codes.length) return;
+  try{
+    const res=await fetch(API+'?'+new URLSearchParams({fin_pts:codes.join(',')}));
+    if(!res.ok) return;
+    const data=await res.json();
+    const before=JSON.stringify(ptsData);
+    Object.assign(ptsData,data.items||{});
+    if(JSON.stringify(ptsData)!==before) rerenderPtsViews();
+  }catch(e){ /* PTSが取れない時は静かに非表示 */ }
+}
+
+let lastBoardBySym={},lastDetailPrice=null,lastDetailSymbol=null;
+function rerenderPtsViews(){
+  withPreservedScroll(document.body,()=>renderWatch(lastBoardBySym));
+  const pd=$('pts-detail');
+  if(pd&&lastDetailSymbol===cur.symbol) pd.innerHTML=ptsBadge(cur.symbol,lastDetailPrice);
+  if(typeof pfData!=='undefined'&&pfData&&!pfEdit) renderPortfolio();
+}
+
 async function loadBoard(allowFlash){
   const symbols=INDICES.map(i=>i.symbol);
   watch.forEach(w=>{ if(!symbols.includes(w.symbol)) symbols.push(w.symbol); });
@@ -432,6 +509,7 @@ async function loadBoard(allowFlash){
     const data=await fetchFinance(symbols.slice(0,24),'1d');
     const bySym={};
     (data.items||[]).forEach(it=>bySym[it.symbol]=it);
+    lastBoardBySym=bySym;
     observePrices(data.items,allowFlash===true);
     withPreservedScroll(document.body,()=>{ $('idxgrid').innerHTML=INDICES.map(idx=>{
       const it=bySym[idx.symbol];
@@ -453,6 +531,7 @@ async function loadBoard(allowFlash){
     applyPriceFlashes($('idxgrid'),'board');
     applyPriceFlashes($('watchlist'),'watch');
     if(data.fetchedAt) $('updated').textContent=fmtTimeJST(data.fetchedAt)+' 更新';
+    loadPts(watch.map(w=>w.symbol));
   }catch(e){
     $('idxgrid').innerHTML='<div class="errbox" style="grid-column:1/-1">指標を取得できませんでした。<br><button type="button" id="boardretry">もう一度読み込む</button></div>';
     const r=$('boardretry'); if(r) r.addEventListener('click',loadBoard);
@@ -477,7 +556,7 @@ function renderWatch(bySym){
       sp=spark(it.points,cls,72,26);
     }
     return '<div class="watchrow" data-sym="'+esc(w.symbol)+'" data-name="'+esc(name)+'" role="button" tabindex="0">'
-      +'<div class="wn"><div class="a">'+esc(name)+'</div><div class="b">'+esc(w.symbol.replace(/\.T$/,''))+'</div></div>'
+      +'<div class="wn"><div class="a">'+esc(name)+'</div><div class="b">'+esc(w.symbol.replace(/\.T$/,''))+(it&&!it.error&&it.price!=null&&ptsBadge(w.symbol,it.price)?' '+ptsBadge(w.symbol,it.price):'')+'</div></div>'
       +sp+right
       +'<button type="button" class="del" data-del="'+esc(w.symbol)+'" aria-label="削除">✕</button></div>';
   }).join('');
@@ -526,6 +605,7 @@ async function loadDetail(allowFlash){
     const it=(data.items||[])[0];
     if(!it||it.error||it.price==null) throw new Error('empty');
     observePrices([it],allowFlash===true);
+    lastDetailPrice=it.price; lastDetailSymbol=sym;
     if(!KNOWN[sym]&&cur.name===sym&&it.name) cur.name=it.name;
     const cls=dirClass(it.change);
     const holding=(typeof pfData!=='undefined'&&pfData&&pfData.holdings)
@@ -583,7 +663,8 @@ async function loadDetail(allowFlash){
       +'<button type="button" class="watchbtn" id="watchtoggle"></button></div>'
       +'<div class="bigprice"><span class="p"><span class="price-flash-target" data-flash-symbol="'+esc(sym)+'">'+fmt(sym,it.price)+'</span></span>'
       +'<span class="c '+cls+'">'+arrow(it.change)+' '+fmt(sym,it.change,true)+'（'+fmtPct(it.changePercent)+'）</span>'
-      +'<span class="t">'+(it.time?fmtTimeJST(it.time,true)+' 時点':'')+'</span></div>'
+      +'<span class="t">'+(it.time?fmtTimeJST(it.time,true)+' 時点':'')+'</span>'
+      +'<div class="ptsline" id="pts-detail">'+ptsBadge(sym,it.price)+'</div></div>'
       +'<div class="rangebtns">'+RANGES.map(r=>'<button type="button" data-range="'+r[0]+'" class="'+(r[0]===range?'on':'')+'">'+r[1]+'</button>').join('')+'</div>'
       +'<div class="chartbox">'+chart+'</div>'+axis
       +'<div class="stats">'
@@ -597,6 +678,7 @@ async function loadDetail(allowFlash){
     });
     renderDetailWatchBtn();
     applyPriceFlashes(card,'detail');
+    loadPts([sym]);
     // グラフを長押し・なぞると、その時点の価格を表示
     const wrap=$('chartwrap');
     if(wrap&&it.points&&it.points.length>=2){
@@ -937,6 +1019,7 @@ async function refreshPortfolioQuotes(allowFlash){
     observePrices(data.items,allowFlash===true);
     if(data.fetchedAt) $('pf-updated').textContent=fmtTimeJST(data.fetchedAt)+' 更新';
     if(!pfEdit) renderPortfolio();
+    loadPts(symbols);
   }catch(e){ /* 前回の表示を残す */ }
 }
 function pfTotals(){
@@ -965,7 +1048,7 @@ function renderPortfolio(){
       +'<td><div class="hn" style="color:var(--navy2);text-decoration:underline;text-underline-offset:3px">'+esc(h.name)+'</div><div class="hc">'+esc(h.symbol.replace(/\.T$/,''))+'</div></td>'
       +'<td>'+Number(h.shares).toLocaleString('ja-JP')+'株</td>'
       +'<td>'+fmt(h.symbol,h.buyPrice)+'</td>'
-      +'<td>'+(has?'<span class="price-flash-target" data-flash-symbol="'+esc(h.symbol)+'">'+fmt(h.symbol,q.price)+'</span>':'—')+'</td>'
+      +'<td>'+(has?'<span class="price-flash-target" data-flash-symbol="'+esc(h.symbol)+'">'+fmt(h.symbol,q.price)+'</span>'+(ptsBadge(h.symbol,q.price)?'<br>'+ptsBadge(h.symbol,q.price):''):'—')+'</td>'
       +'<td class="'+dayCls+'">'+(has?fmtPct(q.changePercent):'—')+'</td>'
       +'<td>'+(value!=null?'<span class="price-flash-target" data-flash-symbol="'+esc(h.symbol)+'">'+fmtYen(value)+'</span>':'—')+'</td>'
       +'<td class="'+cls+'">'+(pnl!=null?fmtYen(pnl,true)+'<br><span style="font-size:11.5px">'+fmtPct(pnlPct)+'</span>':'—')+'</td>'
@@ -981,6 +1064,7 @@ function renderPortfolio(){
     +'<div class="stat"><div class="k">現金</div><div class="v">'+fmtYen(pfData.cash)+'</div></div>'
     +'<div class="stat"><div class="k">総資産</div><div class="v">'+fmtYen(t.value+pfData.cash)+'</div></div>'
     +'</div>'
+    +ptsTotalHtml()
     +(t.missing?'<div class="privnote">一部の現在値を取得できていないため、合計は取得できた分だけの金額です。</div>':'')
     +(pfData.holdings.length
       ? '<div class="privnote">銘柄をタップすると、グラフと損益の変化が見られます。</div><div class="pf-scroll" data-preserve-scroll="pf-scroll"><table class="pf"><thead><tr><th>銘柄</th><th>株数</th><th>買値</th><th>現在値</th><th>前日比</th><th>評価額</th><th>損益</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'

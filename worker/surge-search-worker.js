@@ -1,4 +1,4 @@
-// SURGE 検索用中継 Worker（v18：企業アイコンプロキシ fin_icon 追加）
+// SURGE 検索用中継 Worker（v19：夜間PTS価格 fin_pts 追加）
 // 全タブとも Yahoo!検索の取得を第一候補にする（ウェブ/動画/画像/ニュース/リアルタイム）。
 // ウェブは初回に2ページ分まとめて返す。失敗時は Jina経由DDG → Scrappa。
 // 成功レスポンスは1時間キャッシュ。レスポンスには next_start を含める。
@@ -485,6 +485,28 @@ async function fetchFinance(symbols, range) {
   });
   return { items, range, fetchedAt: Math.floor(Date.now() / 1000) };
 }
+// 夜間PTS価格（株探モバイル版の銘柄ページから抽出。15分ディレイ）
+async function fetchPtsOne(code) {
+  const res = await fetch('https://s.kabutan.jp/stocks/' + code, {
+    headers: { 'User-Agent': UA, 'Accept-Language': 'ja-JP,ja;q=0.9' },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) throw new Error('pts http ' + res.status);
+  const html = await res.text();
+  const m = html.match(/>PTS<\/div>[\s\S]{0,300}?<p class="text-slate-700 leading-6">([\d,.]+)<\/p>[\s\S]{0,400}?\((\d{1,2}:\d{2})\)/);
+  if (!m) throw new Error('pts not found');
+  const price = parseFloat(m[1].replace(/,/g, ''));
+  if (!isFinite(price) || price <= 0) throw new Error('pts bad price');
+  return { price, time: m[2] };
+}
+async function fetchPts(codes) {
+  const settled = await Promise.allSettled(codes.map(c => fetchPtsOne(c)));
+  const items = {};
+  settled.forEach((r, i) => {
+    if (r.status === 'fulfilled') items[codes[i]] = r.value;
+  });
+  return { items, fetchedAt: Math.floor(Date.now() / 1000) };
+}
 async function searchFinance(q) {
   const items = [];
   const seen = new Set();
@@ -831,6 +853,16 @@ export default {
         return Response.json(r, { headers: { ...cors, 'Cache-Control': 'public, max-age=3600' } });
       } catch (e) {
         return Response.json({ error: 'fin search unavailable', items: [] }, { status: 502, headers: cors });
+      }
+    }
+    const finPts = url.searchParams.get('fin_pts') || '';
+    if (finPts) {
+      const codes = [...new Set(finPts.split(',').map(s => s.trim().toUpperCase()).filter(s => /^[0-9A-Z]{4}$/.test(s)))].slice(0, 24);
+      try {
+        const r = codes.length ? await fetchPts(codes) : { items: {} };
+        return Response.json(r, { headers: { ...cors, 'Cache-Control': 'public, max-age=60' } });
+      } catch (e) {
+        return Response.json({ items: {} }, { headers: { ...cors, 'Cache-Control': 'public, max-age=60' } });
       }
     }
     const delayDetail = url.searchParams.get('delay_detail') || '';
