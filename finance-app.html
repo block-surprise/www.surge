@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ファイナンス">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <script>if(window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true)document.documentElement.classList.add("standalone");</script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -100,32 +101,35 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .watchrow .del{flex:none;border:none;background:none;color:var(--faint);font-size:15px;cursor:pointer;padding:12px 2px;min-width:36px;min-height:52px}
 
 /* 詳細：銘柄名→特大価格→前日比→大きなチャート */
-.detail-head{padding:22px 22px 0;display:flex;align-items:flex-start;gap:16px}
+.detail-head{padding:22px 22px 0;display:flex;align-items:flex-start;gap:16px;min-width:0;max-width:100%}
 .detail-head .dn{font-size:20px;font-weight:600;line-height:1.35}
-.detail-head .dc{font-size:13.5px;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums}
-.watchbtn{margin-left:auto;flex:none;border:1px solid var(--line);background:none;color:var(--accent);border-radius:999px;padding:12px 20px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:50px}
+.detail-head .dc{font-size:13.5px;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.watchbtn{margin-left:auto;flex:none;max-width:44%;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line);background:none;color:var(--accent);border-radius:999px;padding:12px 20px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:50px}
 .watchbtn.on{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
-.bigprice{padding:16px 22px 0}
-.bigprice .p{font-size:45px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15;letter-spacing:-.01em}
+.bigprice{padding:16px 22px 0;min-width:0;max-width:100%}
+.bigprice .p{font-size:clamp(34px,11vw,45px);overflow-wrap:anywhere;min-width:0;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15;letter-spacing:-.01em}
 .bigprice .sub{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:9px}
-.bigprice .c{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
-.bigprice .t{font-size:13px;color:var(--faint);font-variant-numeric:tabular-nums}
-.rangebtns{display:flex;gap:8px;padding:24px 22px 4px;flex-wrap:wrap}
-.rangebtns button{border:none;background:none;border-radius:999px;padding:11px 19px;font-weight:600;font-size:14.5px;cursor:pointer;color:var(--muted);min-height:48px;white-space:nowrap;flex:none}
+.bigprice .c{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.bigprice .t{font-size:13px;color:var(--faint);font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.rangebtns{display:flex;gap:6px;padding:24px 22px 4px;flex-wrap:nowrap;min-width:0;max-width:100%}
+.rangebtns button{border:none;background:none;border-radius:999px;padding:11px 6px;font-weight:600;font-size:14.5px;cursor:pointer;color:var(--muted);min-height:48px;white-space:nowrap;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rangebtns button.on{background:var(--soft);color:var(--ink)}
-.chartbox{padding:16px 10px 2px}
-.chartbox svg{width:100%;height:auto;display:block}
-.chartwrap{position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.chartbox{padding:16px 10px 2px;min-width:0;max-width:100%}
+.chartbox svg{width:100%;max-width:100%;height:auto;display:block}
+.chartwrap{position:relative;min-width:0;max-width:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
 .chartline{position:absolute;top:0;bottom:0;width:1px;background:var(--faint);display:none;pointer-events:none}
 .chartdot{position:absolute;width:11px;height:11px;border-radius:50%;background:var(--card);border:2.5px solid var(--accent);display:none;pointer-events:none;transform:translate(-50%,-50%);box-sizing:border-box}
-.charttip{position:absolute;display:none;pointer-events:none;transform:translate(-50%,calc(-100% - 14px));background:#3c4043;color:#fff;border-radius:10px;padding:9px 14px;font-size:13px;line-height:1.55;white-space:nowrap;text-align:center;z-index:3}
-.charttip b{font-size:16.5px;font-variant-numeric:tabular-nums}
-.chartaxis{display:flex;justify-content:space-between;padding:10px 22px 20px;font-size:12.5px;color:var(--faint);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line)}
+.charttip{position:absolute;display:none;pointer-events:none;transform:translate(-50%,calc(-100% - 14px));background:#3c4043;color:#fff;border-radius:10px;padding:9px 14px;font-size:13px;line-height:1.55;white-space:normal;overflow-wrap:anywhere;max-width:min(240px,calc(100vw - 32px));text-align:center;z-index:3}
+.charttip b{font-size:16.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.chartaxis{display:flex;justify-content:space-between;gap:10px;padding:10px 22px 20px;font-size:12.5px;color:var(--faint);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line);min-width:0;max-width:100%}
+.chartaxis span{min-width:0;overflow-wrap:anywhere}
+.chartaxis span:nth-child(2){flex:1 1 auto;text-align:center}
+.chartaxis span:last-child{text-align:right}
 /* 統計：2列のラベル/値リスト */
-.stats{display:grid;grid-template-columns:1fr 1fr;column-gap:36px;padding:14px 22px 18px}
-.stat{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:15px 0;border-bottom:1px solid var(--line);min-width:0}
-.stat .k{font-size:14px;color:var(--muted);white-space:nowrap}
-.stat .v{font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;padding:14px 22px 18px;min-width:0;max-width:100%}
+.stat{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:15px 0;border-bottom:1px solid var(--line);min-width:0;max-width:100%}
+.stat .k{font-size:14px;color:var(--muted);flex:1 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.stat .v{font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;flex:0 1 auto;min-width:0;max-width:64%;overflow-wrap:anywhere;line-height:1.45}
 .holding-h{padding:30px 22px 4px;font-weight:600;font-size:18px}
 
 /* ニュース：左テキスト、右サムネイル */
@@ -263,9 +267,28 @@ html.standalone .tabbar button svg{width:25px;height:25px}
 html.standalone .tabbar button.on{color:#1f1f1f}
 
 @media(max-width:400px){
-  .bigprice .p{font-size:41px}
+  .detail-head,.bigprice,.rangebtns,.stats,.chartaxis,.holding-h{padding-left:18px;padding-right:18px}
+  .detail-head{gap:12px}
+  .stats{column-gap:20px}
+  .stat{gap:8px}
+  .stat .k{font-size:13px}
+  .stat .v{font-size:14.5px}
+  .chartaxis{font-size:12px;gap:8px}
+  .rangebtns button{font-size:13.5px;padding:11px 2px}
   .pf-hero .total{font-size:37px}
   .pf-hero-sub .v{font-size:15.5px}
+}
+@media(max-width:340px){
+  .detail-head,.bigprice,.rangebtns,.stats,.chartaxis,.holding-h{padding-left:16px;padding-right:16px}
+  .detail-head{gap:10px}
+  .detail-ava{width:42px;height:42px}
+  .watchbtn{padding:9px 10px;font-size:12.5px;min-height:44px}
+  .stats{column-gap:14px}
+  .stat .k{font-size:12.5px}
+  .stat .v{font-size:13.5px}
+  .bigprice .c{font-size:15.5px}
+  .rangebtns{gap:4px}
+  .rangebtns button{font-size:12.5px}
 }
 @media(prefers-color-scheme:dark){
   :root{--bg:#131314;--card:#131314;--ink:#e3e3e3;--muted:#9aa0a6;--faint:#80868b;
@@ -861,7 +884,10 @@ function renderDetail(it){
       const when=range==='1d'?fmtTimeJST(p[0],true):fmtDateJST(p[0]);
       tipEl.innerHTML=esc(when)+'<br><b>'+esc(fmt(sym,p[1]))+esc(unit)+'</b>';
       tipEl.style.display='block';
-      tipEl.style.left=Math.min(86,Math.max(14,xPct))+'%';
+      const half=tipEl.offsetWidth/2;
+      const xPx=(xPct/100)*r.width;
+      const leftPx=half*2>=r.width?r.width/2:Math.min(r.width-half-2,Math.max(half+2,xPx));
+      tipEl.style.left=leftPx+'px';
       tipEl.style.top=yPct+'%';
       tipEl.style.transform=yPct<30?'translate(-50%,16px)':'translate(-50%,calc(-100% - 14px))';
     };
@@ -1536,6 +1562,64 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'){ loadBoard(); if(currentView==='detail'&&!scrubbing) loadDetail(); }
 });
+</script>
+<script>
+/* ---- Service Worker: ホーム画面追加後も更新をすぐ反映する ----
+   HTMLはSWがnetwork-firstで取るため、開くたびに最新版になる。
+   SW自体が更新された時は一度だけ自動で再読み込みする（編集中は待つ）。 */
+(function(){
+  if(!('serviceWorker' in navigator)) return;
+  var hadController=!!navigator.serviceWorker.controller;
+  var reloading=false, pendingReload=false;
+  function isEditing(){
+    try{ if(typeof pfEdit!=='undefined'&&pfEdit) return true; }catch(e){}
+    var a=document.activeElement;
+    return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  }
+  function reloadOnce(){
+    if(reloading) return;
+    if(isEditing()){ pendingReload=true; return; } // 入力を消さないよう後回し
+    try{
+      var last=+(sessionStorage.getItem('surge_fin_sw_reloaded_at')||0);
+      if(Date.now()-last<30000) return; // 無限リロード防止
+      sessionStorage.setItem('surge_fin_sw_reloaded_at',String(Date.now()));
+    }catch(e){}
+    reloading=true;
+    location.reload();
+  }
+  setInterval(function(){
+    if(pendingReload&&!isEditing()){ pendingReload=false; reloadOnce(); }
+  },4000);
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(hadController) reloadOnce(); // 初回登録時は再読み込みしない
+  });
+  function register(){
+    // スコープはこのアプリのページだけに絞る（失敗したら既定スコープで登録）
+    return navigator.serviceWorker.register('finance-app-sw.js',{scope:'./finance-app.html'})
+      .catch(function(){ return navigator.serviceWorker.register('finance-app-sw.js'); });
+  }
+  register().then(function(reg){
+    if(!reg) return;
+    function checkUpdate(){ try{ reg.update(); }catch(e){} }
+    checkUpdate();
+    document.addEventListener('visibilitychange',function(){
+      if(document.visibilityState==='visible') checkUpdate();
+    });
+    window.addEventListener('pageshow',checkUpdate);
+    window.addEventListener('focus',checkUpdate);
+    setInterval(checkUpdate,30*60*1000);
+    reg.addEventListener('updatefound',function(){
+      var sw=reg.installing;
+      if(!sw) return;
+      sw.addEventListener('statechange',function(){
+        if(sw.state==='installed'&&navigator.serviceWorker.controller){
+          try{ sw.postMessage({type:'SKIP_WAITING'}); }catch(e){}
+          reloadOnce();
+        }
+      });
+    });
+  }).catch(function(){});
+})();
 </script>
 </body>
 </html>
