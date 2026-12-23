@@ -1,4 +1,4 @@
-// SURGE 検索用中継 Worker（v16：ファイナンス専用ログイン・保有）
+// SURGE 検索用中継 Worker（v17：ファイナンス複数ユーザー対応・各自の保有）
 // 全タブとも Yahoo!検索の取得を第一候補にする（ウェブ/動画/画像/ニュース/リアルタイム）。
 // ウェブは初回に2ページ分まとめて返す。失敗時は Jina経由DDG → Scrappa。
 // 成功レスポンスは1時間キャッシュ。レスポンスには next_start を含める。
@@ -527,8 +527,11 @@ async function searchFinance(q) {
   return { items };
 }
 
-// ---- ファイナンス専用ログイン・保有（SURGEファイナンス個人エリア） ----
+// ---- ファイナンス専用ログイン・保有（SURGEファイナンス個人エリア、複数ユーザー対応） ----
 // 保有データは公開コードに置かず、KV（FIN_KV、キー接頭辞 fin:）にだけ保存する。
+// アカウント fin:account:<id小文字>、ポートフォリオ fin:portfolio:<id小文字>、失敗ロック fin:fail:<id小文字>。
+// 引き継ぎコード（旧セットアップコード）は任意。正しいコードで登録した人だけ、未引き継ぎの
+// 旧シード fin:portfolio を自分のポートフォリオへ引き継げる（fin:claimed で二重引き継ぎ防止）。
 const FIN_SETUP_HASH = '6d2be92c9a43a7420c5489c13d49fc14bb6f52c7d933452c18dc00345c816ad1';
 const FIN_ITERATIONS = 100000;
 const FIN_SESSION_TTL = 7 * 24 * 60 * 60;
@@ -631,56 +634,79 @@ export default {
       try {
         if (finAuthParam === 'fin_status') {
           if (request.method !== 'GET') return finErr(405, 'method not allowed');
-          const account = await env.FIN_KV.get('fin:account');
-          return Response.json({ registered: !!account }, { headers: finHeaders });
+          return Response.json({ ok: true, multi: true }, { headers: finHeaders });
         }
         if (finAuthParam === 'fin_register') {
           if (request.method !== 'POST') return finErr(405, 'method not allowed');
-          if (await env.FIN_KV.get('fin:account')) return finErr(409, 'already registered');
           const id = String(body?.id || '');
           const password = String(body?.password || '');
           const setupCode = String(body?.setupCode || '');
-          if (!timingSafeEqual(await sha256Hex(setupCode), FIN_SETUP_HASH)) return finErr(403, 'invalid setup code');
           if (!/^[A-Za-z0-9_-]{3,32}$/.test(id)) return finErr(400, 'invalid id');
           if (password.length < 8 || password.length > 200) return finErr(400, 'invalid password');
+          const idKey = id.toLowerCase();
+          if (await env.FIN_KV.get('fin:account:' + idKey)) return finErr(409, 'id taken');
+          // 引き継ぎコードは任意。入力があって違う場合だけ拒否する
+          const hasCode = setupCode.length > 0;
+          if (hasCode && !timingSafeEqual(await sha256Hex(setupCode), FIN_SETUP_HASH)) {
+            return finErr(403, 'invalid setup code');
+          }
           const salt = bytesToB64(crypto.getRandomValues(new Uint8Array(16)));
           const hash = await pbkdf2B64(password, salt, FIN_ITERATIONS);
-          await env.FIN_KV.put('fin:account', JSON.stringify({
+          await env.FIN_KV.put('fin:account:' + idKey, JSON.stringify({
             id, salt, hash, iterations: FIN_ITERATIONS, createdAt: Math.floor(Date.now() / 1000),
           }));
-          await env.FIN_KV.delete('fin:fail');
+          // 正しい引き継ぎコードの登録者だけ、未引き継ぎの旧シードを引き継ぐ
+          let portfolio = { cash: 0, holdings: [] };
+          if (hasCode && !(await env.FIN_KV.get('fin:claimed'))) {
+            const seedRaw = await env.FIN_KV.get('fin:portfolio');
+            if (seedRaw) {
+              try {
+                const parsed = finValidatePortfolio(JSON.parse(seedRaw));
+                if (parsed) portfolio = parsed;
+              } catch (e) { /* 壊れたシードは空として引き継ぐ */ }
+              await env.FIN_KV.delete('fin:portfolio');
+            }
+            await env.FIN_KV.put('fin:claimed', JSON.stringify({
+              id, claimedAt: Math.floor(Date.now() / 1000),
+            }));
+          }
+          await env.FIN_KV.put('fin:portfolio:' + idKey, JSON.stringify(portfolio));
+          await env.FIN_KV.delete('fin:fail:' + idKey);
           const session = await finIssueSession(env, id);
-          return Response.json({ ok: true, ...session }, { headers: finHeaders });
+          return Response.json({ ok: true, id, ...session }, { headers: finHeaders });
         }
         if (finAuthParam === 'fin_login') {
           if (request.method !== 'POST') return finErr(405, 'method not allowed');
           const now = Math.floor(Date.now() / 1000);
+          const id = String(body?.id || '');
+          const password = String(body?.password || '');
+          const idKey = id.toLowerCase();
+          // 失敗ロックはIDごと（他人の失敗で全体がロックされない）
+          const failKey = 'fin:fail:' + idKey;
           let fail = null;
-          try { fail = JSON.parse(await env.FIN_KV.get('fin:fail') || 'null'); } catch (e) { fail = null; }
+          try { fail = JSON.parse(await env.FIN_KV.get(failKey) || 'null'); } catch (e) { fail = null; }
           if (fail && fail.lockedUntil && fail.lockedUntil > now) return finErr(429, 'locked');
           if (fail && fail.lockedUntil && fail.lockedUntil <= now) {
             fail = null;
-            await env.FIN_KV.delete('fin:fail');
+            await env.FIN_KV.delete(failKey);
           }
-          const id = String(body?.id || '');
-          const password = String(body?.password || '');
           let account = null;
-          try { account = JSON.parse(await env.FIN_KV.get('fin:account') || 'null'); } catch (e) { account = null; }
+          try { account = JSON.parse(await env.FIN_KV.get('fin:account:' + idKey) || 'null'); } catch (e) { account = null; }
           let ok = false;
           if (account && account.salt && account.hash) {
             const hash = await pbkdf2B64(password, account.salt, account.iterations || FIN_ITERATIONS);
-            ok = timingSafeEqual(id, account.id) && timingSafeEqual(hash, account.hash);
+            ok = timingSafeEqual(hash, account.hash);
           }
           if (!ok) {
             const count = ((fail && fail.count) || 0) + 1;
             const record = { count, updatedAt: now };
             if (count >= 5) record.lockedUntil = now + 15 * 60;
-            await env.FIN_KV.put('fin:fail', JSON.stringify(record), { expirationTtl: 3600 });
+            await env.FIN_KV.put(failKey, JSON.stringify(record), { expirationTtl: 3600 });
             return finErr(count >= 5 ? 429 : 401, count >= 5 ? 'locked' : 'invalid credentials');
           }
-          await env.FIN_KV.delete('fin:fail');
+          await env.FIN_KV.delete(failKey);
           const session = await finIssueSession(env, account.id);
-          return Response.json({ ok: true, ...session }, { headers: finHeaders });
+          return Response.json({ ok: true, id: account.id, ...session }, { headers: finHeaders });
         }
         // 以降はログイン必須
         const session = await finAuthSession(request, env);
@@ -691,7 +717,7 @@ export default {
           return Response.json({ ok: true }, { headers: finHeaders });
         }
         if (finAuthParam === 'fin_portfolio' && request.method === 'GET') {
-          const raw = await env.FIN_KV.get('fin:portfolio');
+          const raw = await env.FIN_KV.get('fin:portfolio:' + String(session.id || '').toLowerCase());
           let portfolio = { cash: 0, holdings: [] };
           if (raw) {
             try {
@@ -704,7 +730,7 @@ export default {
         if (finAuthParam === 'fin_portfolio' && request.method === 'POST') {
           const portfolio = finValidatePortfolio(body);
           if (!portfolio) return finErr(400, 'invalid portfolio');
-          await env.FIN_KV.put('fin:portfolio', JSON.stringify(portfolio));
+          await env.FIN_KV.put('fin:portfolio:' + String(session.id || '').toLowerCase(), JSON.stringify(portfolio));
           return Response.json({ ok: true, ...portfolio }, { headers: finHeaders });
         }
         if (finAuthParam === 'fin_password') {
@@ -712,8 +738,9 @@ export default {
           const currentPassword = String(body?.currentPassword || '');
           const newPassword = String(body?.newPassword || '');
           if (newPassword.length < 8 || newPassword.length > 200) return finErr(400, 'invalid password');
+          const idKey = String(session.id || '').toLowerCase();
           let account = null;
-          try { account = JSON.parse(await env.FIN_KV.get('fin:account') || 'null'); } catch (e) { account = null; }
+          try { account = JSON.parse(await env.FIN_KV.get('fin:account:' + idKey) || 'null'); } catch (e) { account = null; }
           if (!account) return finErr(401, 'unauthorized');
           const currentHash = await pbkdf2B64(currentPassword, account.salt, account.iterations || FIN_ITERATIONS);
           if (!timingSafeEqual(currentHash, account.hash)) return finErr(401, 'invalid credentials');
@@ -721,13 +748,18 @@ export default {
           account.salt = salt;
           account.hash = await pbkdf2B64(newPassword, salt, FIN_ITERATIONS);
           account.iterations = FIN_ITERATIONS;
-          await env.FIN_KV.put('fin:account', JSON.stringify(account));
-          // 他のセッションは無効化する（今のセッションだけ残す）
+          await env.FIN_KV.put('fin:account:' + idKey, JSON.stringify(account));
+          // 同じIDの他のセッションだけ無効化する（今のセッションと他ユーザーは残す）
           try {
             if (env.FIN_KV.list) {
               const listed = await env.FIN_KV.list({ prefix: 'fin:session:' });
               for (const k of (listed.keys || [])) {
-                if (k.name !== session.key) await env.FIN_KV.delete(k.name);
+                if (k.name === session.key) continue;
+                let other = null;
+                try { other = JSON.parse(await env.FIN_KV.get(k.name) || 'null'); } catch (e) { other = null; }
+                if (other && String(other.id || '').toLowerCase() === idKey) {
+                  await env.FIN_KV.delete(k.name);
+                }
               }
             }
           } catch (e) { /* 一覧が取れなくても変更自体は完了 */ }

@@ -112,6 +112,8 @@ a{color:var(--navy2);text-decoration:none}
 .authform input:focus{border-color:var(--accent)}
 .authform .submit{width:100%;margin-top:20px;border:none;background:var(--navy);color:#fff;border-radius:999px;padding:13px;font-size:15px;font-weight:800;cursor:pointer}
 .authform .submit:disabled{opacity:.55;cursor:default}
+.authform .switch{margin-top:16px;text-align:center;font-size:13.5px;color:var(--muted)}
+.authform .switch button{border:none;background:none;padding:4px 2px;font-size:13.5px;font-weight:800;color:var(--accent);cursor:pointer;text-decoration:underline}
 .formerr{display:none;margin-top:14px;background:#fdecec;color:#8c1d18;border:1px solid #f3b8b8;border-radius:9px;padding:11px 13px;font-size:13px;line-height:1.7}
 .formok{display:none;margin-top:14px;background:#e6f4f1;color:#075e50;border:1px solid #b7ded4;border-radius:9px;padding:11px 13px;font-size:13px;line-height:1.7}
 .pf-summary{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid #edf1f5}
@@ -625,8 +627,8 @@ function pfErrorText(status,data){
   const err=data&&data.error;
   if(status===429||err==='locked') return 'ログインの失敗が続いたため、15分ほどロックされています。少し待ってから試してください。';
   if(err==='invalid credentials') return 'IDまたはパスワードが違います。';
-  if(err==='invalid setup code') return 'セットアップコードが違います。';
-  if(err==='already registered') return 'すでに登録済みです。ログインしてください。';
+  if(err==='invalid setup code') return '引き継ぎコードが違います。持っていない場合は空欄にしてください。';
+  if(err==='id taken') return 'そのIDはすでに使われています。別のIDにしてください。';
   if(err==='not configured') return 'ログイン機能の準備がまだ終わっていません。少し待ってから開き直してください。';
   if(err==='invalid id') return 'IDは英数字と _ - で3〜32文字にしてください。';
   if(err==='invalid password') return 'パスワードは8文字以上にしてください。';
@@ -646,19 +648,21 @@ function renderRegisterForm(){
   $('pf-updated').textContent='';
   $('portfolio').innerHTML='<form class="authform" id="pf-register" autocomplete="on">'
     +lockIcon()
-    +'<div class="lt">初回登録</div>'
-    +'<div class="ld">ファイナンス専用のIDとパスワードを決めてください。<br>セットアップコードは、本人確認のために最初だけ必要です。</div>'
+    +'<div class="lt">新規登録</div>'
+    +'<div class="ld">ファイナンス専用のIDとパスワードを決めてください。<br>登録すると、自分の保有と損益だけが見られるようになります。</div>'
     +'<label for="pf-reg-id">ログインID（英数字と _ -、3〜32文字）</label>'
     +'<input id="pf-reg-id" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>'
     +'<label for="pf-reg-pw">パスワード（8文字以上）</label>'
     +'<input id="pf-reg-pw" name="new-password" type="password" autocomplete="new-password" required>'
     +'<label for="pf-reg-pw2">パスワード（確認）</label>'
     +'<input id="pf-reg-pw2" type="password" autocomplete="new-password" required>'
-    +'<label for="pf-reg-code">セットアップコード</label>'
-    +'<input id="pf-reg-code" autocomplete="off" autocapitalize="none" spellcheck="false" required>'
+    +'<label for="pf-reg-code">引き継ぎコード（持っている人だけ）</label>'
+    +'<input id="pf-reg-code" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="持っていない人は空欄でOK">'
     +'<div class="formerr" id="pf-reg-err" role="alert"></div>'
     +'<button class="submit" type="submit" id="pf-reg-btn">登録してログイン</button>'
+    +'<div class="switch">すでに登録済みの方は <button type="button" id="pf-to-login">ログインに戻る</button></div>'
     +'</form>';
+  $('pf-to-login').addEventListener('click',()=>renderLoginForm());
   $('pf-register').addEventListener('submit',async e=>{
     e.preventDefault();
     const id=$('pf-reg-id').value.trim();
@@ -666,7 +670,6 @@ function renderRegisterForm(){
     if(!/^[A-Za-z0-9_-]{3,32}$/.test(id)) return showFormError('pf-reg-err','IDは英数字と _ - で3〜32文字にしてください。');
     if(pw.length<8) return showFormError('pf-reg-err','パスワードは8文字以上にしてください。');
     if(pw!==pw2) return showFormError('pf-reg-err','確認用パスワードが一致しません。');
-    if(!code) return showFormError('pf-reg-err','セットアップコードを入力してください。');
     $('pf-reg-btn').disabled=true;
     try{
       const r=await apiFin('fin_register','POST',{id:id,password:pw,setupCode:code});
@@ -676,7 +679,6 @@ function renderRegisterForm(){
       await loadPortfolio();
     }catch(r){
       $('pf-reg-btn').disabled=false;
-      if(r&&r.status===409){ renderLoginForm('すでに登録済みです。ログインしてください。'); return; }
       showFormError('pf-reg-err',pfErrorText(r&&r.status,r&&r.data));
     }
   });
@@ -694,7 +696,9 @@ function renderLoginForm(msg){
     +'<input id="pf-login-pw" name="current-password" type="password" autocomplete="current-password" required>'
     +'<div class="formerr" id="pf-login-err" role="alert"></div>'
     +'<button class="submit" type="submit" id="pf-login-btn">ログイン</button>'
+    +'<div class="switch">初めての方は <button type="button" id="pf-to-register">新規登録</button></div>'
     +'</form>';
+  $('pf-to-register').addEventListener('click',()=>renderRegisterForm());
   if(msg) showFormError('pf-login-err',msg);
   $('pf-login').addEventListener('submit',async e=>{
     e.preventDefault();
@@ -724,8 +728,7 @@ async function initPortfolio(){
     const r=await apiFin('fin_status','GET');
     if(r.status===503) return renderPortfolioUnavailable();
     if(r.status!==200||!r.data) throw r;
-    if(r.data.registered) renderLoginForm();
-    else renderRegisterForm();
+    renderLoginForm();
   }catch(e){
     renderPortfolioUnavailable();
   }
