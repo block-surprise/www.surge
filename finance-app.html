@@ -175,8 +175,11 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .holdcard:last-of-type{border-bottom:none}
 .holdcard:active{background:var(--soft)}
 .hold-ava{flex:none;width:46px;height:46px;border-radius:50%;color:#fff;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;margin-top:2px}
-.co-logo{position:relative;flex:none;border-radius:50%;overflow:hidden;border:1px solid rgba(31,31,31,.10);display:flex;align-items:center;justify-content:center}
-.co-logo .co-initial{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;line-height:1}
+/* ロゴなし=角丸四角の2文字モノグラム、ロゴが読み込めたら円形ロゴに切り替わる */
+.co-logo{position:relative;flex:none;border-radius:28%;overflow:hidden;border:1px solid rgba(31,31,31,.10);display:flex;align-items:center;justify-content:center}
+.co-logo.has-logo{border-radius:50%}
+.co-logo .co-initial{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;line-height:1;font-size:.8em;letter-spacing:.03em;white-space:nowrap}
+.co-logo .co-initial.one{font-size:1.12em;letter-spacing:0}
 .co-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;background:#fff;display:block}
 .watch-ava{width:40px;height:40px;font-size:15px}
 .detail-ava{width:52px;height:52px;font-size:19px}
@@ -396,7 +399,10 @@ const CO_DOMAINS={
 'AVGO':'broadcom.com','PEP':'pepsico.com','KO':'coca-colacompany.com','MCD':'mcdonalds.com','NKE':'nike.com',
 'DIS':'thewaltdisneycompany.com','BA':'boeing.com','GS':'goldmansachs.com','MS':'morganstanley.com','IBM':'ibm.com',
 'QCOM':'qualcomm.com','TXN':'ti.com','AMAT':'appliedmaterials.com','MU':'micron.com','PLTR':'palantir.com',
-'COIN':'coinbase.com','SHOP':'shopify.com','UBER':'uber.com','ABNB':'airbnb.com','SBUX':'starbucks.com'
+'COIN':'coinbase.com','SHOP':'shopify.com','UBER':'uber.com','ABNB':'airbnb.com','SBUX':'starbucks.com',
+'9023':'tokyometro.jp','285A':'kioxia.com','3407':'asahi-kasei.co.jp','4005':'sumitomo-chem.co.jp','4061':'denka.co.jp',
+'5101':'y-yokohama.com','6471':'nsk.com','7276':'koito.co.jp','8015':'toyota-tsusho.com','8136':'sanrio.co.jp',
+'2670':'abc-mart.net','7453':'ryohin-keikaku.jp','2702':'mcdonalds.co.jp','4666':'park24.co.jp','5711':'mmc.co.jp','4042':'tosoh.co.jp'
 };
 function coDomain(symbol){
   const key=String(symbol||'').replace(/\.T$/i,'').toUpperCase();
@@ -404,12 +410,12 @@ function coDomain(symbol){
 }
 function coLogo(symbol,name,cls){
   const domain=coDomain(symbol);
-  const initial=esc(pfInitial(name));
+  const mono=pfMonogram(name);
   const img=domain
-    ? '<img src="https://www.google.com/s2/favicons?domain='+encodeURIComponent(domain)+'&sz=256" alt="" loading="lazy" onerror="this.remove()">'
+    ? '<img src="https://www.google.com/s2/favicons?domain='+encodeURIComponent(domain)+'&sz=256" alt="" loading="lazy" onload="this.parentNode.classList.add(\'has-logo\')" onerror="this.remove()">'
     : '';
   return '<div class="co-logo '+(cls||'')+'" aria-hidden="true">'
-    +'<span class="co-initial" style="background:'+pfColor(symbol)+'">'+initial+'</span>'+img+'</div>';
+    +'<span class="co-initial'+(mono.length<2?' one':'')+'" style="background:'+pfColor(symbol)+'">'+esc(mono)+'</span>'+img+'</div>';
 }
 
 const RANGES=[['1d','1日'],['5d','1週間'],['1mo','1か月'],['6mo','6か月'],['1y','1年']];
@@ -1085,14 +1091,14 @@ function pfColor(symbol){
   for(let i=0;i<str.length;i++) hash=(hash*31+str.charCodeAt(i))>>>0;
   return PF_PALETTE[hash%PF_PALETTE.length];
 }
-function pfInitial(name){
+function pfMonogram(name){
   const clean=String(name||'')
     .replace(/^[（(]株[）)]/,'')
     .replace(/^株式会社/,'')
     .replace(/^[\s　（(【\[]+/,'')
     .trim();
-  const m=clean.match(/[0-9A-Za-zぁ-んァ-ヶ一-龠々]/);
-  return m?m[0].toUpperCase():'?';
+  const chars=clean.match(/[0-9A-Za-zぁ-んァ-ヶー一-龠々]/g)||[];
+  return chars.length?chars.slice(0,2).join('').toUpperCase():'?';
 }
 function pfTotals(){
   let value=0,cost=0,missing=false;
