@@ -242,7 +242,7 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .installhint .x{margin-left:auto;border:none;background:none;color:var(--faint);font-size:16px;cursor:pointer;padding:10px;min-width:48px;min-height:48px;flex:none}
 
 /* 下タブ：ブラウザ表示は通常のナビゲーションバー、ホーム画面追加時（standalone）はLiquid Glass */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:300;background:var(--bg);border-top:1px solid var(--line);
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:300;background:var(--bg);border-top:1px solid var(--line);transform:translateZ(0);will-change:transform;
   padding-bottom:env(safe-area-inset-bottom);
   touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tabbar-in{position:relative;display:grid;grid-template-columns:repeat(3,1fr);height:64px;max-width:520px;margin:0 auto;padding:6px 12px}
@@ -253,7 +253,7 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .tabbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .tabbar button.on{color:var(--accent);font-weight:600}
 /* ホーム画面に追加した時だけ：浮くLiquid Glassピル（大きめサイズ） */
-html.standalone .tabbar{left:50%;right:auto;transform:translateX(-50%);bottom:calc(4px + env(safe-area-inset-bottom));width:min(520px,calc(100% - 36px));border-radius:999px;padding-bottom:0;
+html.standalone .tabbar{left:50%;right:auto;transform:translate3d(-50%,0,0);will-change:transform;bottom:calc(4px + env(safe-area-inset-bottom));width:min(520px,calc(100% - 36px));border-radius:999px;padding-bottom:0;
   background:rgba(255,255,255,.52);-webkit-backdrop-filter:blur(22px) saturate(185%);backdrop-filter:blur(22px) saturate(185%);
   border:1px solid rgba(255,255,255,.68);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.28),inset 1px 0 0 rgba(255,255,255,.35),inset -1px 0 0 rgba(255,255,255,.35),0 14px 34px rgba(60,64,67,.24),0 3px 10px rgba(60,64,67,.16)}
@@ -636,7 +636,8 @@ function showView(view){
   if(!bar||!ind) return;
   const btns=[...bar.querySelectorAll('button')];
   let down=false,dragging=false,startX=0,startIndX=0,pointerId=null,touchId=null,downIndex=0,segW=0,barRect=null,nearIdx=-1;
-  let resetTimer=null,lastSwitchIdx=-1,lastSwitchAt=0,suppressClickUntil=0;
+  let resetTimer=null,lastSwitchIdx=-1,lastSwitchAt=0,suppressClickUntil=0,downAt=0;
+  const handledTouchIds=new Set();
   const indexFromX=x=>{
     const r=barRect||$('tabbar-in').getBoundingClientRect();
     const pad=document.documentElement.classList.contains('standalone')?5:12;
@@ -651,12 +652,13 @@ function showView(view){
   };
   // どんな経路でも状態が残り続けない安全策: 最後の操作から一定時間で必ずリセットする
   const armReset=()=>{
+    // 開始時点からの絶対期限。moveのたびに延長すると、取りこぼした状態が生き続けてしまうため延長しない。
     clearTimeout(resetTimer);
-    resetTimer=setTimeout(()=>forceReset(),4000); // 長押ししてからずらす操作を邪魔しない長さ
+    resetTimer=setTimeout(()=>forceReset(),8000); // 長押ししてからずらす操作を邪魔しない長さ
   };
   const forceReset=()=>{
     clearTimeout(resetTimer); resetTimer=null;
-    down=false; dragging=false; pointerId=null; touchId=null; nearIdx=-1;
+    down=false; dragging=false; pointerId=null; touchId=null; nearIdx=-1; handledTouchIds.clear();
     bar.classList.remove('dragging');
     const cur=TAB_ORDER.indexOf(currentView==='detail'?prevTab:currentView);
     btns.forEach((b,i)=>b.classList.toggle('on',i===cur));
@@ -665,7 +667,7 @@ function showView(view){
   const startAt=(x,target)=>{
     // 前のタッチの終了を取りこぼしていても、新しいタップを弾かずに引き継ぐ
     if(down) forceReset();
-    down=true; dragging=false; nearIdx=-1;
+    down=true; dragging=false; nearIdx=-1; downAt=Date.now();
     segW=tabSegW(); barRect=$('tabbar-in').getBoundingClientRect();
     if(!segW) segW=Math.max(1,(barRect.width-10)/3);
     startX=x;
@@ -677,12 +679,13 @@ function showView(view){
     armReset();
     // 指を離すのを待たず、押した瞬間に画面を切り替える（iOSのタブバーと同じ）。
     // 長押しドラッグに移行した場合は、離した位置のタブへ最後にもう一度切り替える。
-    switchTo(downIndex);
+    // 例外で切替が失敗しても、preventDefault済みでclickも来ない「無反応」にならないよう受け皿を持つ。
+    try{ switchTo(downIndex); }
+    catch(err){ try{ prevTab=TAB_ORDER[downIndex]; showView(TAB_ORDER[downIndex]); }catch(e2){} }
     return true;
   };
   const moveAt=x=>{
     if(!down) return;
-    armReset();
     const dx=x-startX;
     if(!dragging&&Math.abs(dx)<3) return;
     dragging=true;
@@ -739,10 +742,12 @@ function showView(view){
   bar.addEventListener('touchstart',e=>{
     e.preventDefault();
     const t=e.changedTouches[0]; if(!t) return;
-    // 前のタッチ状態が残っていても新しいタップを優先する（識別子ガードで弾かない）
-    touchId=t.identifier;
-    try{ window.scrollTo(window.scrollX,window.scrollY); }catch(err){}
+    if(handledTouchIds.has(t.identifier)) return; // document側の受け皿と二重処理しない
+    handledTouchIds.add(t.identifier);
+    // 前のタッチ状態が残っていても新しいタップを優先する（識別子ガードで弾かない）。
+    // touchIdはstartAtの後に設定する（startAt内のforceResetが新しい識別子を消してしまうため）。
     startAt(t.clientX,e.target);
+    touchId=t.identifier;
   },{passive:false});
   bar.addEventListener('touchmove',e=>{
     e.preventDefault();
@@ -767,6 +772,36 @@ function showView(view){
   window.addEventListener('pointercancel',e=>{ if(down&&pointerId!==null&&e.pointerId===pointerId) cancelAt(); });
   window.addEventListener('blur',()=>{ if(down) forceReset(); });
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState!=='visible'&&down) forceReset(); });
+  // 最終受け皿: スクロール方向を急に変えた直後など、WebKitの当たり判定がずれて
+  // バーにtouchstartが届かない場合でも、座標がバー領域内なら必ず拾って切り替える。
+  // バー自身のハンドラで処理済みのタッチはhandledTouchIdsで二重処理を防ぐ。
+  const inBarZone=(x,y)=>{
+    const r=bar.getBoundingClientRect();
+    // 見た目と当たり判定のずれに備え、上下左右に少し余裕を持たせる（下部はコンテンツ余白の範囲）
+    return x>=r.left-8&&x<=r.right+8&&y>=r.top-14&&y<=Math.max(r.bottom,window.innerHeight)+8;
+  };
+  document.addEventListener('touchstart',e=>{
+    const t=e.changedTouches[0]; if(!t) return;
+    if(handledTouchIds.has(t.identifier)) return;
+    if(e.target&&bar.contains(e.target)) return; // バーのハンドラが処理する
+    if(!inBarZone(t.clientX,t.clientY)) return;
+    e.preventDefault();
+    handledTouchIds.add(t.identifier);
+    startAt(t.clientX,null);
+    touchId=t.identifier;
+  },{passive:false,capture:true});
+  document.addEventListener('touchmove',e=>{
+    if(!down||touchId===null) return;
+    for(const t of e.changedTouches){ if(t.identifier===touchId){ e.preventDefault(); moveAt(t.clientX); } }
+  },{passive:false,capture:true});
+  const clearHandled=e=>{ for(const t of e.changedTouches) handledTouchIds.delete(t.identifier); };
+  document.addEventListener('touchend',clearHandled,{passive:true,capture:true});
+  document.addEventListener('touchcancel',clearHandled,{passive:true,capture:true});
+  // ページがスクロールしているのにバーのタッチ状態が残っていたら、それは取りこぼしなのでリセットする。
+  // ただし押下直後のshowViewによるscrollTo(0,0)ではリセットしない（開始から600msは猶予）。
+  window.addEventListener('scroll',()=>{
+    if(down&&Date.now()-downAt>600) forceReset();
+  },{passive:true});
   bar.addEventListener('contextmenu',e=>e.preventDefault());
   btns.forEach(b=>{
     b.addEventListener('click',e=>{
