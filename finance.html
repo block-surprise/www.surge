@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="https://www.surge.f5.si/img/ogp-top.jpg">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--navy:#0b2a4a;--navy2:#123a63;--accent:#0e7c6b;--gold:#c9a227;--bg:#edf1f5;--card:#fff;--ink:#1c2733;--muted:#68737f;--line:#d9e1ea;--up:#137333;--down:#1a73e8}
+:root{--navy:#0b2a4a;--navy2:#123a63;--accent:#0e7c6b;--gold:#c9a227;--bg:#edf1f5;--card:#fff;--ink:#1c2733;--muted:#68737f;--line:#d9e1ea;--up:#137333;--down:#b3261e}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px;overflow-x:hidden}
 a{color:var(--navy2);text-decoration:none}
 .topbar{background:var(--card);border-bottom:1px solid var(--line)}
@@ -60,7 +60,7 @@ a{color:var(--navy2);text-decoration:none}
 .idx svg{width:100%;height:30px;display:block;margin-top:8px}
 .up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--muted)}
 
-/* 価格変動の演出：自動更新で上がったら緑、下がったら赤にふわっと光る（通常表示はプラス緑・マイナス青のまま） */
+/* 価格変動の演出：自動更新で上がったら緑、下がったら赤にふわっと光る（通常表示はプラス緑・マイナス赤） */
 .price-flash-target{display:inline-block;border-radius:7px;padding:1px 6px;margin:-1px -6px}
 @keyframes priceFlashUp{0%{background:rgba(30,142,62,.30);color:#0d652d}100%{background:transparent}}
 @keyframes priceFlashDown{0%{background:rgba(217,48,37,.26);color:#b3261e}100%{background:transparent}}
@@ -187,7 +187,7 @@ footer{background:var(--card);border-top:1px solid var(--line);padding:24px 16px
   .watchrow svg{display:none}
 }
 @media(prefers-color-scheme:dark){
-  :root{--bg:#10161d;--card:#1a222c;--ink:#e8edf2;--muted:#93a1af;--line:#2b3644;--navy2:#7fb2e0;--up:#81c995}
+  :root{--bg:#10161d;--card:#1a222c;--ink:#e8edf2;--muted:#93a1af;--line:#2b3644;--navy2:#7fb2e0;--up:#81c995;--down:#f28b82}
   .topbar{background:#141c25}
   .logo{color:#dbe7f3}
   .topnav a{color:#c3cdd7}
@@ -387,7 +387,7 @@ function spark(points,cls,w,h){
     const y=h-2-((p[1]-min)/span)*(h-4);
     return x.toFixed(1)+','+y.toFixed(1);
   }).join(' ');
-  const color=cls==='up'?'#1e8e3e':(cls==='down'?'#1a73e8':'#93a1af');
+  const color=cls==='up'?'#1e8e3e':(cls==='down'?'#d93025':'#93a1af');
   return '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 }
 async function fetchFinance(symbols,range){
@@ -512,7 +512,7 @@ async function loadDetail(allowFlash){
         PAD+(1-(p[1]-min)/span)*(H-PAD*2)
       ]);
       const line=xy.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
-      const color=cls==='up'?'#1e8e3e':(cls==='down'?'#1a73e8':'#93a1af');
+      const color=cls==='up'?'#1e8e3e':(cls==='down'?'#d93025':'#93a1af');
       let buyLine='';
       if(holding&&holding.buyPrice>=min&&holding.buyPrice<=max){
         const by=(PAD+(1-(holding.buyPrice-min)/span)*(H-PAD*2)).toFixed(1);
