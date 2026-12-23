@@ -215,6 +215,19 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .pf-grid label{display:block;font-size:13.5px;font-weight:500;color:var(--muted);margin-top:16px}
 .pf-grid input{width:100%;margin-top:8px;border:1px solid #d7e1ee;border-radius:14px;padding:15px 16px;font-size:16px;background:#fff;color:var(--ink);outline:none;min-height:56px}
 .pf-grid input:focus{border-color:var(--accent)}
+.pf-setting{display:flex;align-items:center;gap:16px;margin:16px 22px 0;padding:18px 20px;background:#eef3fa;border-radius:20px}
+.pf-setting-main{flex:1;min-width:0}
+.pf-setting-t{font-size:15.5px;font-weight:700;color:#123a63;line-height:1.5}
+.pf-setting-d{font-size:13px;color:var(--muted);line-height:1.65;margin-top:4px}
+.pf-switch{position:relative;flex:none;width:54px;height:32px;display:inline-block}
+.pf-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.pf-switch span{position:absolute;inset:0;border-radius:999px;background:#c3cedd;transition:background .2s ease}
+.pf-switch span::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(18,58,99,.35);transition:transform .2s ease}
+.pf-switch input:checked+span{background:#123a63}
+.pf-switch input:checked+span::after{transform:translateX(22px)}
+.pf-switch input:focus-visible+span{outline:3px solid var(--accent-soft);outline-offset:2px}
+.pf-switch input:disabled{cursor:default}
+.pf-cash-preview{margin-top:16px;padding:13px 16px;background:#fff;border:1px solid #d7e1ee;border-radius:14px;font-size:13.5px;line-height:1.7;color:var(--muted)}
 .pf-suggest{position:relative;display:block}
 .pf-suggest .suggest{top:calc(100% + 4px)}
 
@@ -260,6 +273,11 @@ html.standalone .tabbar button.on{color:#1f1f1f}
     --up:#f28b82;--down:#8ab4f8}
   .authform .submit,.pf-actions button.primary{background:#a8c7fa;color:#062e6f}
   .authform,.pf-editor{background:#1a2733}
+  .pf-setting{background:#1a2733}
+  .pf-setting-t{color:#dbe7f3}
+  .pf-cash-preview{background:#131314;border-color:#33465c}
+  .pf-switch span{background:#3c4c5e}
+  .pf-switch input:checked+span{background:#2a5a8f}
   .authform input,.pf-grid input{background:#131314;border-color:#33465c}
   .authform .lock{background:#2a5a8f}
   .pf-hero{background:#1d3a5f}
@@ -986,6 +1004,38 @@ async function loadNews(){
 let pfToken='';
 try{ pfToken=localStorage.getItem('surge_fin_token')||''; }catch(e){}
 let pfData=null,pfQuotes={},pfEdit=null;
+
+function pfDeductOn(){
+  return !(pfData&&pfData.settings&&pfData.settings.deductCashOnAdd===false);
+}
+function pfNormalize(data){
+  return {
+    cash:Number(data&&data.cash)||0,
+    holdings:Array.isArray(data&&data.holdings)?data.holdings:[],
+    settings:{deductCashOnAdd:!(data&&data.settings&&data.settings.deductCashOnAdd===false)}
+  };
+}
+function pfNext(overrides){
+  const next={cash:pfData.cash,holdings:pfData.holdings,settings:{deductCashOnAdd:pfDeductOn()}};
+  if(overrides) Object.keys(overrides).forEach(k=>{ next[k]=overrides[k]; });
+  return next;
+}
+function pfSettingHtml(){
+  return '<div class="pf-setting"><div class="pf-setting-main">'
+    +'<div class="pf-setting-t">保有を追加したら現金から引く</div>'
+    +'<div class="pf-setting-d">新規追加の時だけ、購入額（株数×買値）を現金から引きます。編集・削除では現金は動きません。</div></div>'
+    +'<label class="pf-switch" aria-label="保有を追加したら現金から引く">'
+    +'<input type="checkbox" id="pf-deduct-toggle"'+(pfDeductOn()?' checked':'')+'><span></span></label></div>';
+}
+async function pfToggleDeduct(e){
+  const on=e.target.checked;
+  e.target.disabled=true;
+  const ok=await savePortfolio(pfNext({settings:{deductCashOnAdd:on}}),true);
+  const el=document.getElementById('pf-deduct-toggle');
+  if(el){ el.disabled=false; el.checked=pfDeductOn(); }
+  if(ok&&typeof updatePfCashPreview==='function') updatePfCashPreview();
+}
+let updatePfCashPreview=null;
 async function apiFin(param,method,body){
   const opt={method:method||'GET',headers:{}};
   if(pfToken) opt.headers['Authorization']='Bearer '+pfToken;
@@ -1116,7 +1166,7 @@ async function loadPortfolio(silent){
       return false;
     }
     if(r.status!==200||!r.data) throw r;
-    pfData={cash:Number(r.data.cash)||0,holdings:Array.isArray(r.data.holdings)?r.data.holdings:[]};
+    pfData=pfNormalize(r.data);
     renderPortfolio();
     refreshPortfolioQuotes();
     return true;
@@ -1220,6 +1270,7 @@ function renderPortfolio(){
     +(pfData.holdings.length
       ? '<div class="privnote">銘柄をタップすると、グラフと損益の変化が見られます。</div>'+cards
       : '<div class="empty">保有銘柄がまだ登録されていません。<br>下の「保有を追加」から登録できます。</div>')
+    +pfSettingHtml()
     +'<div class="pf-actions">'
     +'<button type="button" class="primary" id="pf-add">保有を追加</button>'
     +'<button type="button" id="pf-cash">現金を編集</button>'
@@ -1228,6 +1279,7 @@ function renderPortfolio(){
     +'</div>'
     +'<div id="pf-editor"></div>';
   $('pf-add').addEventListener('click',()=>{ pfEdit={type:'holding',index:-1,symbol:'',name:''}; renderPfEditor(); });
+  $('pf-deduct-toggle').addEventListener('change',pfToggleDeduct);
   $('pf-cash').addEventListener('click',()=>{ pfEdit={type:'cash'}; renderPfEditor(); });
   $('pf-password').addEventListener('click',()=>{ pfEdit={type:'password'}; renderPfEditor(); });
   $('pf-logout').addEventListener('click',pfLogout);
@@ -1249,7 +1301,7 @@ function renderPortfolio(){
     b.addEventListener('click',async()=>{
       const i=Number(b.dataset.pfDel),h=pfData.holdings[i];
       if(!confirm('「'+h.name+'」を保有から削除しますか？')) return;
-      const next={cash:pfData.cash,holdings:pfData.holdings.filter((_,j)=>j!==i)};
+      const next=pfNext({holdings:pfData.holdings.filter((_,j)=>j!==i)});
       await savePortfolio(next);
     });
   });
@@ -1270,7 +1322,7 @@ function renderPfEditor(){
       e.preventDefault();
       const cash=Number($('pf-cash-input').value);
       if(!isFinite(cash)||cash<0) return showFormError('pf-editor-err','現金は0以上の金額で入力してください。');
-      await savePortfolio({cash:cash,holdings:pfData.holdings});
+      await savePortfolio(pfNext({cash:cash}));
     });
     box.scrollIntoView({behavior:'smooth',block:'nearest'});
     return;
@@ -1316,13 +1368,39 @@ function renderPfEditor(){
     +'<label>買値（円）'+(h?'':'<span style="font-weight:400;color:var(--muted)">　銘柄を選ぶと現在値が入ります。変更もできます</span>')
     +'<input id="pf-h-buy" type="number" inputmode="decimal" min="0" step="any" placeholder="'+(h?'':'銘柄を選ぶと現在値が入ります')+'" value="'+(h?esc(h.buyPrice):'')+'" required></label>'
     +'</div>'
+    +(h?'<div class="pf-cash-preview">編集では現金は動きません。</div>'
+        :'<div class="pf-cash-preview" id="pf-cash-preview" aria-live="polite"></div>')
     +'<div class="formerr" id="pf-editor-err" role="alert"></div>'
     +'<div class="pf-actions" style="padding-left:0;padding-right:0">'
     +'<button type="submit" class="primary">保存</button><button type="button" id="pf-cancel">キャンセル</button></div></form>';
   $('pf-cancel').addEventListener('click',()=>{ pfEdit=null; renderPortfolio(); });
   // 追加時は、銘柄を選んだら現在値を買値に自動で入れる（手で直したら上書きしない）
   let pfBuyTouched=false,pfBuyAuto=false;
-  $('pf-h-buy').addEventListener('input',()=>{ if(!pfBuyAuto) pfBuyTouched=true; });
+  updatePfCashPreview=function(){
+    const el=$('pf-cash-preview');
+    if(!el) return;
+    const sharesRaw=$('pf-h-shares').value.trim(),buyRaw=$('pf-h-buy').value.trim();
+    const shares=Number(sharesRaw),buyPrice=Number(buyRaw);
+    if(!sharesRaw||!buyRaw||!isFinite(shares)||shares<=0||!isFinite(buyPrice)||buyPrice<0){
+      el.textContent=pfDeductOn()
+        ? '株数と買値を入れると、購入額と追加後の現金がここに出ます。'
+        : '設定がOFFのため、追加しても現金からは引きません。';
+      return;
+    }
+    const cost=Math.round(shares*buyPrice);
+    if(!pfDeductOn()){
+      el.textContent='購入額 '+fmtYen(cost)+'（設定がOFFのため、現金 '+fmtYen(pfData.cash)+' からは引きません）';
+    }else if(pfData.cash<=0){
+      el.textContent='購入額 '+fmtYen(cost)+'（現金が登録されていないため、現金は0円のままです）';
+    }else{
+      const after=Math.max(0,pfData.cash-cost);
+      el.textContent='購入額 '+fmtYen(cost)+' を現金から引きます。追加後の現金：'+fmtYen(after)
+        +(cost>pfData.cash?'（現金が足りない分は引かず、0円で止まります）':'');
+    }
+  };
+  $('pf-h-shares').addEventListener('input',updatePfCashPreview);
+  $('pf-h-buy').addEventListener('input',()=>{ if(!pfBuyAuto) pfBuyTouched=true; updatePfCashPreview(); });
+  updatePfCashPreview();
   async function fillCurrentPrice(sym){
     if(pfEdit.index>=0||pfBuyTouched) return;
     const buyEl=$('pf-h-buy');
@@ -1335,6 +1413,7 @@ function renderPfEditor(){
       pfBuyAuto=true;
       $('pf-h-buy').value=it.price;
       pfBuyAuto=false;
+      updatePfCashPreview();
     }catch(e){ /* 取得できなければ手入力 */ }
     if($('pf-h-buy')) $('pf-h-buy').placeholder='銘柄を選ぶと現在値が入ります';
   }
@@ -1384,21 +1463,30 @@ function renderPfEditor(){
     if(pfEdit.index>=0) holdings[pfEdit.index]=holding;
     else holdings.push(holding);
     if(holdings.length>50) return showFormError('pf-editor-err','保有は50件までです。');
-    await savePortfolio({cash:pfData.cash,holdings:holdings});
+    let cash=pfData.cash;
+    if(pfEdit.index<0&&pfDeductOn()&&cash>0){
+      cash=Math.max(0,cash-Math.round(shares*buyPrice));
+    }
+    await savePortfolio(pfNext({cash:cash,holdings:holdings}));
   });
   box.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-async function savePortfolio(next){
+async function savePortfolio(next,keepEditor){
   try{
     const r=await apiFin('fin_portfolio','POST',next);
-    if(r.status===401) return pfSessionExpired();
+    if(r.status===401){ pfSessionExpired(); return false; }
     if(r.status!==200||!r.data) throw r;
-    pfData={cash:Number(r.data.cash)||0,holdings:r.data.holdings||[]};
-    pfEdit=null;
-    renderPortfolio();
-    refreshPortfolioQuotes();
+    pfData=pfNormalize(r.data);
+    if(!keepEditor){
+      pfEdit=null;
+      updatePfCashPreview=null;
+      renderPortfolio();
+      refreshPortfolioQuotes();
+    }
+    return true;
   }catch(r){
     alert(pfErrorText(r&&r.status,r&&r.data));
+    return false;
   }
 }
 function pfSessionExpired(){

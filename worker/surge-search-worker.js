@@ -606,7 +606,9 @@ function finValidatePortfolio(body) {
     if (!isFinite(buyPrice) || buyPrice < 0 || buyPrice > 1e9) return null;
     holdings.push({ symbol, name, shares, buyPrice });
   }
-  return { cash, holdings };
+  // 設定: 保有を追加したら現金から購入額を引くか（既定ON。設定がない旧データもONとして扱う）
+  const deductCashOnAdd = !(body.settings && body.settings.deductCashOnAdd === false);
+  return { cash, holdings, settings: { deductCashOnAdd } };
 }
 
 export default {
@@ -656,7 +658,7 @@ export default {
             id, salt, hash, iterations: FIN_ITERATIONS, createdAt: Math.floor(Date.now() / 1000),
           }));
           // 正しい引き継ぎコードの登録者だけ、未引き継ぎの旧シードを引き継ぐ
-          let portfolio = { cash: 0, holdings: [] };
+          let portfolio = { cash: 0, holdings: [], settings: { deductCashOnAdd: true } };
           if (hasCode && !(await env.FIN_KV.get('fin:claimed'))) {
             const seedRaw = await env.FIN_KV.get('fin:portfolio');
             if (seedRaw) {
@@ -718,7 +720,7 @@ export default {
         }
         if (finAuthParam === 'fin_portfolio' && request.method === 'GET') {
           const raw = await env.FIN_KV.get('fin:portfolio:' + String(session.id || '').toLowerCase());
-          let portfolio = { cash: 0, holdings: [] };
+          let portfolio = { cash: 0, holdings: [], settings: { deductCashOnAdd: true } };
           if (raw) {
             try {
               const parsed = finValidatePortfolio(JSON.parse(raw));
