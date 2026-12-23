@@ -6,3 +6,5 @@ workers_dev = true
 [[kv_namespaces]]
 binding = "FIN_KV"
 id = "2130b5cd1d424e849d5365ac8f8b65cd"
+
+# SURGEファイナンス v16 デプロイ用
