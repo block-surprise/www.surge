@@ -21,7 +21,7 @@
 :root{
   --bg:#fff;--card:#fff;--ink:#1f1f1f;--muted:#5f6368;--faint:#80868b;
   --line:#e8eaed;--soft:#f0f4f9;--accent:#0b57d0;--accent-soft:#d3e3fd;
-  --up:#d93025;--down:#1a73e8;
+  --up:#137333;--down:#1a73e8;
   --tabh:72px;
 }
 html{height:100%}
@@ -162,7 +162,7 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .pf-hero .total{font-size:42px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:6px;letter-spacing:.01em}
 .pf-pnlchip{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:8px 16px;border-radius:999px;font-size:15.5px;font-weight:700;font-variant-numeric:tabular-nums}
 .pf-pnlchip small{font-size:12.5px;font-weight:500;opacity:.85}
-.pf-pnlchip.up{background:#f9dedc;color:#a50e0e}
+.pf-pnlchip.up{background:#ceead6;color:#0d652d}
 .pf-pnlchip.down{background:#d3e3fd;color:#174ea6}
 .pf-pnlchip.flat{background:rgba(255,255,255,.16);color:#dbe7f5}
 .pf-hero-sub{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
@@ -198,11 +198,11 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .hold-pnl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-variant-numeric:tabular-nums}
 .pf-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;font-size:14.5px;font-weight:700}
 .pf-chip small{font-size:12.5px;font-weight:600;opacity:.85}
-.pf-chip.up{background:#fce8e6;color:#b3261e}
+.pf-chip.up{background:#e6f4ea;color:#137333}
 .pf-chip.down{background:#e8f0fe;color:#174ea6}
 .pf-chip.flat{background:var(--soft);color:var(--muted)}
 .pf-daychip{display:inline-flex;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700}
-.pf-daychip.up{background:#fce8e6;color:#b3261e}
+.pf-daychip.up{background:#e6f4ea;color:#137333}
 .pf-daychip.down{background:#e8f0fe;color:#174ea6}
 .pf-daychip.flat{background:var(--soft);color:var(--muted)}
 .hold-pnl .sp{flex:1}
@@ -293,7 +293,7 @@ html.standalone .tabbar button.on{color:#1f1f1f}
 @media(prefers-color-scheme:dark){
   :root{--bg:#131314;--card:#131314;--ink:#e3e3e3;--muted:#9aa0a6;--faint:#80868b;
     --line:#2e2f31;--soft:#1f1f20;--accent:#a8c7fa;--accent-soft:#004a77;
-    --up:#f28b82;--down:#8ab4f8}
+    --up:#81c995;--down:#8ab4f8}
   .authform .submit,.pf-actions button.primary{background:#a8c7fa;color:#062e6f}
   .authform,.pf-editor{background:#1a2733}
   .pf-setting{background:#1a2733}
@@ -306,7 +306,7 @@ html.standalone .tabbar button.on{color:#1f1f1f}
   .pf-hero{background:#1d3a5f}
   .pf-actions button{background:#1f2c3a;color:#a8c7fa}
   .pf-editor .pf-actions button:not(.primary){background:#131314}
-  .pf-chip.up,.pf-daychip.up{background:#5f2120;color:#f9dedc}
+  .pf-chip.up,.pf-daychip.up{background:#134e2e;color:#a8dab5}
   .pf-chip.down,.pf-daychip.down{background:#004a77;color:#d3e3fd}
   .formerr{background:#410e0b;color:#f2b8b5}
   .charttip{background:#e3e3e3;color:#1f1f1f}
@@ -583,7 +583,7 @@ function spark(points,cls,w,h){
     const y=h-2-((p[1]-min)/span)*(h-4);
     return x.toFixed(1)+','+y.toFixed(1);
   }).join(' ');
-  const color=cls==='up'?'#d93025':(cls==='down'?'#1a73e8':'#93a1af');
+  const color=cls==='up'?'#1e8e3e':(cls==='down'?'#1a73e8':'#93a1af');
   return '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 }
 async function fetchFinance(symbols,range){
@@ -941,7 +941,7 @@ function renderDetail(it){
       PAD+(1-(p[1]-min)/span)*(H-PAD*2)
     ]);
     const line=xy.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
-    const color=cls==='up'?'#d93025':(cls==='down'?'#1a73e8':'#93a1af');
+    const color=cls==='up'?'#1e8e3e':(cls==='down'?'#1a73e8':'#93a1af');
     let buyLine='';
     if(holding&&holding.buyPrice>=min&&holding.buyPrice<=max){
       const by=(PAD+(1-(holding.buyPrice-min)/span)*(H-PAD*2)).toFixed(1);
