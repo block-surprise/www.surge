@@ -24,11 +24,39 @@
   --up:#137333;--down:#1a73e8;
   --tabh:72px;
 }
-html{height:100%}
+html{height:100%;overscroll-behavior-y:none}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:16px;line-height:1.55;overflow-x:hidden;-webkit-text-size-adjust:100%}
 a{color:var(--ink);text-decoration:none}
 button{font:inherit}
 .up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--muted)}
+
+/* 価格変動の演出：自動更新で上がったら緑、下がったら赤にふわっと光る（通常表示はプラス緑・マイナス青のまま） */
+.price-flash-target{display:inline-block;border-radius:7px;padding:1px 6px;margin:-1px -6px}
+@keyframes priceFlashUp{0%{background:rgba(30,142,62,.30);color:#0d652d}100%{background:transparent}}
+@keyframes priceFlashDown{0%{background:rgba(217,48,37,.26);color:#b3261e}100%{background:transparent}}
+.flash-up{animation:priceFlashUp 1.15s ease-out}
+.flash-down{animation:priceFlashDown 1.15s ease-out}
+@media(prefers-color-scheme:dark){
+  @keyframes priceFlashUp{0%{background:rgba(129,201,149,.38);color:#ceead6}100%{background:transparent}}
+  @keyframes priceFlashDown{0%{background:rgba(242,139,130,.38);color:#f9dedc}100%{background:transparent}}
+}
+@media(prefers-reduced-motion:reduce){
+  .flash-up,.flash-down{animation:none}
+}
+
+/* 引っ張って更新の表示 */
+.pullrefresh{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;z-index:400;width:42px;height:42px;border-radius:50%;
+  background:var(--card);border:1px solid var(--line);box-shadow:0 4px 16px rgba(60,64,67,.22);
+  display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;
+  transform:translate(-50%,-64px)}
+.pullrefresh svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pullrefresh.ready svg{stroke:#137333}
+.pullrefresh.refreshing{opacity:1;transform:translate(-50%,8px);transition:transform .25s ease,opacity .2s ease}
+.pullrefresh.refreshing svg{animation:pullSpin .8s linear infinite}
+@keyframes pullSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){
+  .pullrefresh.refreshing svg{animation:none}
+}
 
 /* ヘッダー：白背景、装飾なし */
 .appbar{position:sticky;top:0;z-index:100;background:var(--bg);padding-top:env(safe-area-inset-top)}
@@ -324,6 +352,7 @@ html.standalone .tabbar button.on{color:#1f1f1f}
 </style>
 </head>
 <body data-view="home">
+<div class="pullrefresh" id="pullrefresh" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/></svg></div>
 <header class="appbar"><div class="appbar-in">
   <div class="appbar-row">
     <button type="button" class="backbtn" id="backbtn" aria-label="戻る">‹ 戻る</button>
@@ -563,6 +592,45 @@ function fmtYen(v,signed){
 }
 function dirClass(v){ return v==null||v===0?'flat':(v>0?'up':'down'); }
 function arrow(v){ return v==null||v===0?'':(v>0?'▲':'▼'); }
+
+/* ---- 価格変動の演出 ----
+   自動更新（30秒ごと・表示中のみ）で前回表示より価格が変わった銘柄だけ、
+   上がったら緑・下がったら赤に光らせる。初回・画面切替・手動更新では光らせない。
+   前回価格と未適用の演出はメモリ上だけに保持する。 */
+const lastPrices=Object.create(null);
+const pendingFlashes=Object.create(null);
+function observePrices(items,allowFlash){
+  const now=Date.now();
+  Object.keys(pendingFlashes).forEach(sym=>{
+    if(pendingFlashes[sym].expires<=now) delete pendingFlashes[sym];
+  });
+  (items||[]).forEach(it=>{
+    if(!it||it.error||it.price==null||!isFinite(it.price)) return;
+    const prev=lastPrices[it.symbol];
+    if(allowFlash===true&&prev!=null&&it.price!==prev){
+      pendingFlashes[it.symbol]={dir:it.price>prev?'up':'down',expires:now+1600,applied:Object.create(null)};
+    }else if(allowFlash!==true){
+      delete pendingFlashes[it.symbol];
+    }
+    lastPrices[it.symbol]=it.price;
+  });
+}
+function applyPriceFlashes(root,context,view){
+  if(!root||(view&&currentView!==view)) return;
+  const now=Date.now();
+  const appliedNow=[];
+  root.querySelectorAll('[data-flash-symbol]').forEach(el=>{
+    const sym=el.dataset.flashSymbol;
+    const p=pendingFlashes[sym];
+    if(!p||p.expires<=now||p.applied[context]) return;
+    el.classList.add(p.dir==='up'?'flash-up':'flash-down');
+    if(!appliedNow.includes(sym)) appliedNow.push(sym);
+  });
+  appliedNow.forEach(sym=>{ if(pendingFlashes[sym]) pendingFlashes[sym].applied[context]=true; });
+}
+function clearPendingFlashes(){
+  Object.keys(pendingFlashes).forEach(sym=>delete pendingFlashes[sym]);
+}
 function fmtTimeJST(sec,withDate){
   if(!sec) return '';
   const d=new Date(sec*1000);
@@ -614,6 +682,7 @@ window.addEventListener('resize',()=>moveTabInd(activeTabIndex(),false));
 
 /* ---- 画面遷移 ---- */
 function showView(view){
+  clearPendingFlashes();
   currentView=view;
   document.body.dataset.view=view;
   ['home','detail','news','portfolio'].forEach(v=>{
@@ -828,7 +897,8 @@ function selectSymbol(symbol,name){
 
 /* ---- ホーム：主要指標＋ウォッチリスト ---- */
 let lastBoardSig='';
-function renderBoard(data){
+function renderBoard(data,allowFlash){
+  observePrices(data.items,allowFlash===true);
   boardBySym={};
   (data.items||[]).forEach(it=>boardBySym[it.symbol]=it);
   // 価格が変わっていない自動更新では再描画しない（ロゴ画像の再読み込みや
@@ -847,7 +917,7 @@ function renderBoard(data){
     const cls=dirClass(it.change);
     return '<button type="button" class="idx" data-sym="'+esc(idx.symbol)+'" data-name="'+esc(idx.label)+'">'
       +'<div class="n">'+esc(idx.label)+'</div>'
-      +'<div class="p">'+fmt(idx.symbol,it.price)+'</div>'
+      +'<div class="p"><span class="price-flash-target" data-flash-symbol="'+esc(idx.symbol)+'">'+fmt(idx.symbol,it.price)+'</span></div>'
       +'<div class="c '+cls+'">'+arrow(it.change)+' '+fmt(idx.symbol,it.change,true)+'（'+fmtPct(it.changePercent)+'）</div>'
       +spark(it.points,cls,100,28)+'</button>';
   }).join('')+'</div>';
@@ -855,15 +925,16 @@ function renderBoard(data){
     b.addEventListener('click',()=>selectSymbol(b.dataset.sym,b.dataset.name));
   });
   renderWatch();
+  applyPriceFlashes($('view-home'),'home','home');
   if(data.fetchedAt) $('updated').textContent=fmtTimeJST(data.fetchedAt)+' 更新';
 }
-async function loadBoard(){
+async function loadBoard(allowFlash){
   const symbols=INDICES.map(i=>i.symbol);
   watch.forEach(w=>{ if(!symbols.includes(w.symbol)) symbols.push(w.symbol); });
   try{
     const data=await fetchFinance(symbols.slice(0,24),'1d');
     cache.board=data; saveCache();
-    renderBoard(data);
+    renderBoard(data,allowFlash===true);
   }catch(e){
     if(cache.board){ renderBoard(cache.board); return; }
     $('idxwrap').innerHTML='<div class="card"><div class="errbox">指標を取得できませんでした。<br><button type="button" id="boardretry">もう一度読み込む</button></div></div>';
@@ -885,7 +956,7 @@ function renderWatch(){
     let sp='';
     if(it&&!it.error&&it.price!=null){
       const cls=dirClass(it.change);
-      right='<div class="wp"><div class="a">'+fmt(w.symbol,it.price)+'</div></div>';
+      right='<div class="wp"><div class="a"><span class="price-flash-target" data-flash-symbol="'+esc(w.symbol)+'">'+fmt(w.symbol,it.price)+'</span></div></div>';
       sub+='　<span class="'+cls+'" style="font-weight:600">'+arrow(it.change)+' '+fmt(w.symbol,it.change,true)+'（'+fmtPct(it.changePercent)+'）</span>';
       sp=spark(it.points,cls,68,26);
     }
@@ -922,7 +993,8 @@ function renderDetailWatchBtn(){
   b.textContent=on?'✓ ウォッチ中':'＋ ウォッチ';
   b.classList.toggle('on',on);
 }
-function renderDetail(it){
+function renderDetail(it,allowFlash){
+  if(allowFlash!=null) observePrices([it],allowFlash===true);
   const card=$('detailcard');
   const sym=cur.symbol,range=cur.range;
   if(!KNOWN[sym]&&cur.name===sym&&it.name) cur.name=it.name;
@@ -982,7 +1054,7 @@ function renderDetail(it){
     +'<div class="dmain"><div class="dn fit-name" data-base="20" data-min="13">'+esc(displayName(cur.name))+'</div>'
     +'<div class="dc">'+esc(sym.replace(/\.T$/,''))+(it.currency?' · '+esc(it.currency):'')+'</div></div>'
     +'<button type="button" class="watchbtn" id="watchtoggle"></button></div>'
-    +'<div class="bigprice"><div class="p">'+fmt(sym,it.price)+'</div>'
+    +'<div class="bigprice"><div class="p"><span class="price-flash-target" data-flash-symbol="'+esc(sym)+'">'+fmt(sym,it.price)+'</span></div>'
     +'<div class="sub"><span class="c '+cls+'">'+arrow(it.change)+' '+fmt(sym,it.change,true)+' ('+fmtPct(it.changePercent)+') 今日</span>'
     +'<span class="t">'+(it.time?fmtTimeJST(it.time,true)+' 時点':'')+'</span></div></div>'
     +'<div class="rangebtns">'+RANGES.map(r=>'<button type="button" data-range="'+r[0]+'" class="'+(r[0]===range?'on':'')+'">'+r[1]+'</button>').join('')+'</div>'
@@ -997,6 +1069,7 @@ function renderDetail(it){
     +'<div class="stat"><div class="k">前日比</div><div class="v '+cls+'">'+fmtPct(it.changePercent)+'</div></div>'
     +'</div>'+holdingPanel;
   renderDetailWatchBtn();
+  applyPriceFlashes(card,'detail','detail');
   requestAnimationFrame(fitNames);
   // グラフを長押し・なぞると、その時点の価格を表示
   const wrap=$('chartwrap');
@@ -1043,7 +1116,7 @@ function renderDetail(it){
   });
 }
 let detailSeq=0;
-async function loadDetail(){
+async function loadDetail(allowFlash){
   const sym=cur.symbol,range=cur.range;
   const seq=++detailSeq;
   const key=sym+'_'+range;
@@ -1058,7 +1131,7 @@ async function loadDetail(){
     const keys=Object.keys(cache.detail);
     if(keys.length>6) delete cache.detail[keys[0]];
     saveCache();
-    if(!scrubbing) renderDetail(it);
+    if(!scrubbing) renderDetail(it,allowFlash===true);
   }catch(e){
     if(seq!==detailSeq) return;
     if(cache.detail&&cache.detail[key]) return; // キャッシュ表示を残す
@@ -1340,7 +1413,7 @@ async function loadPortfolio(silent){
     return false;
   }
 }
-async function refreshPortfolioQuotes(){
+async function refreshPortfolioQuotes(allowFlash){
   if(!pfToken||!pfData) return;
   const symbols=[...new Set(pfData.holdings.map(h=>h.symbol))];
   if(!symbols.length){ if(!pfEdit) renderPortfolio(); return; }
@@ -1348,6 +1421,7 @@ async function refreshPortfolioQuotes(){
     const data=await fetchFinance(symbols.slice(0,24),'1d');
     pfQuotes={};
     (data.items||[]).forEach(it=>pfQuotes[it.symbol]=it);
+    observePrices(data.items,allowFlash===true);
     if(data.fetchedAt) $('pf-updated').textContent=fmtTimeJST(data.fetchedAt)+' 更新';
     if(!pfEdit) renderPortfolio();
   }catch(e){ /* 前回の表示を残す */ }
@@ -1395,11 +1469,11 @@ function renderPortfolio(){
       +coLogo(h.symbol,h.name,'hold-ava')
       +'<div class="hold-main">'
       +'<div class="hold-top"><div class="hn fit-name" data-base="15.5" data-min="13">'+esc(displayName(h.name))+'</div>'
-      +'<div class="hp">'+(value!=null?fmtYen(value):'—')+'</div></div>'
+      +'<div class="hp">'+(value!=null?'<span class="price-flash-target" data-flash-symbol="'+esc(h.symbol)+'">'+fmtYen(value)+'</span>':'—')+'</div></div>'
       +'<div class="hold-sub"><span>'+esc(h.symbol.replace(/\.T$/,''))+'</span>'
       +'<span>'+Number(h.shares).toLocaleString('ja-JP')+'株</span>'
       +'<span>買値 '+fmt(h.symbol,h.buyPrice)+'円</span>'
-      +'<span>現在値 '+(has?fmt(h.symbol,q.price)+'円':'—')+'</span>'
+      +'<span>現在値 '+(has?'<span class="price-flash-target" data-flash-symbol="'+esc(h.symbol)+'">'+fmt(h.symbol,q.price)+'円</span>':'—')+'</span>'
       +'<span class="pf-daychip '+dayCls+'">前日比 '+(has?fmtPct(q.changePercent):'—')+'</span></div>'
       +'<div class="hold-pnl"><span class="pf-chip '+cls+'">'+(pnl!=null?arrow(pnl)+' '+fmtYen(pnl,true)+'<small>'+fmtPct(pnlPct)+'</small>':'—')+'</span><span class="sp"></span>'
       +'<span class="rowbtns"><button type="button" class="rowbtn" data-pf-edit="'+i+'">編集</button>'
@@ -1443,6 +1517,7 @@ function renderPortfolio(){
     +'<button type="button" id="pf-logout">ログアウト</button>'
     +'</div>'
     +'<div id="pf-editor"></div>';
+  applyPriceFlashes($('portfolio'),'portfolio','portfolio');
   $('pf-add').addEventListener('click',()=>{ pfEdit={type:'holding',index:-1,symbol:'',name:''}; renderPfEditor(); });
   $('pf-deduct-toggle').addEventListener('change',pfToggleDeduct);
   $('pf-cash').addEventListener('click',()=>{ pfEdit={type:'cash'}; renderPfEditor(); });
@@ -1682,6 +1757,94 @@ async function pfLogout(){
   });
 })();
 
+
+/* ---- 引っ張って更新（ページ一番上でのみ） ---- */
+(function(){
+  const ind=$('pullrefresh');
+  if(!ind) return;
+  const THRESHOLD=72,MAXPULL=104;
+  let startX=0,startY=0,touchId=null,pulling=false,pull=0,refreshing=false,suppressClickUntil=0;
+  function setIndicator(){
+    if(refreshing) return;
+    const shown=Math.min(pull,MAXPULL);
+    ind.style.opacity=pull>4?String(Math.min(1,pull/44)):'0';
+    ind.style.transform='translate(-50%,'+(shown-58)+'px)';
+    const svg=ind.querySelector('svg');
+    if(svg) svg.style.transform='rotate('+Math.min(320,pull*3.2)+'deg)';
+    ind.classList.toggle('ready',pull>=THRESHOLD);
+  }
+  function reset(){
+    touchId=null; pulling=false; pull=0;
+    if(!refreshing) setIndicator();
+  }
+  async function refreshCurrent(){
+    if(refreshing) return;
+    refreshing=true;
+    ind.classList.remove('ready');
+    ind.classList.add('refreshing');
+    ind.style.opacity=''; ind.style.transform='';
+    const svg=ind.querySelector('svg');
+    if(svg) svg.style.transform='';
+    try{
+      if(currentView==='detail'){ if(!scrubbing) await loadDetail(true); }
+      else if(currentView==='news'){ newsLoaded=true; await loadNews(); }
+      else if(currentView==='portfolio'){
+        if(pfData) await refreshPortfolioQuotes(true);
+        else await initPortfolio();
+      }else{
+        await loadBoard(true);
+      }
+    }catch(e){}
+    setTimeout(()=>{
+      refreshing=false;
+      ind.classList.remove('refreshing');
+      pull=0; setIndicator();
+    },260);
+  }
+  document.addEventListener('touchstart',e=>{
+    if(refreshing||touchId!==null||e.touches.length!==1) return;
+    if(window.scrollY>0) return;
+    const t=e.target;
+    if(t&&t.closest&&t.closest('.tabbar,.chartwrap,input,textarea,select,.suggest,.pf-switch')) return;
+    const touch=e.touches[0];
+    if(touch.clientY>window.innerHeight-120) return; // ナビバー付近では発動しない
+    touchId=touch.identifier; startX=touch.clientX; startY=touch.clientY;
+    pulling=false; pull=0;
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(touchId===null||refreshing) return;
+    let touch=null;
+    for(const t of e.touches) if(t.identifier===touchId) touch=t;
+    if(!touch){ reset(); return; }
+    const dx=touch.clientX-startX,dy=touch.clientY-startY;
+    if(!pulling){
+      if(dy<-6||Math.abs(dx)>Math.abs(dy)+8){ reset(); return; }
+      if(dy<12||dy<Math.abs(dx)*1.2) return;
+      if(window.scrollY>0){ reset(); return; }
+      pulling=true;
+    }
+    if(dy<=0){ pull=0; setIndicator(); return; }
+    e.preventDefault(); // ブラウザ標準の引っ張り更新・ラバーバンドと競合させない
+    pull=dy*0.55;
+    setIndicator();
+  },{passive:false});
+  function finish(e){
+    if(touchId===null) return;
+    let ended=false;
+    for(const t of e.changedTouches) if(t.identifier===touchId) ended=true;
+    if(!ended&&e.touches.length) return;
+    const shouldRefresh=pulling&&pull>=THRESHOLD;
+    if(pulling&&pull>18) suppressClickUntil=Date.now()+450;
+    reset();
+    if(shouldRefresh) refreshCurrent();
+  }
+  document.addEventListener('touchend',finish,{passive:true});
+  document.addEventListener('touchcancel',()=>reset(),{passive:true});
+  document.addEventListener('click',e=>{
+    if(Date.now()<suppressClickUntil){ e.preventDefault(); e.stopPropagation(); }
+  },true);
+})();
+
 /* ---- 起動 ---- */
 if(cache.board) renderBoard(cache.board); // 前回データを即表示
 loadBoard();
@@ -1689,12 +1852,12 @@ if(pfToken){ pfInited=true; initPortfolio(); } // 保有パネル用に裏で取
 setTimeout(()=>{ if(!newsLoaded){ newsLoaded=true; loadNews(); } },1200); // ニュースは少し遅らせて先読み
 setInterval(()=>{
   if(document.visibilityState!=='visible') return;
-  loadBoard();
-  if(currentView==='detail'&&!scrubbing) loadDetail();
-  if(!pfEdit) refreshPortfolioQuotes();
-},60000);
+  loadBoard(true);
+  if(currentView==='detail'&&!scrubbing) loadDetail(true);
+  if(!pfEdit) refreshPortfolioQuotes(true);
+},30000);
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'){ loadBoard(); if(currentView==='detail'&&!scrubbing) loadDetail(); }
+  if(document.visibilityState==='visible'){ loadBoard(true); if(currentView==='detail'&&!scrubbing) loadDetail(true); }
 });
 </script>
 <script>

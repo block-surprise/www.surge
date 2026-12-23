@@ -59,6 +59,20 @@ a{color:var(--navy2);text-decoration:none}
 .idx .c{font-size:12.5px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .idx svg{width:100%;height:30px;display:block;margin-top:8px}
 .up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--muted)}
+
+/* 価格変動の演出：自動更新で上がったら緑、下がったら赤にふわっと光る（通常表示はプラス緑・マイナス青のまま） */
+.price-flash-target{display:inline-block;border-radius:7px;padding:1px 6px;margin:-1px -6px}
+@keyframes priceFlashUp{0%{background:rgba(30,142,62,.30);color:#0d652d}100%{background:transparent}}
+@keyframes priceFlashDown{0%{background:rgba(217,48,37,.26);color:#b3261e}100%{background:transparent}}
+.flash-up{animation:priceFlashUp 1.15s ease-out}
+.flash-down{animation:priceFlashDown 1.15s ease-out}
+@media(prefers-color-scheme:dark){
+  @keyframes priceFlashUp{0%{background:rgba(129,201,149,.38);color:#ceead6}100%{background:transparent}}
+  @keyframes priceFlashDown{0%{background:rgba(242,139,130,.38);color:#f9dedc}100%{background:transparent}}
+}
+@media(prefers-reduced-motion:reduce){
+  .flash-up,.flash-down{animation:none}
+}
 .detail-head{padding:18px 18px 6px;display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
 .detail-head .dn{font-size:21px;font-weight:900}
 .detail-head .dc{font-size:13px;color:var(--muted);font-weight:700;margin-top:2px}
@@ -314,6 +328,45 @@ function fmtPct(v){
 }
 function dirClass(v){ return v==null||v===0?'flat':(v>0?'up':'down'); }
 function arrow(v){ return v==null||v===0?'':(v>0?'▲':'▼'); }
+
+/* ---- 価格変動の演出 ----
+   自動更新（30秒ごと・表示中のみ）で前回表示より価格が変わった銘柄だけ、
+   上がったら緑・下がったら赤に光らせる。初回・画面切替・手動更新では光らせない。
+   前回価格と未適用の演出はメモリ上だけに保持する。 */
+const lastPrices=Object.create(null);
+const pendingFlashes=Object.create(null);
+function observePrices(items,allowFlash){
+  const now=Date.now();
+  Object.keys(pendingFlashes).forEach(sym=>{
+    if(pendingFlashes[sym].expires<=now) delete pendingFlashes[sym];
+  });
+  (items||[]).forEach(it=>{
+    if(!it||it.error||it.price==null||!isFinite(it.price)) return;
+    const prev=lastPrices[it.symbol];
+    if(allowFlash===true&&prev!=null&&it.price!==prev){
+      pendingFlashes[it.symbol]={dir:it.price>prev?'up':'down',expires:now+1600,applied:Object.create(null)};
+    }else if(allowFlash!==true){
+      delete pendingFlashes[it.symbol];
+    }
+    lastPrices[it.symbol]=it.price;
+  });
+}
+function applyPriceFlashes(root,context){
+  if(!root) return;
+  const now=Date.now();
+  const appliedNow=[];
+  root.querySelectorAll('[data-flash-symbol]').forEach(el=>{
+    const sym=el.dataset.flashSymbol;
+    const p=pendingFlashes[sym];
+    if(!p||p.expires<=now||p.applied[context]) return;
+    el.classList.add(p.dir==='up'?'flash-up':'flash-down');
+    if(!appliedNow.includes(sym)) appliedNow.push(sym);
+  });
+  appliedNow.forEach(sym=>{ if(pendingFlashes[sym]) pendingFlashes[sym].applied[context]=true; });
+}
+function clearPendingFlashes(){
+  Object.keys(pendingFlashes).forEach(sym=>delete pendingFlashes[sym]);
+}
 function fmtTimeJST(sec,withDate){
   if(!sec) return '';
   const d=new Date(sec*1000);
@@ -344,13 +397,14 @@ async function fetchFinance(symbols,range){
   return res.json();
 }
 
-async function loadBoard(){
+async function loadBoard(allowFlash){
   const symbols=INDICES.map(i=>i.symbol);
   watch.forEach(w=>{ if(!symbols.includes(w.symbol)) symbols.push(w.symbol); });
   try{
     const data=await fetchFinance(symbols.slice(0,24),'1d');
     const bySym={};
     (data.items||[]).forEach(it=>bySym[it.symbol]=it);
+    observePrices(data.items,allowFlash===true);
     $('idxgrid').innerHTML=INDICES.map(idx=>{
       const it=bySym[idx.symbol];
       if(!it||it.error||it.price==null){
@@ -359,7 +413,7 @@ async function loadBoard(){
       const cls=dirClass(it.change);
       return '<button type="button" class="idx" data-sym="'+esc(idx.symbol)+'" data-name="'+esc(idx.label)+'">'
         +'<div class="n">'+esc(idx.label)+'</div>'
-        +'<div class="p">'+fmt(idx.symbol,it.price)+'</div>'
+        +'<div class="p"><span class="price-flash-target" data-flash-symbol="'+esc(idx.symbol)+'">'+fmt(idx.symbol,it.price)+'</span></div>'
         +'<div class="c '+cls+'">'+arrow(it.change)+' '+fmt(idx.symbol,it.change,true)+'（'+fmtPct(it.changePercent)+'）</div>'
         +spark(it.points,cls,100,30)+'</button>';
     }).join('');
@@ -367,6 +421,8 @@ async function loadBoard(){
       b.addEventListener('click',()=>selectSymbol(b.dataset.sym,b.dataset.name,true));
     });
     renderWatch(bySym);
+    applyPriceFlashes($('idxgrid'),'board');
+    applyPriceFlashes($('watchlist'),'watch');
     if(data.fetchedAt) $('updated').textContent=fmtTimeJST(data.fetchedAt)+' 更新';
   }catch(e){
     $('idxgrid').innerHTML='<div class="errbox" style="grid-column:1/-1">指標を取得できませんでした。<br><button type="button" id="boardretry">もう一度読み込む</button></div>';
@@ -388,7 +444,7 @@ function renderWatch(bySym){
     let sp='';
     if(it&&!it.error&&it.price!=null){
       const cls=dirClass(it.change);
-      right='<div class="wp"><div class="a">'+fmt(w.symbol,it.price)+'</div><div class="b '+cls+'">'+arrow(it.change)+' '+fmt(w.symbol,it.change,true)+'（'+fmtPct(it.changePercent)+'）</div></div>';
+      right='<div class="wp"><div class="a"><span class="price-flash-target" data-flash-symbol="'+esc(w.symbol)+'">'+fmt(w.symbol,it.price)+'</span></div><div class="b '+cls+'">'+arrow(it.change)+' '+fmt(w.symbol,it.change,true)+'（'+fmtPct(it.changePercent)+'）</div></div>';
       sp=spark(it.points,cls,72,26);
     }
     return '<div class="watchrow" data-sym="'+esc(w.symbol)+'" data-name="'+esc(name)+'" role="button" tabindex="0">'
@@ -416,6 +472,7 @@ function isWatched(sym){ return watch.some(w=>w.symbol===sym); }
 
 const RANGES=[['1d','1日'],['5d','1週間'],['1mo','1か月'],['6mo','6か月'],['1y','1年']];
 function selectSymbol(symbol,name,scroll){
+  clearPendingFlashes();
   cur.symbol=symbol;
   cur.name=name||KNOWN[symbol]||symbol;
   const u=new URL(location.href);
@@ -432,13 +489,14 @@ function renderDetailWatchBtn(){
   b.textContent=on?'ウォッチリストから削除':'ウォッチリストに追加';
   b.classList.toggle('on',on);
 }
-async function loadDetail(){
+async function loadDetail(allowFlash){
   const card=$('detailcard');
   const sym=cur.symbol,range=cur.range;
   try{
     const data=await fetchFinance([sym],range);
     const it=(data.items||[])[0];
     if(!it||it.error||it.price==null) throw new Error('empty');
+    observePrices([it],allowFlash===true);
     if(!KNOWN[sym]&&cur.name===sym&&it.name) cur.name=it.name;
     const cls=dirClass(it.change);
     const holding=(typeof pfData!=='undefined'&&pfData&&pfData.holdings)
@@ -494,7 +552,7 @@ async function loadDetail(){
       '<div class="detail-head"><div><div class="dn">'+esc(cur.name)+'</div>'
       +'<div class="dc">'+esc(sym.replace(/\.T$/,''))+(it.currency?'　'+esc(it.currency):'')+'</div></div>'
       +'<button type="button" class="watchbtn" id="watchtoggle"></button></div>'
-      +'<div class="bigprice"><span class="p">'+fmt(sym,it.price)+'</span>'
+      +'<div class="bigprice"><span class="p"><span class="price-flash-target" data-flash-symbol="'+esc(sym)+'">'+fmt(sym,it.price)+'</span></span>'
       +'<span class="c '+cls+'">'+arrow(it.change)+' '+fmt(sym,it.change,true)+'（'+fmtPct(it.changePercent)+'）</span>'
       +'<span class="t">'+(it.time?fmtTimeJST(it.time,true)+' 時点':'')+'</span></div>'
       +'<div class="rangebtns">'+RANGES.map(r=>'<button type="button" data-range="'+r[0]+'" class="'+(r[0]===range?'on':'')+'">'+r[1]+'</button>').join('')+'</div>'
@@ -508,6 +566,7 @@ async function loadDetail(){
       +'<div class="stat"><div class="k">前日比</div><div class="v '+cls+'">'+fmtPct(it.changePercent)+'</div></div>'
       +'</div>'+holdingPanel;
     renderDetailWatchBtn();
+    applyPriceFlashes(card,'detail');
     // グラフを長押し・なぞると、その時点の価格を表示
     const wrap=$('chartwrap');
     if(wrap&&it.points&&it.points.length>=2){
@@ -826,7 +885,7 @@ async function loadPortfolio(silent){
     return false;
   }
 }
-async function refreshPortfolioQuotes(){
+async function refreshPortfolioQuotes(allowFlash){
   if(!pfToken||!pfData) return;
   const symbols=[...new Set(pfData.holdings.map(h=>h.symbol))];
   if(!symbols.length){ renderPortfolio(); return; }
@@ -834,6 +893,7 @@ async function refreshPortfolioQuotes(){
     const data=await fetchFinance(symbols.slice(0,24),'1d');
     pfQuotes={};
     (data.items||[]).forEach(it=>pfQuotes[it.symbol]=it);
+    observePrices(data.items,allowFlash===true);
     if(data.fetchedAt) $('pf-updated').textContent=fmtTimeJST(data.fetchedAt)+' 更新';
     if(!pfEdit) renderPortfolio();
   }catch(e){ /* 前回の表示を残す */ }
@@ -864,9 +924,9 @@ function renderPortfolio(){
       +'<td><div class="hn" style="color:var(--navy2);text-decoration:underline;text-underline-offset:3px">'+esc(h.name)+'</div><div class="hc">'+esc(h.symbol.replace(/\.T$/,''))+'</div></td>'
       +'<td>'+Number(h.shares).toLocaleString('ja-JP')+'株</td>'
       +'<td>'+fmt(h.symbol,h.buyPrice)+'</td>'
-      +'<td>'+(has?fmt(h.symbol,q.price):'—')+'</td>'
+      +'<td>'+(has?'<span class="price-flash-target" data-flash-symbol="'+esc(h.symbol)+'">'+fmt(h.symbol,q.price)+'</span>':'—')+'</td>'
       +'<td class="'+dayCls+'">'+(has?fmtPct(q.changePercent):'—')+'</td>'
-      +'<td>'+(value!=null?fmtYen(value):'—')+'</td>'
+      +'<td>'+(value!=null?'<span class="price-flash-target" data-flash-symbol="'+esc(h.symbol)+'">'+fmtYen(value)+'</span>':'—')+'</td>'
       +'<td class="'+cls+'">'+(pnl!=null?fmtYen(pnl,true)+'<br><span style="font-size:11.5px">'+fmtPct(pnlPct)+'</span>':'—')+'</td>'
       +'<td><button type="button" class="rowbtn" data-pf-edit="'+i+'">編集</button>'
       +'<button type="button" class="rowbtn" data-pf-del="'+i+'">削除</button></td>'
@@ -891,6 +951,7 @@ function renderPortfolio(){
     +'<button type="button" id="pf-logout">ログアウト</button>'
     +'</div>'
     +'<div id="pf-editor"></div>';
+  applyPriceFlashes($('portfolio'),'portfolio');
   $('pf-add').addEventListener('click',()=>{ pfEdit={type:'holding',index:-1,symbol:'',name:''}; renderPfEditor(); });
   $('pf-deduct-toggle').addEventListener('change',pfToggleDeduct);
   $('pf-cash').addEventListener('click',()=>{ pfEdit={type:'cash'}; renderPfEditor(); });
@@ -1124,10 +1185,10 @@ loadNews();
 initPortfolio();
 setInterval(()=>{
   if(document.visibilityState!=='visible') return;
-  loadBoard();
-  loadDetail();
-  refreshPortfolioQuotes();
-},60000);
+  loadBoard(true);
+  loadDetail(true);
+  refreshPortfolioQuotes(true);
+},30000);
 </script>
 </body>
 </html>
