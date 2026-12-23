@@ -367,6 +367,34 @@ function applyPriceFlashes(root,context){
 function clearPendingFlashes(){
   Object.keys(pendingFlashes).forEach(sym=>delete pendingFlashes[sym]);
 }
+
+/* ---- 再描画で見ている位置を巻き戻さない ----
+   自動更新でDOMを作り直すと横スクロール（保有テーブル等）が先頭に戻ったり
+   ページの縦位置が飛んだりするため、再描画前に保存して直後と次フレームで復元する。 */
+function withPreservedScroll(root,fn,opts){
+  const winX=window.scrollX,winY=window.scrollY;
+  const states=[];
+  if(root){
+    root.querySelectorAll('[data-preserve-scroll]').forEach(el=>{
+      if(el.clientWidth>0) states.push({key:el.dataset.preserveScroll,left:el.scrollLeft,top:el.scrollTop});
+    });
+  }
+  fn();
+  const restore=isFrame=>{
+    if(root){
+      states.forEach(st=>{
+        const el=root.querySelector('[data-preserve-scroll="'+st.key+'"]');
+        if(el&&el.clientWidth>0){ el.scrollLeft=st.left; el.scrollTop=st.top; }
+      });
+    }
+    const dy=Math.abs(window.scrollY-winY);
+    if(!(opts&&opts.restoreWindow===false)&&dy>1&&(!isFrame||dy>60)){
+      window.scrollTo(winX,winY);
+    }
+  };
+  restore(false);
+  requestAnimationFrame(()=>restore(true));
+}
 function fmtTimeJST(sec,withDate){
   if(!sec) return '';
   const d=new Date(sec*1000);
@@ -405,7 +433,7 @@ async function loadBoard(allowFlash){
     const bySym={};
     (data.items||[]).forEach(it=>bySym[it.symbol]=it);
     observePrices(data.items,allowFlash===true);
-    $('idxgrid').innerHTML=INDICES.map(idx=>{
+    withPreservedScroll(document.body,()=>{ $('idxgrid').innerHTML=INDICES.map(idx=>{
       const it=bySym[idx.symbol];
       if(!it||it.error||it.price==null){
         return '<button type="button" class="idx" data-sym="'+esc(idx.symbol)+'" data-name="'+esc(idx.label)+'"><div class="n">'+esc(idx.label)+'</div><div class="p flat">—</div><div class="c flat">取得できません</div></button>';
@@ -421,6 +449,7 @@ async function loadBoard(allowFlash){
       b.addEventListener('click',()=>selectSymbol(b.dataset.sym,b.dataset.name,true));
     });
     renderWatch(bySym);
+    });
     applyPriceFlashes($('idxgrid'),'board');
     applyPriceFlashes($('watchlist'),'watch');
     if(data.fetchedAt) $('updated').textContent=fmtTimeJST(data.fetchedAt)+' 更新';
@@ -548,7 +577,7 @@ async function loadDetail(allowFlash){
         +'<div class="stat"><div class="k">1円動くと</div><div class="v">'+fmtYen(holding.shares)+'</div></div>'
         +'</div>';
     }
-    card.innerHTML=
+    withPreservedScroll(card,()=>{ card.innerHTML=
       '<div class="detail-head"><div><div class="dn">'+esc(cur.name)+'</div>'
       +'<div class="dc">'+esc(sym.replace(/\.T$/,''))+(it.currency?'　'+esc(it.currency):'')+'</div></div>'
       +'<button type="button" class="watchbtn" id="watchtoggle"></button></div>'
@@ -565,6 +594,7 @@ async function loadDetail(allowFlash){
       +'<div class="stat"><div class="k">出来高</div><div class="v">'+vol+'</div></div>'
       +'<div class="stat"><div class="k">前日比</div><div class="v '+cls+'">'+fmtPct(it.changePercent)+'</div></div>'
       +'</div>'+holdingPanel;
+    });
     renderDetailWatchBtn();
     applyPriceFlashes(card,'detail');
     // グラフを長押し・なぞると、その時点の価格を表示
@@ -690,13 +720,13 @@ async function loadNews(){
     if(!items.length) throw new Error('empty');
     let readList=[];
     try{ readList=JSON.parse(localStorage.getItem('surge_news_read')||'[]'); }catch(e){}
-    $('news').innerHTML=items.map(it=>
+    withPreservedScroll(document.body,()=>{ $('news').innerHTML=items.map(it=>
       '<a class="newsitem'+(readList.includes(it.link)?' read':'')+'" data-link="'+esc(it.link)+'" href="./article.html?a='+encodeURIComponent(it.link)
       +'&t='+encodeURIComponent(it.title||'')+'&s='+encodeURIComponent(it.source||'')+'&d='+encodeURIComponent(it.date||'')+'">'
       +(it.thumbnail?'<img src="'+esc(it.thumbnail)+'" alt="" loading="lazy">':'')
       +'<span><span class="nt">'+esc(it.title)+'</span>'
       +'<div class="nm">'+esc(it.source||'')+(it.date?'　'+esc(it.date):'')+'</div></span></a>'
-    ).join('');
+    ).join(''); });
   }catch(e){
     $('news').innerHTML='<div class="errbox">ニュースを取得できませんでした。<br><button type="button" id="newsretry">もう一度読み込む</button></div>';
     const r=$('newsretry'); if(r) r.addEventListener('click',loadNews);
@@ -944,7 +974,7 @@ function renderPortfolio(){
       +'<button type="button" class="rowbtn" data-pf-del="'+i+'">削除</button></td>'
       +'</tr>';
   }).join('');
-  $('portfolio').innerHTML=
+  withPreservedScroll($('portfolio'),()=>{ $('portfolio').innerHTML=
     '<div class="pf-summary">'
     +'<div class="stat"><div class="k">保有評価額</div><div class="v">'+fmtYen(t.value)+'</div></div>'
     +'<div class="stat"><div class="k">損益合計</div><div class="v '+pnlCls+'">'+fmtYen(t.pnl,true)+'</div></div>'
@@ -953,7 +983,7 @@ function renderPortfolio(){
     +'</div>'
     +(t.missing?'<div class="privnote">一部の現在値を取得できていないため、合計は取得できた分だけの金額です。</div>':'')
     +(pfData.holdings.length
-      ? '<div class="privnote">銘柄をタップすると、グラフと損益の変化が見られます。</div><div class="pf-scroll"><table class="pf"><thead><tr><th>銘柄</th><th>株数</th><th>買値</th><th>現在値</th><th>前日比</th><th>評価額</th><th>損益</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+      ? '<div class="privnote">銘柄をタップすると、グラフと損益の変化が見られます。</div><div class="pf-scroll" data-preserve-scroll="pf-scroll"><table class="pf"><thead><tr><th>銘柄</th><th>株数</th><th>買値</th><th>現在値</th><th>前日比</th><th>評価額</th><th>損益</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
       : '<div class="empty">保有銘柄がまだ登録されていません。<br>下の「保有を追加」から登録できます。</div>')
     +pfSettingHtml()
     +'<div class="pf-actions">'
@@ -962,7 +992,7 @@ function renderPortfolio(){
     +'<button type="button" id="pf-password">パスワード変更</button>'
     +'<button type="button" id="pf-logout">ログアウト</button>'
     +'</div>'
-    +'<div id="pf-editor"></div>';
+    +'<div id="pf-editor"></div>'; },{restoreWindow:!pfEdit});
   applyPriceFlashes($('portfolio'),'portfolio');
   $('pf-add').addEventListener('click',()=>{ pfEdit={type:'holding',index:-1,symbol:'',name:''}; renderPfEditor(); });
   $('pf-deduct-toggle').addEventListener('change',pfToggleDeduct);
