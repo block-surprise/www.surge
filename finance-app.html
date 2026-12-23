@@ -641,19 +641,19 @@ function showView(view){
     btns.forEach((b,j)=>b.classList.toggle('on',j===i));
     moveTabInd(i,true);
   };
-  bar.addEventListener('pointerdown',e=>{
-    if(down) return;
-    down=true; dragging=false; pointerId=e.pointerId; nearIdx=-1;
+  const startAt=x=>{
+    if(down) return false;
+    down=true; dragging=false; nearIdx=-1;
     segW=tabSegW(); barRect=$('tabbar-in').getBoundingClientRect();
-    startX=e.clientX; downIndex=indexFromX(e.clientX);
+    startX=x; downIndex=indexFromX(x);
     startIndX=downIndex*segW;
     // 押した瞬間に選択表示とインジケーターを動かす（画面切替は離した時。ドラッグに移行したら指に追従）
     preview(downIndex);
-    try{ bar.setPointerCapture(e.pointerId); }catch(err){}
-  });
-  bar.addEventListener('pointermove',e=>{
-    if(!down||e.pointerId!==pointerId) return;
-    const dx=e.clientX-startX;
+    return true;
+  };
+  const moveAt=x=>{
+    if(!down) return;
+    const dx=x-startX;
     if(!dragging&&Math.abs(dx)<3) return;
     dragging=true;
     bar.classList.add('dragging');
@@ -662,9 +662,9 @@ function showView(view){
     ind.style.transform='translateX('+tabIndX+'px) scale(1.08)';
     const near=Math.round(tabIndX/segW);
     if(near!==nearIdx){ nearIdx=near; btns.forEach((b,i)=>b.classList.toggle('on',i===near)); }
-  });
-  const finish=e=>{
-    if(!down||e.pointerId!==pointerId) return;
+  };
+  const endAt=()=>{
+    if(!down) return;
     down=false;
     bar.classList.remove('dragging');
     if(dragging){
@@ -674,15 +674,56 @@ function showView(view){
       switchTo(downIndex);
     }
   };
-  bar.addEventListener('pointerup',finish);
-  bar.addEventListener('pointercancel',e=>{
-    if(e.pointerId!==pointerId) return;
+  const cancelAt=()=>{
+    if(!down) return;
     down=false; dragging=false;
     bar.classList.remove('dragging');
     const cur=TAB_ORDER.indexOf(currentView==='detail'?prevTab:currentView);
     btns.forEach((b,i)=>b.classList.toggle('on',i===cur));
     moveTabInd(cur,true);
+  };
+  // マウス/ペンはpointerイベントで処理（タッチは下のtouchイベントで処理し、二重発火を防ぐ）
+  bar.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch') return;
+    if(!startAt(e.clientX)) return;
+    pointerId=e.pointerId;
+    try{ bar.setPointerCapture(e.pointerId); }catch(err){}
   });
+  bar.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch'||e.pointerId!==pointerId) return;
+    moveAt(e.clientX);
+  });
+  bar.addEventListener('pointerup',e=>{
+    if(e.pointerType==='touch'||e.pointerId!==pointerId) return;
+    pointerId=null; endAt();
+  });
+  bar.addEventListener('pointercancel',e=>{
+    if(e.pointerType==='touch'||e.pointerId!==pointerId) return;
+    pointerId=null; cancelAt();
+  });
+  // iOSでは慣性スクロール中のタッチがスクロール停止に使われ、pointer/clickが届かないことがある。
+  // バー上のタッチはtouchstart（passive:false）で受けてpreventDefaultし、スクロールを止めて即反応させる。
+  let touchId=null;
+  bar.addEventListener('touchstart',e=>{
+    e.preventDefault();
+    if(touchId!==null) return;
+    const t=e.changedTouches[0]; if(!t) return;
+    touchId=t.identifier;
+    // 慣性スクロールを止める
+    try{ window.scrollTo(window.scrollX,window.scrollY); }catch(err){}
+    startAt(t.clientX);
+  },{passive:false});
+  bar.addEventListener('touchmove',e=>{
+    e.preventDefault();
+    for(const t of e.changedTouches){ if(t.identifier===touchId) moveAt(t.clientX); }
+  },{passive:false});
+  bar.addEventListener('touchend',e=>{
+    e.preventDefault();
+    for(const t of e.changedTouches){ if(t.identifier===touchId){ touchId=null; endAt(); } }
+  },{passive:false});
+  bar.addEventListener('touchcancel',e=>{
+    for(const t of e.changedTouches){ if(t.identifier===touchId){ touchId=null; cancelAt(); } }
+  },{passive:false});
   bar.addEventListener('contextmenu',e=>e.preventDefault());
   // キーボード操作（Enter/Spaceのclickはdetail=0）
   btns.forEach(b=>{
