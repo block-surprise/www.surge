@@ -86,22 +86,22 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 /* ウォッチリスト：行リスト、区切り線のみ */
 .watchhead{display:flex;align-items:baseline;gap:16px;padding:6px 22px 10px;font-size:12.5px;color:var(--faint);border-bottom:1px solid var(--line)}
 .watchhead .wh-n{flex:1}.watchhead .wh-p{text-align:right;font-variant-numeric:tabular-nums}
-.watchrow{display:flex;align-items:center;gap:13px;width:100%;padding:18px 22px;border:none;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;color:var(--ink);min-height:78px}
+.watchrow{display:flex;align-items:center;gap:10px;width:100%;padding:16px 16px;border:none;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;color:var(--ink);min-height:78px}
 .watchrow:last-of-type{border-bottom:none}
 .watchrow:active{background:var(--soft)}
 .watchrow .wn{flex:1;min-width:0}
-.watchrow .wn .a{font-size:16.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.watchrow .wn .a{font-size:15px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden}
 .watchrow .wn .b{font-size:13px;color:var(--faint);margin-top:4px;font-variant-numeric:tabular-nums}
 .watchrow svg{width:54px;height:28px;flex:none}
 @media(max-width:410px){.watchrow svg{display:none}}
 .watchrow .wp{text-align:right;font-variant-numeric:tabular-nums;flex:none}
-.watchrow .wp .a{font-size:17.5px;font-weight:600}
-.watchrow .wp .b{font-size:13.5px;font-weight:500;margin-top:4px}
-.watchrow .del{flex:none;border:none;background:none;color:var(--faint);font-size:16px;cursor:pointer;padding:12px 6px;min-width:44px;min-height:52px}
+.watchrow .wp .a{font-size:16.5px;font-weight:600;white-space:nowrap}
+.watchrow .wp .b{font-size:12.5px;font-weight:500;margin-top:4px;white-space:nowrap}
+.watchrow .del{flex:none;border:none;background:none;color:var(--faint);font-size:15px;cursor:pointer;padding:12px 2px;min-width:36px;min-height:52px}
 
 /* 詳細：銘柄名→特大価格→前日比→大きなチャート */
 .detail-head{padding:22px 22px 0;display:flex;align-items:flex-start;gap:16px}
-.detail-head .dn{font-size:22px;font-weight:600;line-height:1.35}
+.detail-head .dn{font-size:20px;font-weight:600;line-height:1.35}
 .detail-head .dc{font-size:13.5px;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums}
 .watchbtn{margin-left:auto;flex:none;border:1px solid var(--line);background:none;color:var(--accent);border-radius:999px;padding:12px 20px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:50px}
 .watchbtn.on{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
@@ -181,15 +181,15 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .co-logo .co-initial{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;line-height:1;font-size:.8em;letter-spacing:.03em;white-space:nowrap}
 .co-logo .co-initial.one{font-size:1.12em;letter-spacing:0}
 .co-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;background:#fff;display:block}
-.watch-ava{width:40px;height:40px;font-size:15px}
-.detail-ava{width:52px;height:52px;font-size:19px}
+.watch-ava{width:36px;height:36px;font-size:14px}
+.detail-ava{width:48px;height:48px;font-size:18px}
 .detail-head .dmain{flex:1;min-width:0}
-.detail-head .dn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-head .dn{white-space:nowrap;overflow:hidden}
 @media(max-width:560px){.watchbtn{padding:10px 14px;font-size:13px}}
 .hold-main{flex:1;min-width:0}
 .hold-top{display:flex;align-items:baseline;gap:14px}
-.hold-top .hn{font-size:16.5px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hold-top .hp{font-size:17.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hold-top .hn{font-size:15.5px;font-weight:600;line-height:1.35;flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+.hold-top .hp{font-size:16.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hold-sub{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13.5px;line-height:1.6;color:var(--muted);font-variant-numeric:tabular-nums}
 .hold-pnl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-variant-numeric:tabular-nums}
 .pf-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;font-size:14.5px;font-weight:700}
@@ -362,9 +362,9 @@ const INDICES=[
   {symbol:'BTC-JPY',label:'ビットコイン'}
 ];
 const KNOWN={}; INDICES.forEach(i=>KNOWN[i.symbol]=i.label);
-/* ---- 企業ロゴ（証券コード/ティッカー→ドメイン。Googleファビコンで表示、無い銘柄は頭文字） ---- */
+/* ---- 企業ロゴ（証券コード/ティッカー→ドメイン。無い銘柄は2文字モノグラム） ---- */
 const CO_DOMAINS={
-'7203':'toyota.jp','6758':'sony.com','9984':'softbank.jp','4755':'rakuten.co.jp','7965':'zojirushi.co.jp',
+'7203':'toyota.jp','6758':'sony.com','9984':'softbank.jp','4755':'rakuten.co.jp','7965':'www.zojirushi.co.jp',
 '7974':'nintendo.co.jp','8306':'mufg.jp','7011':'mhi.com','5020':'eneos.co.jp','9432':'ntt.co.jp',
 '9433':'kddi.com','9983':'fastretailing.com','6861':'keyence.co.jp','6098':'recruit.co.jp','8035':'tel.co.jp',
 '4063':'shinetsu.co.jp','6501':'hitachi.co.jp','8058':'mitsubishicorp.com','8001':'ito-chu.co.jp','8316':'smfg.co.jp',
@@ -404,15 +404,54 @@ const CO_DOMAINS={
 '5101':'y-yokohama.com','6471':'nsk.com','7276':'koito.co.jp','8015':'toyota-tsusho.com','8136':'sanrio.co.jp',
 '2670':'abc-mart.net','7453':'ryohin-keikaku.jp','2702':'mcdonalds.co.jp','4666':'park24.co.jp','5711':'mmc.co.jp','4042':'tosoh.co.jp'
 };
+function displayName(name){
+  return String(name||'').replace(/^[（(]株[）)]\s*/,'').replace(/^株式会社\s*/,'');
+}
+/* 銘柄名は1行で全文表示: 収まらない時は文字を少しだけ縮める（下限あり、極端に長い時だけ…） */
+function fitNames(){
+  document.querySelectorAll('.fit-name').forEach(el=>{
+    const base=parseFloat(el.dataset.base)||15;
+    const min=parseFloat(el.dataset.min)||13;
+    el.style.fontSize=base+'px';
+    el.style.textOverflow='clip';
+    if(el.clientWidth>0&&el.scrollWidth>el.clientWidth){
+      const size=Math.max(min,Math.floor(base*el.clientWidth/el.scrollWidth*10)/10);
+      el.style.fontSize=size+'px';
+      if(el.scrollWidth>el.clientWidth) el.style.textOverflow='ellipsis';
+    }
+  });
+}
+window.addEventListener('resize',()=>requestAnimationFrame(fitNames));
 function coDomain(symbol){
   const key=String(symbol||'').replace(/\.T$/i,'').toUpperCase();
   return CO_DOMAINS[key]||'';
+}
+/* ロゴ取得の連鎖: DuckDuckGoアイコン（無い時は404）→ www.付きfavicon → 裸ドメインfavicon → モノグラム。
+   アイコンが無い時に汎用画像を200で返す取得元は使わない（地球儀表示の原因になるため） */
+function coLogoFail(img){
+  const domain=img.dataset.domain||'';
+  let stage=Number(img.dataset.stage||0);
+  if(stage===0){
+    img.dataset.stage='1';
+    if(domain.indexOf('www.')!==0){ img.src='https://www.'+domain+'/favicon.ico'; return; }
+    stage=1;
+  }
+  if(stage===1){
+    img.dataset.stage='2';
+    img.src='https://'+domain+'/favicon.ico';
+    return;
+  }
+  img.remove();
+}
+function coLogoLoad(img){
+  if(img.naturalWidth<2){ coLogoFail(img); return; }
+  img.parentNode.classList.add('has-logo');
 }
 function coLogo(symbol,name,cls){
   const domain=coDomain(symbol);
   const mono=pfMonogram(name);
   const img=domain
-    ? '<img src="https://www.google.com/s2/favicons?domain='+encodeURIComponent(domain)+'&sz=256" alt="" loading="lazy" onload="this.parentNode.classList.add(\'has-logo\')" onerror="this.remove()">'
+    ? '<img src="https://icons.duckduckgo.com/ip3/'+encodeURIComponent(domain)+'.ico" data-domain="'+esc(domain)+'" data-stage="0" alt="" loading="lazy" onload="coLogoLoad(this)" onerror="coLogoFail(this)">'
     : '';
   return '<div class="co-logo '+(cls||'')+'" aria-hidden="true">'
     +'<span class="co-initial'+(mono.length<2?' one':'')+'" style="background:'+pfColor(symbol)+'">'+esc(mono)+'</span>'+img+'</div>';
@@ -532,6 +571,7 @@ function showView(view){
   window.scrollTo(0,0);
   if(view==='news'&&!newsLoaded){ newsLoaded=true; loadNews(); }
   if(view==='portfolio'&&!pfInited){ pfInited=true; initPortfolio(); }
+  requestAnimationFrame(fitNames);
 }
 (function(){
   const bar=$('tabbar'),ind=$('tabind');
@@ -646,22 +686,24 @@ async function loadBoard(){
 function renderWatch(){
   const box=$('watchlist');
   if(!watch.length){
-    box.innerHTML='<div class="empty">まだ登録がありません。<br>上の検索で銘柄を探して、詳細画面の「ウォッチリストに追加」を押すと、ここに表示されます。</div>';
+    box.innerHTML='<div class="empty">まだ登録がありません。<br>上の検索で銘柄を探して、詳細画面の「＋ ウォッチ」を押すと、ここに表示されます。</div>';
     return;
   }
   box.innerHTML='<div class="watchhead"><span class="wh-n">銘柄</span><span class="wh-p">価格／前日比</span></div>'+watch.map(w=>{
     const it=boardBySym[w.symbol];
     const name=w.name||KNOWN[w.symbol]||w.symbol;
-    let right='<div class="wp"><div class="a flat">—</div><div class="b flat">取得できません</div></div>';
+    let right='<div class="wp"><div class="a flat">—</div></div>';
+    let sub=esc(w.symbol.replace(/\.T$/,''));
     let sp='';
     if(it&&!it.error&&it.price!=null){
       const cls=dirClass(it.change);
-      right='<div class="wp"><div class="a">'+fmt(w.symbol,it.price)+'</div><div class="b '+cls+'">'+arrow(it.change)+' '+fmt(w.symbol,it.change,true)+'（'+fmtPct(it.changePercent)+'）</div></div>';
+      right='<div class="wp"><div class="a">'+fmt(w.symbol,it.price)+'</div></div>';
+      sub+='　<span class="'+cls+'" style="font-weight:600">'+arrow(it.change)+' '+fmt(w.symbol,it.change,true)+'（'+fmtPct(it.changePercent)+'）</span>';
       sp=spark(it.points,cls,68,26);
     }
     return '<div class="watchrow" data-sym="'+esc(w.symbol)+'" data-name="'+esc(name)+'" role="button" tabindex="0">'
       +coLogo(w.symbol,name,'watch-ava')
-      +'<div class="wn"><div class="a">'+esc(name)+'</div><div class="b">'+esc(w.symbol.replace(/\.T$/,''))+'</div></div>'
+      +'<div class="wn"><div class="a fit-name" data-base="15" data-min="13">'+esc(displayName(name))+'</div><div class="b">'+sub+'</div></div>'
       +sp+right
       +'<button type="button" class="del" data-del="'+esc(w.symbol)+'" aria-label="削除">✕</button></div>';
   }).join('');
@@ -677,6 +719,7 @@ function renderWatch(){
       saveWatch(); loadBoard(); renderDetailWatchBtn();
     });
   });
+  requestAnimationFrame(fitNames);
 }
 function saveWatch(){
   try{ localStorage.setItem('surge_fin_watch',JSON.stringify(watch)); }catch(e){}
@@ -688,7 +731,7 @@ function renderDetailWatchBtn(){
   const b=$('watchtoggle');
   if(!b) return;
   const on=isWatched(cur.symbol);
-  b.textContent=on?'ウォッチリストから削除':'ウォッチリストに追加';
+  b.textContent=on?'✓ ウォッチ中':'＋ ウォッチ';
   b.classList.toggle('on',on);
 }
 function renderDetail(it){
@@ -748,7 +791,7 @@ function renderDetail(it){
   }
   card.innerHTML=
     '<div class="detail-head">'+coLogo(sym,cur.name,'detail-ava')
-    +'<div class="dmain"><div class="dn">'+esc(cur.name)+'</div>'
+    +'<div class="dmain"><div class="dn fit-name" data-base="20" data-min="13">'+esc(displayName(cur.name))+'</div>'
     +'<div class="dc">'+esc(sym.replace(/\.T$/,''))+(it.currency?' · '+esc(it.currency):'')+'</div></div>'
     +'<button type="button" class="watchbtn" id="watchtoggle"></button></div>'
     +'<div class="bigprice"><div class="p">'+fmt(sym,it.price)+'</div>'
@@ -766,6 +809,7 @@ function renderDetail(it){
     +'<div class="stat"><div class="k">前日比</div><div class="v '+cls+'">'+fmtPct(it.changePercent)+'</div></div>'
     +'</div>'+holdingPanel;
   renderDetailWatchBtn();
+  requestAnimationFrame(fitNames);
   // グラフを長押し・なぞると、その時点の価格を表示
   const wrap=$('chartwrap');
   if(wrap&&it.points&&it.points.length>=2){
@@ -1125,7 +1169,7 @@ function renderPortfolio(){
     return '<div class="holdcard" data-pf-row="'+i+'">'
       +coLogo(h.symbol,h.name,'hold-ava')
       +'<div class="hold-main">'
-      +'<div class="hold-top"><div class="hn">'+esc(h.name)+'</div>'
+      +'<div class="hold-top"><div class="hn fit-name" data-base="15.5" data-min="13">'+esc(displayName(h.name))+'</div>'
       +'<div class="hp">'+(value!=null?fmtYen(value):'—')+'</div></div>'
       +'<div class="hold-sub"><span>'+esc(h.symbol.replace(/\.T$/,''))+'</span>'
       +'<span>'+Number(h.shares).toLocaleString('ja-JP')+'株</span>'
@@ -1151,7 +1195,7 @@ function renderPortfolio(){
     if(segs.length){
       allocHtml='<div class="pf-alloc"><div class="k">保有割合</div>'
         +'<div class="pf-allocbar">'+segs.map(sg=>'<span style="width:'+(sg.value/totalAssets*100).toFixed(2)+'%;background:'+sg.color+'"></span>').join('')+'</div>'
-        +'<div class="pf-alloclegend">'+segs.slice(0,6).map(sg=>'<span><i style="background:'+sg.color+'"></i>'+esc(sg.name)+' '+(sg.value/totalAssets*100).toFixed(1)+'%</span>').join('')+'</div></div>';
+        +'<div class="pf-alloclegend">'+segs.slice(0,6).map(sg=>'<span><i style="background:'+sg.color+'"></i>'+esc(displayName(sg.name))+' '+(sg.value/totalAssets*100).toFixed(1)+'%</span>').join('')+'</div></div>';
     }
   }
   $('portfolio').innerHTML=
@@ -1200,6 +1244,7 @@ function renderPortfolio(){
     });
   });
   if(pfEdit) renderPfEditor();
+  requestAnimationFrame(fitNames);
 }
 function renderPfEditor(){
   const box=$('pf-editor');
