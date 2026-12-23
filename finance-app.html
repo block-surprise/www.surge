@@ -55,7 +55,7 @@ body[data-view="news"] .searchbox,body[data-view="portfolio"] .searchbox{display
 /* 画面：カードの枠をなくし、区切り線と余白で分ける */
 main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-area-inset-bottom) + 64px)}
 .view{display:none}
-.view.on{display:block;animation:fadein .14s ease}
+.view.on{display:block}
 @keyframes fadein{from{opacity:.4}to{opacity:1}}
 .sect{font-size:19px;font-weight:600;margin:36px 22px 14px;display:flex;align-items:baseline;gap:12px}
 .sect:first-child{margin-top:18px}
@@ -242,7 +242,7 @@ main{max-width:760px;margin:0 auto;padding:10px 0 calc(var(--tabh) + env(safe-ar
 .installhint .x{margin-left:auto;border:none;background:none;color:var(--faint);font-size:16px;cursor:pointer;padding:10px;min-width:48px;min-height:48px;flex:none}
 
 /* 下タブ：ブラウザ表示は通常のナビゲーションバー、ホーム画面追加時（standalone）はLiquid Glass */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:100;background:var(--bg);border-top:1px solid var(--line);
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:300;background:var(--bg);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom);
   touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tabbar-in{position:relative;display:grid;grid-template-columns:repeat(3,1fr);height:64px;max-width:520px;margin:0 auto;padding:6px 12px}
@@ -457,17 +457,24 @@ function displayName(name){
 }
 /* 銘柄名は1行で全文表示: 収まらない時は文字を少しだけ縮める（下限あり、極端に長い時だけ…） */
 function fitNames(){
-  document.querySelectorAll('.fit-name').forEach(el=>{
+  // 表示中の画面の銘柄名だけを対象にし、書き込み→読み取り→書き込みの順でまとめて
+  // レイアウト計算の繰り返し（タブ切替直後のカクつき）を避ける
+  const els=[...document.querySelectorAll('.view.on .fit-name')];
+  if(!els.length) return;
+  els.forEach(el=>{
+    el.style.fontSize=(parseFloat(el.dataset.base)||15)+'px';
+    el.style.textOverflow='clip';
+  });
+  const jobs=[];
+  els.forEach(el=>{
     const base=parseFloat(el.dataset.base)||15;
     const min=parseFloat(el.dataset.min)||13;
-    el.style.fontSize=base+'px';
-    el.style.textOverflow='clip';
     if(el.clientWidth>0&&el.scrollWidth>el.clientWidth){
-      const size=Math.max(min,Math.floor(base*el.clientWidth/el.scrollWidth*10)/10);
-      el.style.fontSize=size+'px';
-      if(el.scrollWidth>el.clientWidth) el.style.textOverflow='ellipsis';
+      jobs.push([el,Math.max(min,Math.floor(base*el.clientWidth/el.scrollWidth*10)/10)]);
     }
   });
+  jobs.forEach(([el,size])=>{ el.style.fontSize=size+'px'; });
+  jobs.forEach(([el])=>{ if(el.scrollWidth>el.clientWidth) el.style.textOverflow='ellipsis'; });
 }
 window.addEventListener('resize',()=>requestAnimationFrame(fitNames));
 function coDomain(symbol){
@@ -619,40 +626,63 @@ function showView(view){
   const subs={home:'株価・為替・指数',detail:cur.name,news:'経済ニュース',portfolio:'マイポートフォリオ'};
   $('appsub').textContent=subs[view]||'';
   window.scrollTo(0,0);
-  if(view==='news'&&!newsLoaded){ newsLoaded=true; loadNews(); }
-  if(view==='portfolio'&&!pfInited){ pfInited=true; initPortfolio(); }
+  // 初回読み込み等の重い処理は画面切替の描画後に回し、タップへの反応を先に出す
+  if(view==='news'&&!newsLoaded){ newsLoaded=true; requestAnimationFrame(()=>loadNews()); }
+  if(view==='portfolio'&&!pfInited){ pfInited=true; requestAnimationFrame(()=>initPortfolio()); }
   requestAnimationFrame(fitNames);
 }
 (function(){
   const bar=$('tabbar'),ind=$('tabind');
   if(!bar||!ind) return;
   const btns=[...bar.querySelectorAll('button')];
-  let down=false,dragging=false,startX=0,startIndX=0,pointerId=null,downIndex=0,segW=0,barRect=null,nearIdx=-1;
+  let down=false,dragging=false,startX=0,startIndX=0,pointerId=null,touchId=null,downIndex=0,segW=0,barRect=null,nearIdx=-1;
+  let resetTimer=null,lastSwitchIdx=-1,lastSwitchAt=0,suppressClickUntil=0;
   const indexFromX=x=>{
     const r=barRect||$('tabbar-in').getBoundingClientRect();
     const pad=document.documentElement.classList.contains('standalone')?5:12;
-    return Math.max(0,Math.min(2,Math.floor((x-r.left-pad)/(segW||tabSegW()))));
+    const seg=segW||tabSegW()||((r.width-pad*2)/3)||1;
+    // バーの端・余白を触っても必ず一番近いタブになるようクランプする
+    return Math.max(0,Math.min(2,Math.floor((x-r.left-pad)/seg)));
   };
   const switchTo=i=>{
+    lastSwitchIdx=i; lastSwitchAt=Date.now();
     prevTab=TAB_ORDER[i];
     showView(TAB_ORDER[i]);
   };
-  const preview=i=>{
-    btns.forEach((b,j)=>b.classList.toggle('on',j===i));
-    moveTabInd(i,true);
+  // どんな経路でも状態が残り続けない安全策: 最後の操作から一定時間で必ずリセットする
+  const armReset=()=>{
+    clearTimeout(resetTimer);
+    resetTimer=setTimeout(()=>forceReset(),4000); // 長押ししてからずらす操作を邪魔しない長さ
   };
-  const startAt=x=>{
-    if(down) return false;
+  const forceReset=()=>{
+    clearTimeout(resetTimer); resetTimer=null;
+    down=false; dragging=false; pointerId=null; touchId=null; nearIdx=-1;
+    bar.classList.remove('dragging');
+    const cur=TAB_ORDER.indexOf(currentView==='detail'?prevTab:currentView);
+    btns.forEach((b,i)=>b.classList.toggle('on',i===cur));
+    moveTabInd(cur,true);
+  };
+  const startAt=(x,target)=>{
+    // 前のタッチの終了を取りこぼしていても、新しいタップを弾かずに引き継ぐ
+    if(down) forceReset();
     down=true; dragging=false; nearIdx=-1;
     segW=tabSegW(); barRect=$('tabbar-in').getBoundingClientRect();
-    startX=x; downIndex=indexFromX(x);
+    if(!segW) segW=Math.max(1,(barRect.width-10)/3);
+    startX=x;
+    // 押したボタン自体が分かればそれを優先（幾何計算のずれで無反応にならない）
+    const btn=target&&target.closest?target.closest('button[data-tab]'):null;
+    downIndex=btn?TAB_ORDER.indexOf(btn.dataset.tab):indexFromX(x);
+    if(downIndex<0) downIndex=indexFromX(x);
     startIndX=downIndex*segW;
-    // 押した瞬間に選択表示とインジケーターを動かす（画面切替は離した時。ドラッグに移行したら指に追従）
-    preview(downIndex);
+    armReset();
+    // 指を離すのを待たず、押した瞬間に画面を切り替える（iOSのタブバーと同じ）。
+    // 長押しドラッグに移行した場合は、離した位置のタブへ最後にもう一度切り替える。
+    switchTo(downIndex);
     return true;
   };
   const moveAt=x=>{
     if(!down) return;
+    armReset();
     const dx=x-startX;
     if(!dragging&&Math.abs(dx)<3) return;
     dragging=true;
@@ -665,27 +695,28 @@ function showView(view){
   };
   const endAt=()=>{
     if(!down) return;
-    down=false;
+    const wasDragging=dragging;
+    clearTimeout(resetTimer); resetTimer=null;
+    down=false; dragging=false; pointerId=null; touchId=null;
     bar.classList.remove('dragging');
-    if(dragging){
-      dragging=false;
-      switchTo(Math.max(0,Math.min(2,Math.round(tabIndX/segW))));
-    }else{
-      switchTo(downIndex);
+    if(wasDragging){
+      suppressClickUntil=Date.now()+700; // ドラッグ後のclickで元のタブに戻らないように
+      const i=Math.max(0,Math.min(2,Math.round(tabIndX/segW)));
+      // ドラッグ中は画面を切り替えず、離した時に1回だけ切り替える
+      if(TAB_ORDER[i]!==currentView) switchTo(i);
+      else { btns.forEach((b,j)=>b.classList.toggle('on',j===i)); moveTabInd(i,true); }
     }
+    // タップの場合は押下時に切替済みなので、離した時に二重に切り替えない
   };
   const cancelAt=()=>{
+    // 押下時に切替済みのため、キャンセルでは画面を戻さず表示だけ現在画面に合わせる
     if(!down) return;
-    down=false; dragging=false;
-    bar.classList.remove('dragging');
-    const cur=TAB_ORDER.indexOf(currentView==='detail'?prevTab:currentView);
-    btns.forEach((b,i)=>b.classList.toggle('on',i===cur));
-    moveTabInd(cur,true);
+    forceReset();
   };
   // マウス/ペンはpointerイベントで処理（タッチは下のtouchイベントで処理し、二重発火を防ぐ）
   bar.addEventListener('pointerdown',e=>{
     if(e.pointerType==='touch') return;
-    if(!startAt(e.clientX)) return;
+    startAt(e.clientX,e.target);
     pointerId=e.pointerId;
     try{ bar.setPointerCapture(e.pointerId); }catch(err){}
   });
@@ -694,24 +725,24 @@ function showView(view){
     moveAt(e.clientX);
   });
   bar.addEventListener('pointerup',e=>{
-    if(e.pointerType==='touch'||e.pointerId!==pointerId) return;
-    pointerId=null; endAt();
+    if(e.pointerType==='touch') return;
+    if(pointerId!==null&&e.pointerId!==pointerId) return;
+    endAt();
   });
   bar.addEventListener('pointercancel',e=>{
-    if(e.pointerType==='touch'||e.pointerId!==pointerId) return;
-    pointerId=null; cancelAt();
+    if(e.pointerType==='touch') return;
+    if(pointerId!==null&&e.pointerId!==pointerId) return;
+    cancelAt();
   });
   // iOSでは慣性スクロール中のタッチがスクロール停止に使われ、pointer/clickが届かないことがある。
   // バー上のタッチはtouchstart（passive:false）で受けてpreventDefaultし、スクロールを止めて即反応させる。
-  let touchId=null;
   bar.addEventListener('touchstart',e=>{
     e.preventDefault();
-    if(touchId!==null) return;
     const t=e.changedTouches[0]; if(!t) return;
+    // 前のタッチ状態が残っていても新しいタップを優先する（識別子ガードで弾かない）
     touchId=t.identifier;
-    // 慣性スクロールを止める
     try{ window.scrollTo(window.scrollX,window.scrollY); }catch(err){}
-    startAt(t.clientX);
+    startAt(t.clientX,e.target);
   },{passive:false});
   bar.addEventListener('touchmove',e=>{
     e.preventDefault();
@@ -719,16 +750,33 @@ function showView(view){
   },{passive:false});
   bar.addEventListener('touchend',e=>{
     e.preventDefault();
-    for(const t of e.changedTouches){ if(t.identifier===touchId){ touchId=null; endAt(); } }
+    let hit=false;
+    for(const t of e.changedTouches){ if(t.identifier===touchId) hit=true; }
+    // 識別子が合わなくても、指が全部離れたなら必ず終了処理する
+    if(hit||e.touches.length===0) endAt();
   },{passive:false});
   bar.addEventListener('touchcancel',e=>{
-    for(const t of e.changedTouches){ if(t.identifier===touchId){ touchId=null; cancelAt(); } }
+    let hit=false;
+    for(const t of e.changedTouches){ if(t.identifier===touchId) hit=true; }
+    if(hit||e.touches.length===0) cancelAt();
   },{passive:false});
+  // バーの外で指が離れた／システム割り込み等で終了イベントを取りこぼした場合の受け皿
+  window.addEventListener('touchend',()=>{ if(down&&touchId!==null) endAt(); },{passive:true});
+  window.addEventListener('touchcancel',()=>{ if(down&&touchId!==null) cancelAt(); },{passive:true});
+  window.addEventListener('pointerup',e=>{ if(down&&pointerId!==null&&e.pointerId===pointerId) endAt(); });
+  window.addEventListener('pointercancel',e=>{ if(down&&pointerId!==null&&e.pointerId===pointerId) cancelAt(); });
+  window.addEventListener('blur',()=>{ if(down) forceReset(); });
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState!=='visible'&&down) forceReset(); });
   bar.addEventListener('contextmenu',e=>e.preventDefault());
-  // キーボード操作（Enter/Spaceのclickはdetail=0）
   btns.forEach(b=>{
     b.addEventListener('click',e=>{
-      if(e.detail===0){ prevTab=b.dataset.tab; showView(b.dataset.tab); }
+      const i=TAB_ORDER.indexOf(b.dataset.tab);
+      if(e.detail===0){ switchTo(i); return; } // キーボード操作（Enter/Space）
+      // touch/pointerを取りこぼしてもclickが届けば切り替える受け皿。
+      // 押下時に切替済みのclickは、同じタブ・直後なら二重切替として無視する。
+      if(Date.now()<suppressClickUntil) return;
+      if(i===lastSwitchIdx&&Date.now()-lastSwitchAt<700) return;
+      switchTo(i);
     });
   });
   requestAnimationFrame(()=>moveTabInd(activeTabIndex(),false));
@@ -744,9 +792,18 @@ function selectSymbol(symbol,name){
 }
 
 /* ---- ホーム：主要指標＋ウォッチリスト ---- */
+let lastBoardSig='';
 function renderBoard(data){
   boardBySym={};
   (data.items||[]).forEach(it=>boardBySym[it.symbol]=it);
+  // 価格が変わっていない自動更新では再描画しない（ロゴ画像の再読み込みや
+  // レイアウト計算で、ちょうど触ったタップが重くならないように）
+  const sig=JSON.stringify([(data.items||[]).map(it=>[it.symbol,it.price,it.change,it.changePercent,it.error||0]),watch.map(w=>w.symbol+w.name)]);
+  if(sig===lastBoardSig){
+    if(data.fetchedAt) $('updated').textContent=fmtTimeJST(data.fetchedAt)+' 更新';
+    return;
+  }
+  lastBoardSig=sig;
   $('idxwrap').innerHTML='<div class="idxgrid">'+INDICES.map(idx=>{
     const it=boardBySym[idx.symbol];
     if(!it||it.error||it.price==null){
@@ -1051,7 +1108,7 @@ function renderNews(items){
     +'&t='+encodeURIComponent(it.title||'')+'&s='+encodeURIComponent(it.source||'')+'&d='+encodeURIComponent(it.date||'')+'">'
     +'<span class="nbody"><div class="nm">'+esc(it.source||'')+(it.date?'　'+esc(it.date):'')+'</div>'
     +'<span class="nt">'+esc(it.title)+'</span></span>'
-    +(it.thumbnail?'<img src="'+esc(it.thumbnail)+'" alt="" loading="lazy">':'')+'</a>'
+    +(it.thumbnail?'<img src="'+esc(it.thumbnail)+'" alt="" loading="lazy" decoding="async">':'')+'</a>'
   ).join('');
 }
 async function loadNews(){
