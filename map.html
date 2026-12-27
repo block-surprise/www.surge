@@ -55,10 +55,9 @@ html.dark .leaflet-control-attribution a{color:#9fc7ff!important}
  .top-ui{right:auto;width:min(620px,calc(100vw - 24px))}
 }
 @media(max-width:860px){
- .panel{left:0;right:0;bottom:0;max-height:52dvh;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom)}
- .panel.expanded{max-height:82dvh}
- .map-controls{top:auto;bottom:calc(52dvh + 14px)}
- body.panel-expanded .map-controls{display:none}
+ .panel{left:0;right:0;bottom:0;height:var(--panelH,52dvh);max-height:88dvh;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ .map-controls{top:auto;bottom:calc(var(--panelH,52dvh) + 14px);transition:bottom .28s ease}
+ body.panel-full .map-controls{display:none}
  .logo{display:none}
 }
 .panel-handle{padding:9px 0 3px;display:grid;place-items:center;cursor:pointer;flex:none}
@@ -148,6 +147,19 @@ html.dark .leaflet-control-attribution a{color:#9fc7ff!important}
 .nav-banner .row{display:flex;gap:8px;margin-top:11px}
 .nav-banner button{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:8px 15px;font-weight:900}
 .hidden-file{display:none}
+.svg-ic{display:inline-block;vertical-align:-3px;flex:none}
+.chip .svg-ic{vertical-align:-3px;margin-right:2px}
+.ctl .svg-ic{vertical-align:0}
+.pin-ic .svg-ic{vertical-align:0}
+.pin-marker .pin{color:#fff}
+.pin-marker .pin span{display:grid;place-items:center}
+.hero .big{line-height:1}
+.seg button .svg-ic{margin-right:3px}
+.leaflet-tile-pane{filter:saturate(1.07) contrast(1.03)}
+.panel{transition:height .28s ease}
+.panel.dragging{transition:none}
+.panel-handle{padding:13px 0 7px;touch-action:none;cursor:grab}
+.panel-handle:active{cursor:grabbing}
 @media(max-width:860px){.leaflet-control-zoom{display:none}}
 .loading{display:flex;gap:10px;align-items:center;color:var(--muted);font-weight:800;padding:18px 2px}
 .spinner{width:21px;height:21px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex:none}
@@ -168,11 +180,11 @@ html.dark .leaflet-control-attribution a{color:#9fc7ff!important}
 </div>
 
 <div class="map-controls">
-  <button class="ctl" id="layersBtn" title="地図の種類" aria-label="地図の種類">🗺️</button>
-  <button class="ctl" id="locateBtn" title="現在地" aria-label="現在地">◎</button>
-  <button class="ctl" id="measureBtn" title="距離を測る" aria-label="距離を測る">📏</button>
-  <button class="ctl" id="drawBtn" title="線・エリアを描く" aria-label="線・エリアを描く">✏️</button>
-  <button class="ctl" id="themeBtn" title="ダークモード" aria-label="ダークモード">◐</button>
+  <button class="ctl" id="layersBtn" title="地図の種類" aria-label="地図の種類"></button>
+  <button class="ctl" id="locateBtn" title="現在地" aria-label="現在地"></button>
+  <button class="ctl" id="measureBtn" title="距離を測る" aria-label="距離を測る"></button>
+  <button class="ctl" id="drawBtn" title="線・エリアを描く" aria-label="線・エリアを描く"></button>
+  <button class="ctl" id="themeBtn" title="ダークモード" aria-label="ダークモード"></button>
 </div>
 
 <section class="panel" id="panel">
@@ -191,7 +203,7 @@ html.dark .leaflet-control-attribution a{color:#9fc7ff!important}
   <b id="navNext"></b>
   <span id="navRemain"></span>
   <div class="row">
-    <button id="voiceBtn">🔊 音声案内 ON</button>
+    <button id="voiceBtn">音声案内 ON</button>
     <button id="navEnd">案内を終了</button>
   </div>
 </div>
@@ -208,22 +220,104 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const LS="surge_map_data_v1";
 const COLORS=["#0e7c6b","#2470c9","#e0527a","#e8930c","#5b4bd6","#d63a2f","#17181c","#7a5c2e"];
-const PLACE_ICONS=["📍","⭐","🏠","🍜","☕","🛍️","🏫","🏥","🌳","🚉","🏨","🎌","📷","💼","❤️","⚠️"];
+
+const ICONS={
+pin:'<path d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="3"/>',
+store:'<path d="M4 10v10h16V10"/><path d="M3 6l1.5-3h15L21 6c0 1.7-1.3 3-3 3-1.2 0-2.3-.7-2.8-1.7C14.7 8.3 13.5 9 12 9s-2.7-.7-3.2-1.7C8.3 8.3 7.2 9 6 9 4.3 9 3 7.7 3 6z"/><path d="M9.5 20v-5h5v5"/>',
+coffee:'<path d="M4 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a3 3 0 0 1 0 6H16"/><path d="M7.5 2.5v2M11.5 2.5v2"/>',
+utensils:'<path d="M7 2v8M4.5 2v4a2.5 2.5 0 0 0 5 0V2M7 10v12"/><path d="M17 2c-1.8 1.2-2.5 4-2.5 6.5 0 2 .8 3 2.5 3.5V22M17 2v10"/>',
+train:'<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 11h14"/><circle cx="9" cy="13.5" r=".6" fill="currentColor"/><circle cx="15" cy="13.5" r=".6" fill="currentColor"/><path d="M8.5 19.5L6 22M15.5 19.5L18 22"/>',
+cart:'<circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M2.5 3.5h2l2.6 12h10.2l2.2-8H6"/>',
+hospital:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
+pill:'<path d="M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 1 1-7-7z"/><path d="M8.5 8.5l7 7"/>',
+parking:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 17V7.5h3.5a3 3 0 0 1 0 6H10"/>',
+toilets:'<circle cx="12" cy="5" r="2.2"/><path d="M12 8v5M8.5 21l1.8-8h3.4l1.8 8M8 11h8"/>',
+banknote:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="3"/><path d="M6 9.5h.01M18 14.5h.01"/>',
+fuel:'<path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3.5 21h13"/><path d="M15 9l3 3v5a2 2 0 0 0 4 0V9.5L19.5 7"/><path d="M8 7h4v4H8z"/>',
+bed:'<path d="M3 18v-8M3 14h18v4M3 16h18"/><path d="M6 14v-1.5A1.5 1.5 0 0 1 7.5 11h3A1.5 1.5 0 0 1 12 12.5V14"/><path d="M12 14v-1a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v1"/>',
+tree:'<path d="M12 21v-6"/><path d="M12 15c-3.5 0-6-2.4-6-5.5C6 6 8.5 3 12 3s6 3 6 6.5C18 12.6 15.5 15 12 15z"/>',
+school:'<path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M10 21v-5h4v5"/><circle cx="12" cy="10.5" r="1.6"/>',
+star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+home:'<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
+briefcase:'<rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V6a3 3 0 0 1 3-3h0a3 3 0 0 1 3 3v2M3 13h18"/>',
+camera:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="14" r="3.5"/>',
+heart:'<path d="M12 20.5C6 16.5 3 13.3 3 9.8A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 9 3.8c0 3.5-3 6.7-9 10.7z"/>',
+alert:'<path d="M12 4L2.8 20h18.4z"/><path d="M12 10v4.5M12 17.5h.01"/>',
+flag:'<path d="M5 22V3"/><path d="M5 4h13l-2.5 4L18 12H5"/>',
+layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3.5 13L12 17.5 20.5 13"/><path d="M3.5 17L12 21.5 20.5 17"/>',
+crosshair:'<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+ruler:'<rect x="2.5" y="9" width="19" height="7" rx="1.5" transform="rotate(-18 12 12)"/><path d="M7.5 8.2l1.2 2.4M11.5 7l1.2 2.4M15.5 5.8l1.2 2.4"/>',
+pen:'<path d="M17 3.5l3.5 3.5L8 19.5H4.5V16z"/><path d="M14.5 6l3.5 3.5"/>',
+moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/>',
+phone:'<path d="M5 3.5h4l1.5 5L8 10.5a13 13 0 0 0 5.5 5.5l2-2.5 5 1.5v4a2 2 0 0 1-2.2 2A17.5 17.5 0 0 1 3 5.7 2 2 0 0 1 5 3.5z"/>',
+globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+wifi:'<path d="M3 10a13 13 0 0 1 18 0M6.2 13.5a8.5 8.5 0 0 1 11.6 0M9.4 16.8a4 4 0 0 1 5.2 0"/><circle cx="12" cy="19.5" r="1.1" fill="currentColor"/>',
+card:'<rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6 15h4"/>',
+tag:'<path d="M3.5 3.5H12L20.5 12a2 2 0 0 1 0 2.8l-5.7 5.7a2 2 0 0 1-2.8 0L3.5 12z"/><circle cx="8" cy="8" r="1.4"/>',
+note:'<path d="M6 2.5h8L19 7.5V21a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 21z"/><path d="M14 2.5v5h5M9 13h6M9 17h6"/>',
+compass:'<circle cx="12" cy="12" r="9.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+check:'<path d="M4.5 12.5l5 5L19.5 7"/>',
+bookmark:'<path d="M6.5 3.5h11V21L12 16.8 6.5 21z"/>',
+share:'<circle cx="6" cy="12" r="2.8"/><circle cx="17.5" cy="5.5" r="2.8"/><circle cx="17.5" cy="18.5" r="2.8"/><path d="M8.5 10.8l6.5-4M8.5 13.2l6.5 4"/>',
+route:'<circle cx="6" cy="19" r="2.8"/><circle cx="18" cy="5" r="2.8"/><path d="M6 16.2V12a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3"/>',
+car:'<path d="M5 16l1.6-6A2 2 0 0 1 8.5 8.5h7A2 2 0 0 1 17.4 10L19 16"/><path d="M4 16h16v4h-2.5M4 20h2.5M9.5 20h5"/><circle cx="7.5" cy="16.5" r=".8" fill="currentColor"/><circle cx="16.5" cy="16.5" r=".8" fill="currentColor"/>',
+walk:'<circle cx="13" cy="4.5" r="2"/><path d="M13 8l-2.5 5L13 16l1 5M10.5 13L7 15.5M13 8l3 2.5 2.5 1M13 16l-3.5 2L8 21.5"/>',
+bike:'<circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l3.5-7H15M9.5 10L12 17h6M15 6.5h2.5L18 17M8 6.5h2.5"/>',
+bus:'<rect x="4.5" y="3.5" width="15" height="14" rx="2.5"/><path d="M4.5 11h15"/><circle cx="8.5" cy="14.5" r=".7" fill="currentColor"/><circle cx="15.5" cy="14.5" r=".7" fill="currentColor"/><path d="M7.5 17.5V20M16.5 17.5V20"/>',
+arrowUp:'<path d="M12 20V5M5.5 11L12 4.5 18.5 11"/>',
+arrowLeft:'<path d="M20 12H8M8 12l6-6M8 12l6 6" transform="rotate(0 12 12)"/><path d="M9 5L4 12l5 7" fill="none" opacity="0"/>',
+turnLeft:'<path d="M15 21v-8a5 5 0 0 0-5-5H5"/><path d="M9 4L4.5 8.5 9 13"/>',
+turnRight:'<path d="M9 21v-8a5 5 0 0 1 5-5h5"/><path d="M15 4l4.5 4.5L15 13"/>',
+volume:'<path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+volumeX:'<path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>',
+download:'<path d="M12 3.5V15M6.5 10L12 15.5 17.5 10"/><path d="M4 19.5h16"/>',
+upload:'<path d="M12 15.5V4M6.5 9L12 3.5 17.5 9"/><path d="M4 19.5h16"/>',
+trash:'<path d="M4 6.5h16M9.5 6V4h5v2M6.5 6.5l1 14h9l1-14M10 10.5v6M14 10.5v6"/>',
+search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+building:'<path d="M5 21V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 15 5v16M15 10h3.5A1.5 1.5 0 0 1 20 11.5V21M3 21h18"/><path d="M8.5 7.5h.01M11.5 7.5h.01M8.5 11h.01M11.5 11h.01M8.5 14.5h.01M11.5 14.5h.01"/>',
+book:'<path d="M5 3.5h13.5v17H5z"/><path d="M5 18.5h13.5M9 3.5v17"/>',
+landmark:'<path d="M3.5 20.5h17M5 20.5v-9M9.5 20.5v-9M14.5 20.5v-9M19 20.5v-9M3 11.5L12 4l9 7.5z"/>',
+mountain:'<path d="M3 20L9.5 7l4 7L16 10l5 10z"/><circle cx="17.5" cy="5" r="1.8"/>',
+waves:'<path d="M2.5 9c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3-1.8 4-.8M2.5 15c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3-1.8 4-.8"/>',
+flower:'<circle cx="12" cy="12" r="2.2"/><path d="M12 9.8c-1.8-2-1.8-5 0-6.8 1.8 1.8 1.8 4.8 0 6.8zM14.2 12c2-1.8 5-1.8 6.8 0-1.8 1.8-4.8 1.8-6.8 0zM12 14.2c1.8 2 1.8 5 0 6.8-1.8-1.8-1.8-4.8 0-6.8zM9.8 12c-2 1.8-5 1.8-6.8 0 1.8-1.8 4.8-1.8 6.8 0z"/>',
+scissors:'<circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.3 8.3L20 19M8.3 15.7L20 5"/>',
+shirt:'<path d="M8.5 4L3.5 7.5 6 11l2-1.2V20h8V9.8l2 1.2 2.5-3.5L15.5 4a3.5 3.5 0 0 1-7 0z"/>',
+mail:'<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.5 7L12 13.5 20.5 7"/>',
+shield:'<path d="M12 3l7 2.5V11c0 5-3 8.5-7 10-4-1.5-7-5-7-10V5.5z"/><path d="M9 11.5l2.2 2.2L15.5 9"/>',
+cap:'<path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5V16c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3v-4.5M21.5 9.5V15"/>',
+plug:'<path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0zM12 16.5V21"/>',
+film:'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M8 5v14M16 5v14M3.5 9.5H8M3.5 14.5H8M16 9.5h4.5M16 14.5h4.5"/>',
+bag:'<path d="M5.5 8h13l-1 12.5h-11z"/><path d="M9 10.5V6.5a3 3 0 0 1 6 0v4"/>',
+access:'<circle cx="13" cy="4.5" r="1.9"/><path d="M13 8v5h5l2.5 6M13 10.5H9.5"/><path d="M15.8 15.5a5.5 5.5 0 1 1-7.6 4.6"/>',
+circle:'<circle cx="12" cy="12" r="8.5"/>',
+hexagon:'<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/>',
+table:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 15h17M10 4.5v15M16 4.5v15"/>',
+satellite:'<path d="M13 7l4-4 4 4-4 4zM10.5 9.5L5 15l4 4 5.5-5.5"/><path d="M8.5 12.5l3 3M5.5 18.5c-1.8.3-3 1.5-3.3 3.3 1.8-.3 3-1.5 3.3-3.3z"/>',
+map:'<path d="M9 4L3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/>',
+};
+const EMOJI_ICON={"pin":"pin","⭐":"star","🏠":"home","🍜":"utensils","☕":"coffee","🛍️":"bag","🛍":"bag","🏫":"school","🏥":"hospital","🌳":"tree","🚉":"train","🏨":"bed","🎌":"landmark","📷":"camera","💼":"briefcase","❤️":"heart","❤":"heart","⚠️":"alert","⚠":"alert","🏪":"store","🍽️":"utensils","🍽":"utensils","🛒":"cart","💊":"pill","🅿️":"parking","🅿":"parking","🚻":"toilets","🏧":"banknote","⛽":"fuel","🌷":"flower","🏯":"landmark","🔭":"mountain","🚏":"bus","🔌":"plug","🎭":"film","🎬":"film","💐":"flower","🏬":"building","🏖️":"waves","🏖":"waves","🍔":"utensils","🏦":"landmark","🎓":"cap","🏛️":"landmark","🏛":"landmark","⛩️":"landmark","⛩":"landmark","📮":"mail","👮":"shield","🥐":"store","👕":"shirt","💇":"scissors","🦷":"hospital","🛝":"tree","📚":"book","🍺":"utensils","🏢":"building","compass":"compass","✏️":"pen","✏":"pen","flag":"flag","flag":"flag","🚗":"car","🚶":"walk","🚲":"bike","🚌":"bus","⭕":"circle","⬠":"hexagon","🗺️":"map","🗺":"map","🌤️":"sun","🌤":"sun","🕐":"clock","📞":"phone","🌐":"globe","🍴":"utensils","♿":"access","🛜":"wifi","💳":"card","📝":"note","🏷️":"tag","🏷":"tag","🛰️":"satellite","🛰":"satellite","⛰️":"mountain","⛰":"mountain","🌙":"moon","🔖":"bookmark","📏":"ruler","🔊":"volume","🔇":"volumeX"};
+function iconName(v){if(!v)return"pin";if(ICONS[v])return v;return EMOJI_ICON[v]||"pin"}
+function icon(name,size){size=size||20;return `<svg class="svg-ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[iconName(name)]}</svg>`}
+
+const PLACE_ICONS=["pin","star","home","utensils","coffee","bag","school","hospital","tree","train","bed","landmark","camera","briefcase","heart","alert"];
 const CATEGORIES=[
- {id:"convenience",label:"コンビニ",icon:"🏪",q:"[convenience]",color:"#2470c9"},
- {id:"cafe",label:"カフェ",icon:"☕",q:"[cafe]",color:"#7a5c2e"},
- {id:"restaurant",label:"レストラン",icon:"🍽️",q:"[restaurant]",color:"#e0527a"},
- {id:"station",label:"駅",icon:"🚉",q:"[station]",color:"#17181c"},
- {id:"supermarket",label:"スーパー",icon:"🛒",q:"[supermarket]",color:"#0e7c6b"},
- {id:"hospital",label:"病院",icon:"🏥",q:"[hospital]",color:"#d63a2f"},
- {id:"pharmacy",label:"薬局",icon:"💊",q:"[pharmacy]",color:"#0e7c6b"},
- {id:"parking",label:"駐車場",icon:"🅿️",q:"[parking]",color:"#2470c9"},
- {id:"toilets",label:"トイレ",icon:"🚻",q:"[toilets]",color:"#5b4bd6"},
- {id:"atm",label:"ATM",icon:"🏧",q:"[atm]",color:"#e8930c"},
- {id:"fuel",label:"ガソリン",icon:"⛽",q:"[fuel]",color:"#d63a2f"},
- {id:"hotel",label:"ホテル",icon:"🏨",q:"[hotel]",color:"#5b4bd6"},
- {id:"park",label:"公園",icon:"🌳",q:"公園",color:"#0e7c6b"},
- {id:"school",label:"学校",icon:"🏫",q:"[school]",color:"#e8930c"},
+ {id:"convenience",label:"コンビニ",icon:"store",ov:"[shop=convenience]",q:"[convenience]",color:"#2470c9"},
+ {id:"cafe",label:"カフェ",icon:"coffee",ov:"[amenity=cafe]",q:"[cafe]",color:"#7a5c2e"},
+ {id:"restaurant",label:"レストラン",icon:"utensils",ov:'[amenity~"restaurant|fast_food"]',q:"[restaurant]",color:"#e0527a"},
+ {id:"station",label:"駅",icon:"train",ov:"[railway=station]",q:"[station]",color:"#17181c"},
+ {id:"supermarket",label:"スーパー",icon:"cart",ov:"[shop=supermarket]",q:"[supermarket]",color:"#0e7c6b"},
+ {id:"hospital",label:"病院",icon:"hospital",ov:'[amenity~"hospital|clinic"]',q:"[hospital]",color:"#d63a2f"},
+ {id:"pharmacy",label:"薬局",icon:"pill",ov:"[amenity=pharmacy]",q:"[pharmacy]",color:"#0e7c6b"},
+ {id:"parking",label:"駐車場",icon:"parking",ov:"[amenity=parking]",q:"[parking]",color:"#2470c9"},
+ {id:"toilets",label:"トイレ",icon:"toilets",ov:"[amenity=toilets]",q:"[toilets]",color:"#5b4bd6"},
+ {id:"atm",label:"ATM",icon:"banknote",ov:"[amenity=atm]",q:"[atm]",color:"#e8930c"},
+ {id:"fuel",label:"ガソリン",icon:"fuel",ov:"[amenity=fuel]",q:"[fuel]",color:"#d63a2f"},
+ {id:"hotel",label:"ホテル",icon:"bed",ov:"[tourism=hotel]",q:"[hotel]",color:"#5b4bd6"},
+ {id:"park",label:"公園",icon:"tree",ov:"[leisure=park]",q:"公園",color:"#0e7c6b"},
+ {id:"school",label:"学校",icon:"school",ov:"[amenity=school]",q:"[school]",color:"#e8930c"},
 ];
 const TYPE_JA={cafe:"カフェ",restaurant:"レストラン",fast_food:"ファストフード",convenience:"コンビニ",supermarket:"スーパー",station:"駅",hospital:"病院",clinic:"クリニック",pharmacy:"薬局",parking:"駐車場",toilets:"トイレ",atm:"ATM",bank:"銀行",fuel:"ガソリンスタンド",hotel:"ホテル",park:"公園",school:"学校",university:"大学",library:"図書館",museum:"博物館",attraction:"観光スポット",place_of_worship:"神社・寺・教会",post_office:"郵便局",police:"警察",fire_station:"消防署",bakery:"パン屋",clothes:"衣料品店",books:"書店",hairdresser:"美容室",dentist:"歯科",veterinary:"動物病院",playground:"遊び場",pitch:"運動場",garden:"庭園",castle:"城",memorial:"記念碑",viewpoint:"展望スポット",bus_stop:"バス停",bicycle_parking:"駐輪場",charging_station:"充電スタンド",marketplace:"市場",theatre:"劇場",cinema:"映画館",pub:"パブ",bar:"バー",ice_cream:"アイスクリーム店",florist:"花屋",optician:"眼鏡店",mobile_phone:"携帯ショップ",department_store:"デパート",mall:"ショッピングモール",townhall:"役所",community_centre:"公民館",kindergarten:"幼稚園・保育園",college:"専門学校・短期大学",driving_school:"自動車教習所",car_repair:"自動車整備",car_wash:"洗車場",laundry:"コインランドリー",dry_cleaning:"クリーニング",funeral_hall:"葬儀場",grave_yard:"墓地",shrine:"神社",temple:"寺",church:"教会",peak:"山頂",beach:"海岸",water:"水辺",wood:"森林",residential:"住宅地",suburb:"地区",neighbourhood:"町・丁目",city:"市",town:"町",village:"村",road:"道路",footway:"歩道",path:"小道",bridge:"橋",building:"建物",house:"住宅",apartments:"集合住宅",office:"オフィス",commercial:"商業施設",retail:"店舗",industrial:"工場・倉庫",school_yard:"校庭"};
 let store={maps:[],activeMapId:null,home:null,work:null,recents:[]};
@@ -232,9 +326,9 @@ if(!store.maps.length){
  store.maps=[{id:uid(),name:"お気に入り",color:"#e0527a",desc:"気になる場所を集める地図",places:[],shapes:[]}];
  store.activeMapId=store.maps[0].id;
 }
-let tab="explore", detailPlace=null, poiResults=[], poiCategory=null;
+let tab="explore", detailPlace=null, poiResults=[], poiCategory=null, searchResults=[], searchQuery="";
 let me=null, meMarker=null, meCircle=null, searchMarker=null, poiLayer=null, myLayer=null, routeLayer=null, drawLayer=null;
-let routeFrom=null, routeTo=null, routeMode="car", routes=[], routeIndex=0;
+let routeFrom=null, routeTo=null, routeMode="car", routes=[], routeIndex=0, transitRoutes=[];
 let tool=null, toolPoints=[], navWatch=null, navSteps=[], navStepIdx=0, voiceOn=true, lastSpoken=-1;
 const searchCache=new Map();
 function save(){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){toast("保存容量がいっぱいです")}}
@@ -248,31 +342,36 @@ function haversine(a,b){const R=6371000,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lng
 function distFromMe(p){return me?haversine(me,p):null}
 /* ---------- map ---------- */
 const LAYERS={
- standard:{label:"標準",url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",attr:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',max:19},
+ standard:{label:"標準",url:"https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",attr:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/">CARTO</a>',max:20},
  satellite:{label:"航空写真",url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",attr:"Esri, Maxar, Earthstar Geographics",max:19},
  terrain:{label:"地形",url:"https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",attr:'© OpenStreetMap contributors, SRTM | © <a href="https://opentopomap.org">OpenTopoMap</a>',max:17},
  dark:{label:"ダーク",url:"https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",attr:'© OpenStreetMap contributors © <a href="https://carto.com/">CARTO</a>',max:20},
 };
-let baseLayer=null, layerId=localStorage.getItem("surge_map_layer")||"standard";
+let baseLayer=null, labelLayer=null, layerId=localStorage.getItem("surge_map_layer")||"standard";
 const map=L.map("map",{zoomControl:false,attributionControl:true}).setView([35.6812,139.7671],15);
 L.control.zoom({position:"bottomright"}).addTo(map);
 L.control.scale({imperial:false,position:"bottomleft"}).addTo(map);
 function setLayer(id){
  layerId=id;localStorage.setItem("surge_map_layer",id);
  if(baseLayer)map.removeLayer(baseLayer);
+ if(labelLayer){map.removeLayer(labelLayer);labelLayer=null}
  const l=LAYERS[id];
- baseLayer=L.tileLayer(l.url,{attribution:l.attr,maxZoom:l.max}).addTo(map);
+ baseLayer=L.tileLayer(l.url,{attribution:l.attr,maxZoom:l.max,detectRetina:false}).addTo(map);
  baseLayer.bringToBack();
+ if(id==="satellite"){
+  labelLayer=L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png",{maxZoom:20,pane:"overlayPane"}).addTo(map);
+ }
 }
 setLayer(LAYERS[layerId]?layerId:"standard");
 poiLayer=L.layerGroup().addTo(map);
 myLayer=L.layerGroup().addTo(map);
 routeLayer=L.layerGroup().addTo(map);
 drawLayer=L.layerGroup().addTo(map);
+function iconSvg(name,size){return icon(name,size)}
 function pinIcon(icon,color,size){
  size=size||36;
  return L.divIcon({className:"pin-marker",iconSize:[size,size],iconAnchor:[size/2,size-3],
-  html:`<div class="pin" style="background:${color};width:${size}px;height:${size}px"><span>${icon}</span></div>`});
+  html:`<div class="pin" style="background:${color};width:${size}px;height:${size}px"><span>${iconSvg(icon,Math.round(size*.54))}</span></div>`});
 }
 function locate(fly){
  if(!navigator.geolocation){toast("このブラウザでは現在地を使えません");return}
@@ -295,13 +394,18 @@ function setMe(lat,lng,acc){
 if(navigator.permissions&&navigator.permissions.query){
  navigator.permissions.query({name:"geolocation"}).then(p=>{if(p.state==="granted")locate(false)}).catch(()=>{});
 }
+$("#layersBtn").innerHTML=icon("layers",22);
+$("#locateBtn").innerHTML=icon("crosshair",22);
+$("#measureBtn").innerHTML=icon("ruler",22);
+$("#drawBtn").innerHTML=icon("pen",21);
+$("#themeBtn").innerHTML=icon("moon",21);
 $("#locateBtn").onclick=()=>locate(true);
 $("#layersBtn").onclick=()=>{
  openModal(`<h2>地図の種類</h2><p class="sub">見やすい地図に切り替えられます。</p>
   <div style="display:grid;gap:9px">${Object.keys(LAYERS).map(id=>`
    <button class="place-card" data-layer="${id}" style="margin:0">
-     <span class="pin-ic" style="background:${id==="satellite"?"#2f6b3a":id==="terrain"?"#7a5c2e":id==="dark"?"#17181c":"#0e7c6b"}">${id==="satellite"?"🛰️":id==="terrain"?"⛰️":id==="dark"?"🌙":"🗺️"}</span>
-     <span><b>${LAYERS[id].label}${layerId===id?"　✓ 使用中":""}</b><span>${id==="standard"?"お店・駅・道路が見やすい標準地図":id==="satellite"?"上空から撮った写真で確認":id==="terrain"?"山や坂の高さが分かる地形図":"夜に見やすい暗い地図"}</span></span>
+     <span class="pin-ic" style="background:${id==="satellite"?"#2f6b3a":id==="terrain"?"#7a5c2e":id==="dark"?"#17181c":"#0e7c6b"}">${icon(id==="satellite"?"satellite":id==="terrain"?"mountain":id==="dark"?"moon":"map",21)}</span>
+     <span><b>${LAYERS[id].label}${layerId===id?"　✓ 使用中":""}</b><span>${id==="standard"?"高解像度で、お店・駅・道路が見やすい標準地図":id==="satellite"?"上空から撮った写真で確認":id==="terrain"?"山や坂の高さが分かる地形図":"夜に見やすい暗い地図"}</span></span>
    </button>`).join("")}</div>
   <p style="margin-top:16px"><button class="btn ghost" onclick="closeModal()">閉じる</button></p>`);
  $$("[data-layer]").forEach(b=>b.onclick=()=>{setLayer(b.dataset.layer);closeModal();toast(LAYERS[b.dataset.layer].label+"地図に切り替えました")});
@@ -309,7 +413,40 @@ $("#layersBtn").onclick=()=>{
 function applyTheme(dark){document.documentElement.classList.toggle("dark",dark);localStorage.setItem("surge_map_theme",dark?"dark":"light")}
 $("#themeBtn").onclick=()=>applyTheme(!document.documentElement.classList.contains("dark"));
 applyTheme(localStorage.getItem("surge_map_theme")==="dark"||(!localStorage.getItem("surge_map_theme")&&matchMedia("(prefers-color-scheme: dark)").matches));
-$("#panelHandle").onclick=()=>{const p=$("#panel");p.classList.toggle("expanded");document.body.classList.toggle("panel-expanded",p.classList.contains("expanded"));setTimeout(()=>map.invalidateSize(),80)};
+let panelH=52;
+function applyPanelH(h){
+ panelH=Math.max(16,Math.min(88,h));
+ document.documentElement.style.setProperty("--panelH",panelH+"dvh");
+ document.body.classList.toggle("panel-full",panelH>76);
+}
+applyPanelH(52);
+(function(){
+ const handle=$("#panelHandle"),panel=$("#panel");
+ let startY=0,startH=52,dragging=false,moved=false;
+ handle.addEventListener("pointerdown",e=>{
+  if(window.innerWidth>860)return;
+  dragging=true;moved=false;startY=e.clientY;startH=panelH;
+  panel.classList.add("dragging");
+  handle.setPointerCapture(e.pointerId);
+ });
+ handle.addEventListener("pointermove",e=>{
+  if(!dragging)return;
+  const dy=startY-e.clientY;
+  if(Math.abs(dy)>4)moved=true;
+  applyPanelH(startH+dy/window.innerHeight*100);
+ });
+ const end=()=>{
+  if(!dragging)return;dragging=false;panel.classList.remove("dragging");
+  if(!moved){applyPanelH(panelH>60?30:panelH>40?84:52)}
+  else{
+   const snaps=[22,52,84];
+   applyPanelH(snaps.reduce((a,b)=>Math.abs(b-panelH)<Math.abs(a-panelH)?b:a));
+  }
+  setTimeout(()=>map.invalidateSize(),300);
+ };
+ handle.addEventListener("pointerup",end);
+ handle.addEventListener("pointercancel",end);
+})();
 
 /* ---------- modal ---------- */
 function openModal(html){$("#modalBox").innerHTML=html;$("#modalBack").classList.add("open")}
@@ -351,8 +488,8 @@ function toPlace(r){
  };
 }
 function iconFor(type,cat){
- const m={cafe:"☕",restaurant:"🍽️",fast_food:"🍔",convenience:"🏪",supermarket:"🛒",station:"🚉",hospital:"🏥",clinic:"🏥",pharmacy:"💊",parking:"🅿️",toilets:"🚻",atm:"🏧",bank:"🏦",fuel:"⛽",hotel:"🏨",park:"🌳",school:"🏫",university:"🎓",library:"📚",museum:"🏛️",attraction:"🎌",place_of_worship:"⛩️",post_office:"📮",police:"👮",bakery:"🥐",clothes:"👕",books:"📚",hairdresser:"💇",dentist:"🦷",playground:"🛝",garden:"🌷",castle:"🏯",viewpoint:"🔭",bus_stop:"🚏",bicycle_parking:"🚲",charging_station:"🔌",theatre:"🎭",cinema:"🎬",bar:"🍺",pub:"🍺",florist:"💐",department_store:"🏬",mall:"🛍️",townhall:"🏢",peak:"⛰️",beach:"🏖️"};
- return m[type]||(cat==="shop"?"🛍️":cat==="tourism"?"🎌":cat==="leisure"?"🌳":cat==="railway"?"🚉":"📍");
+ const m={cafe:"coffee",restaurant:"utensils",fast_food:"utensils",convenience:"store",supermarket:"cart",station:"train",hospital:"hospital",clinic:"hospital",pharmacy:"pill",parking:"parking",toilets:"toilets",atm:"banknote",bank:"landmark",fuel:"fuel",hotel:"bed",park:"tree",school:"school",university:"cap",library:"book",museum:"landmark",attraction:"landmark",place_of_worship:"landmark",post_office:"mail",police:"shield",bakery:"store",clothes:"shirt",books:"book",hairdresser:"scissors",dentist:"hospital",playground:"tree",garden:"flower",castle:"landmark",viewpoint:"mountain",bus_stop:"bus",bicycle_parking:"bike",charging_station:"plug",theatre:"film",cinema:"film",bar:"utensils",pub:"utensils",florist:"flower",department_store:"building",mall:"bag",townhall:"building",peak:"mountain",beach:"waves"};
+ return m[type]||(cat==="shop"?"bag":cat==="tourism"?"landmark":cat==="leisure"?"tree":cat==="railway"?"train":"pin");
 }
 function colorFor(type,cat){
  if(["cafe","restaurant","fast_food","bakery","bar","pub"].includes(type))return"#e0527a";
@@ -373,30 +510,113 @@ $("#searchInput").addEventListener("input",e=>{
 $("#searchInput").addEventListener("keydown",e=>{if(e.key==="Enter")doSearch(e.target.value.trim(),false)});
 $("#searchBtn").onclick=()=>doSearch($("#searchInput").value.trim(),false);
 document.addEventListener("click",e=>{if(!e.target.closest(".top-ui"))$("#suggest").classList.remove("open")});
+function dedupePlaces(list){
+ const out=[];
+ for(const p of list){
+  if(!isFinite(p.lat)||!isFinite(p.lng))continue;
+  const dup=out.some(x=>x.name===p.name&&haversine(x,p)<60);
+  if(!dup)out.push(p);
+ }
+ return out;
+}
+async function overpass(query){
+ const endpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+ for(const ep of endpoints){
+  try{
+   const res=await fetch(ep,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body:"data="+encodeURIComponent(query)});
+   if(!res.ok)continue;
+   const data=await res.json();
+   return data.elements||[];
+  }catch(e){}
+ }
+ return [];
+}
+function overpassPlace(e){
+ const t=e.tags||{};
+ const lat=e.lat??(e.center&&e.center.lat),lng=e.lon??(e.center&&e.center.lon);
+ const type=t.amenity||t.shop||t.tourism||t.leisure||t.railway||t.office||t.building||"";
+ const addr=[t["addr:province"],t["addr:city"],t["addr:suburb"]||t["addr:neighbourhood"],t["addr:block_number"],t["addr:housenumber"]].filter(Boolean).join("");
+ return{id:"osm-"+e.type+"-"+e.id,name:t.name||t.brand||t.operator||TYPE_JA[type]||"名称なし",
+  lat,lng,address:addr,type,category:t.amenity?"amenity":t.shop?"shop":t.tourism?"tourism":t.leisure?"leisure":"",
+  icon:iconFor(type,""),color:colorFor(type,""),
+  phone:t.phone||t["contact:phone"]||"",url:t.website||t["contact:website"]||"",
+  hours:t.opening_hours||"",tags:t};
+}
+function searchRadius(){
+ const b=map.getBounds(),c=map.getCenter();
+ const d=haversine({lat:c.lat,lng:c.lng},{lat:b.getNorth(),lng:b.getEast()});
+ return Math.round(Math.max(1200,Math.min(8000,d)));
+}
+async function overpassByName(q){
+ const c=me||map.getCenter();const r=searchRadius();
+ const escQ=q.replace(/["\\]/g,"");
+ const query=`[out:json][timeout:25];nwr["name"~"${escQ}",i](around:${r},${c.lat},${c.lng});out center tags 60;`;
+ const els=await overpass(query);
+ return els.map(overpassPlace);
+}
+async function overpassByCategory(cat){
+ const c=me||map.getCenter();const r=searchRadius();
+ const query=`[out:json][timeout:25];nwr${cat.ov}(around:${r},${c.lat},${c.lng});out center tags 80;`;
+ const els=await overpass(query);
+ return els.map(overpassPlace).map(p=>Object.assign(p,{icon:cat.icon,color:cat.color}));
+}
+let searchSeq=0;
 async function doSearch(q,suggestOnly){
  if(!q)return;
+ const seq=++searchSeq;
  const box=$("#suggest");
  box.innerHTML=`<div class="loading" style="padding:16px"><span class="spinner"></span>探しています…</div>`;
  box.classList.add("open");
  try{
   const c=map.getCenter();
-  let results=await nominatim({q,limit:10,viewbox:`${c.lng-.25},${c.lat+.18},${c.lng+.25},${c.lat-.18}`,bounded:0,countrycodes:"jp"});
-  if(!results.length)results=await nominatim({q,limit:10});
-  const places=results.map(toPlace);
-  if(!places.length){box.innerHTML=`<div style="padding:18px;color:var(--muted)">見つかりませんでした。名前や住所を変えてみてください。</div>`;return}
-  box.innerHTML=places.map((p,i)=>`
-   <button data-suggest="${i}"><span class="ic">${p.icon}</span>
-    <span><b>${esc(p.name)}</b><span>${esc(TYPE_JA[p.type]||p.type||"場所")} ・ ${esc(p.address)}</span></span>
+  const [near,wide]=await Promise.all([
+   nominatim({q,limit:25,viewbox:`${c.lng-.3},${c.lat+.22},${c.lng+.3},${c.lat-.22}`,bounded:0,countrycodes:"jp"}).catch(()=>[]),
+   nominatim({q,limit:15,countrycodes:"jp"}).catch(()=>[]),
+  ]);
+  let places=dedupePlaces([...near,...wide].map(toPlace));
+  if(!places.length)places=dedupePlaces((await nominatim({q,limit:15}).catch(()=>[])).map(toPlace));
+  const renderSuggest=list=>{
+   if(seq!==searchSeq)return;
+   box.innerHTML=list.length?list.slice(0,20).map((p,i)=>`
+   <button data-suggest="${i}"><span class="ic">${icon(p.icon,20)}</span>
+    <span><b>${esc(p.name)}</b><span>${esc(TYPE_JA[p.type]||p.type||"場所")}${p.address?" ・ "+esc(p.address):""}</span></span>
     ${distFromMe(p)!=null?`<span style="margin-left:auto;font-weight:900;color:var(--accent);white-space:nowrap">${fmtDist(distFromMe(p))}</span>`:""}
-   </button>`).join("");
-  $$("[data-suggest]").forEach(b=>b.onclick=()=>{
-   const p=places[+b.dataset.suggest];
-   box.classList.remove("open");
-   addRecent(q);
-   showDetail(p,true);
-  });
-  if(!suggestOnly&&places.length===1){box.classList.remove("open");addRecent(q);showDetail(places[0],true)}
+   </button>`).join("")+`<div style="padding:11px 16px;color:var(--muted);font-size:12px">周辺の登録場所も追加で探しています…</div>`
+   :`<div style="padding:18px;color:var(--muted)">見つかりませんでした。周辺も探しています…</div>`;
+   $$("[data-suggest]").forEach(b=>b.onclick=()=>{
+    const p=list[+b.dataset.suggest];
+    box.classList.remove("open");addRecent(q);showDetail(p,true);
+   });
+  };
+  renderSuggest(places);
+  if(!suggestOnly){
+   box.classList.remove("open");addRecent(q);
+   searchQuery=q;searchResults=places;poiCategory=null;
+   $$("#catChips .chip").forEach(c2=>c2.classList.remove("on"));
+   drawSearchPins();switchTab("explore");
+   if(places.length===1)showDetail(places[0],true);
+  }
+  // 周辺の登録場所（Overpass）で補完
+  const extra=await overpassByName(q).catch(()=>[]);
+  if(seq!==searchSeq||!extra.length)return;
+  const merged=dedupePlaces([...places,...extra]);
+  if(merged.length===places.length)return;
+  places=merged;
+  if(suggestOnly&&box.classList.contains("open"))renderSuggest(places);
+  if(!suggestOnly&&searchQuery===q){
+   searchResults=places;drawSearchPins();
+   if(tab==="explore")renderExplore();
+   toast("周辺の場所も含めて"+places.length+"件見つかりました");
+  }
  }catch(e){box.innerHTML=`<div style="padding:18px;color:var(--muted)">検索できませんでした。通信を確認してもう一度どうぞ。</div>`}
+}
+function drawSearchPins(){
+ poiLayer.clearLayers();
+ searchResults.slice(0,60).forEach(p=>{
+  L.marker([p.lat,p.lng],{icon:pinIcon(p.icon,p.color,34)})
+   .addTo(poiLayer).on("click",()=>showDetail(p,false));
+ });
 }
 function addRecent(q){store.recents=[q,...(store.recents||[]).filter(x=>x!==q)].slice(0,8);save()}
 async function searchCategory(cat){
@@ -405,14 +625,26 @@ async function searchCategory(cat){
  switchTab("explore");
  $("#panelBody").innerHTML=`<div class="loading"><span class="spinner"></span>周辺の${cat.label}を探しています…</div>`;
  try{
-  const b=map.getBounds();
+  const b=map.getBounds().pad(0.6);
   const viewbox=`${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}`;
-  const results=await nominatim({q:cat.q,limit:30,viewbox,bounded:1});
   const center=me||map.getCenter();
-  poiResults=results.map(toPlace).map(p=>Object.assign(p,{icon:cat.icon,color:cat.color}))
+  const results=await nominatim({q:cat.q,limit:50,viewbox,bounded:1}).catch(()=>[]);
+  poiResults=dedupePlaces(results.map(toPlace).map(p=>Object.assign(p,{icon:cat.icon,color:cat.color})))
    .sort((a,b2)=>haversine(center,a)-haversine(center,b2));
+  searchResults=[];searchQuery="";
   drawPOI();
   renderExplore();
+  // 登録データを直接探して補完（件数が増える）
+  const extra=await overpassByCategory(cat).catch(()=>[]);
+  if(poiCategory!==cat)return;
+  if(extra.length){
+   const merged=dedupePlaces([...poiResults,...extra])
+    .sort((a,b2)=>haversine(center,a)-haversine(center,b2));
+   if(merged.length>poiResults.length){
+    poiResults=merged;drawPOI();
+    if(tab==="explore")renderExplore();
+   }
+  }
   if(!poiResults.length)toast("この範囲では見つかりませんでした。地図を動かして再度どうぞ");
  }catch(e){$("#panelBody").innerHTML=`<div class="empty">検索できませんでした。<br>少し待ってからもう一度どうぞ。</div>`}
 }
@@ -423,7 +655,7 @@ function drawPOI(){
    .addTo(poiLayer).on("click",()=>showDetail(p,false));
  });
 }
-$("#catChips").innerHTML=CATEGORIES.map(c=>`<button class="chip" data-cat="${c.id}">${c.icon} ${c.label}</button>`).join("");
+$("#catChips").innerHTML=CATEGORIES.map(c=>`<button class="chip" data-cat="${c.id}">${icon(c.icon,16)} ${c.label}</button>`).join("");
 $$("#catChips .chip").forEach(b=>b.onclick=()=>searchCategory(CATEGORIES.find(c=>c.id===b.dataset.cat)));
 /* ---------- panel / explore / detail ---------- */
 function switchTab(t){
@@ -438,9 +670,9 @@ $$("#tabs button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 function placeCard(p,extra){
  const d=distFromMe(p);
  return `<button class="place-card" data-place="${esc(p.id)}">
-  <span class="pin-ic" style="background:${p.color||"#0e7c6b"}">${p.icon||"📍"}</span>
+  <span class="pin-ic" style="background:${p.color||"#0e7c6b"}">${icon(p.icon,21)}</span>
   <span style="flex:1;min-width:0"><b>${esc(p.name)}</b>
-  <span>${esc(TYPE_JA[p.type]||p.cat||p.type||"場所")}${p.hours?" ・ 🕐 "+esc(p.hours):""}</span>
+  <span>${esc(TYPE_JA[p.type]||p.cat||p.type||"場所")}${p.hours?" ・ "+esc(p.hours):""}</span>
   <span>${esc(p.address||p.memo||"")}</span>${extra||""}</span>
   ${d!=null?`<span class="dist">${fmtDist(d)}</span>`:""}
  </button>`;
@@ -455,15 +687,18 @@ function renderExplore(){
  let html=`<h2>どこへ行きますか？</h2>
   <p class="sub">上の検索で場所・お店・住所を探せます。カテゴリを押すと、いま見ている範囲の周辺を表示します。地図をタップすると、その場所の情報が出ます。</p>
   <div class="action-row">
-   <button class="btn primary" id="goHome">🏠 自宅へ</button>
-   <button class="btn blue" id="goWork">💼 職場・学校へ</button>
+   <button class="btn primary" id="goHome">${icon("home",16)} 自宅へ</button>
+   <button class="btn blue" id="goWork">${icon("briefcase",16)} 職場・学校へ</button>
    <button class="btn ghost" id="areaInfo">この場所の情報</button>
   </div>`;
  if(store.recents&&store.recents.length){
   html+=`<h3>最近の検索</h3><div style="display:flex;gap:7px;flex-wrap:wrap">${store.recents.map(r=>`<button class="chip" data-recent="${esc(r)}" style="box-shadow:none;border:1px solid var(--line)">${esc(r)}</button>`).join("")}</div>`;
  }
- if(poiCategory){
-  html+=`<h3>${poiCategory.icon} 周辺の${poiCategory.label}（${poiResults.length}件）</h3>`;
+ if(searchResults.length){
+  html+=`<h3>「${esc(searchQuery)}」の検索結果（${searchResults.length}件）</h3>`
+   +searchResults.map(p=>placeCard(p)).join("");
+ }else if(poiCategory){
+  html+=`<h3>${icon(poiCategory.icon,17)} 周辺の${poiCategory.label}（${poiResults.length}件）</h3>`;
   html+=poiResults.length?poiResults.map(p=>placeCard(p)).join("")
    :`<div class="empty">この範囲では見つかりませんでした。<br>地図を広げるか、別の場所へ動かしてみてください。</div>`;
  }else if(m.places.length){
@@ -474,7 +709,7 @@ function renderExplore(){
    <button class="btn primary" id="startMyMap">マイマップを作る</button></div>`;
  }
  $("#panelBody").innerHTML=html;
- bindPlaceCards(poiCategory?poiResults:m.places);
+ bindPlaceCards(searchResults.length?searchResults:poiCategory?poiResults:m.places);
  $$("[data-recent]").forEach(b=>b.onclick=()=>{$("#searchInput").value=b.dataset.recent;doSearch(b.dataset.recent,false)});
  $("#goHome").onclick=()=>goSaved("home","自宅");
  $("#goWork").onclick=()=>goSaved("work","職場・学校");
@@ -496,7 +731,7 @@ function goSaved(key,label){
 async function showAreaInfo(){
  const c=map.getCenter();
  $("#detailTab").style.display="";
- detailPlace={id:"area",name:"この場所",lat:c.lat,lng:c.lng,icon:"🧭",color:"#2470c9",type:"",address:"住所を取得しています…",tags:{}};
+ detailPlace={id:"area",name:"この場所",lat:c.lat,lng:c.lng,icon:"compass",color:"#2470c9",type:"",address:"住所を取得しています…",tags:{}};
  switchTab("detail");
  try{
   const r=await reverseGeocode(c.lat,c.lng);
@@ -511,37 +746,37 @@ async function fetchWeather(lat,lng){
   const d=await res.json();const cur=d.current;if(!cur)return;
   const codes={0:"快晴",1:"晴れ",2:"晴れ時々くもり",3:"くもり",45:"霧",48:"霧",51:"弱い霧雨",53:"霧雨",55:"強い霧雨",61:"弱い雨",63:"雨",65:"強い雨",71:"弱い雪",73:"雪",75:"強い雪",80:"にわか雨",81:"にわか雨",82:"激しいにわか雨",95:"雷雨",96:"雷雨",99:"雷雨"};
   const el=$("#weatherRow");
-  if(el)el.innerHTML=`<span class="ic">🌤️</span><span><b>${codes[cur.weather_code]||"天気"}　${Math.round(cur.temperature_2m)}℃</b><span>風速 ${Math.round(cur.wind_speed_10m)}km/h（Open-Meteo）</span></span>`;
+  if(el)el.innerHTML=`<span class="ic">${icon("sun",18)}</span><span><b>${codes[cur.weather_code]||"天気"}　${Math.round(cur.temperature_2m)}℃</b><span>風速 ${Math.round(cur.wind_speed_10m)}km/h（Open-Meteo）</span></span>`;
  }catch(e){}
 }
 function showDetail(p,fly){
  detailPlace=p;
  $("#detailTab").style.display="";
  if(searchMarker)map.removeLayer(searchMarker);
- searchMarker=L.marker([p.lat,p.lng],{icon:pinIcon(p.icon||"📍",p.color||"#0e7c6b",42),zIndexOffset:900}).addTo(map);
+ searchMarker=L.marker([p.lat,p.lng],{icon:pinIcon(p.icon||"pin",p.color||"#0e7c6b",42),zIndexOffset:900}).addTo(map);
  if(fly)map.flyTo([p.lat,p.lng],Math.max(map.getZoom(),16));
  switchTab("detail");
  fetchWeather(p.lat,p.lng);
 }
 function detailRows(p){
  const t=p.tags||{};const rows=[];
- const add=(ic,label,value,href)=>{if(value)rows.push(`<div class="info-row"><span class="ic">${ic}</span><span><span>${label}</span><b>${href?`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(value)}</a>`:esc(value)}</b></span></div>`)};
- add("📍","住所",p.address);
- add("🕐","営業時間",p.hours);
- add("📞","電話",p.phone,p.phone?"tel:"+p.phone.replace(/[^0-9+]/g,""):"");
- add("🌐","ウェブサイト",p.url,p.url);
- add("🍴","料理の種類",t.cuisine);
- add("🏢","運営・ブランド",t.operator||t.brand);
- add("♿","車椅子対応",t.wheelchair==="yes"?"対応":t.wheelchair==="limited"?"一部対応":t.wheelchair==="no"?"未対応":"");
- add("🛜","Wi-Fi",t.internet_access==="wlan"?"あり":"");
- add("🅿️","駐車場",t.parking);
- add("💳","支払い",t["payment:credit_cards"]==="yes"?"クレジットカード可":"");
- add("📝","メモ",p.memo);
- add("🏷️","タグ",(p.tagsList||[]).join("、"));
- if(p.rating)add("⭐","自分の評価","★".repeat(p.rating)+"☆".repeat(5-p.rating));
- add("🧭","座標",p.lat.toFixed(6)+", "+p.lng.toFixed(6));
+ const add=(ic,label,value,href)=>{if(value)rows.push(`<div class="info-row"><span class="ic">${icon(ic,18)}</span><span><span>${label}</span><b>${href?`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(value)}</a>`:esc(value)}</b></span></div>`)};
+ add("pin","住所",p.address);
+ add("clock","営業時間",p.hours);
+ add("phone","電話",p.phone,p.phone?"tel:"+p.phone.replace(/[^0-9+]/g,""):"");
+ add("globe","ウェブサイト",p.url,p.url);
+ add("utensils","料理の種類",t.cuisine);
+ add("building","運営・ブランド",t.operator||t.brand);
+ add("access","車椅子対応",t.wheelchair==="yes"?"対応":t.wheelchair==="limited"?"一部対応":t.wheelchair==="no"?"未対応":"");
+ add("wifi","Wi-Fi",t.internet_access==="wlan"?"あり":"");
+ add("parking","駐車場",t.parking);
+ add("card","支払い",t["payment:credit_cards"]==="yes"?"クレジットカード可":"");
+ add("note","メモ",p.memo);
+ add("tag","タグ",(p.tagsList||[]).join("、"));
+ if(p.rating)add("star","自分の評価","★".repeat(p.rating)+"☆".repeat(5-p.rating));
+ add("compass","座標",p.lat.toFixed(6)+", "+p.lng.toFixed(6));
  const d=distFromMe(p);
- if(d!=null)add("📏","現在地から",fmtDist(d)+"（直線距離）");
+ if(d!=null)add("ruler","現在地から",fmtDist(d)+"（直線距離）");
  return rows.join("");
 }
 function renderDetail(){
@@ -551,17 +786,17 @@ function renderDetail(){
   <div class="hero" style="background:linear-gradient(135deg,${p.color||"#0e7c6b"},#2470c9)">
    ${p.photo?`<img src="${p.photo}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:""}
    <div style="position:relative;text-shadow:0 2px 12px rgba(0,0,0,.35)">
-    <div class="big">${p.icon||"📍"}</div>
+    <div class="big">${icon(p.icon,46)}</div>
     <h2>${esc(p.name)}</h2>
     <p>${esc(TYPE_JA[p.type]||p.cat||p.type||"場所")}${savedIn.length?" ・ 「"+esc(savedIn[0].name)+"」に保存済み":""}</p>
    </div>
   </div>
   <div class="action-row">
-   <button class="btn primary" id="dRoute">🧭 ルート</button>
-   <button class="btn soft" id="dSave">${savedIn.length?"✏️ 編集":"🔖 保存"}</button>
+   <button class="btn primary" id="dRoute">${icon("route",16)} ルート</button>
+   <button class="btn soft" id="dSave">${savedIn.length?icon("pen",16)+" 編集":icon("bookmark",16)+" 保存"}</button>
    <button class="btn ghost" id="dShare">共有</button>
   </div>
-  <div class="info-row" id="weatherRow"><span class="ic">🌤️</span><span><b>天気を取得しています…</b></span></div>
+  <div class="info-row" id="weatherRow"><span class="ic">${icon("sun",18)}</span><span><b>天気を取得しています…</b></span></div>
   ${detailRows(p)}
   <h3>この場所でできること</h3>
   <div class="action-row">
@@ -569,8 +804,8 @@ function renderDetail(){
    <button class="btn ghost" id="dGoogle">Googleマップで開く</button>
   </div>
   <div class="action-row">
-   <button class="btn ghost" id="dSetHome">🏠 自宅に設定</button>
-   <button class="btn ghost" id="dSetWork">💼 職場に設定</button>
+   <button class="btn ghost" id="dSetHome">${icon("home",16)} 自宅に設定</button>
+   <button class="btn ghost" id="dSetWork">${icon("briefcase",16)} 職場に設定</button>
   </div>
   <p class="sub">場所の情報はOpenStreetMapの登録データです。営業時間や電話番号は、登録がある場合に表示されます。</p>`;
  $("#dRoute").onclick=()=>{routeTo={name:p.name,lat:p.lat,lng:p.lng};routeFrom=me?{name:"現在地",lat:me.lat,lng:me.lng}:routeFrom;switchTab("route");if(routeFrom)calcRoute()};
@@ -607,7 +842,7 @@ function savePlaceModal(p,existing,mapId){
    </select></div>
   </div>
   <div class="field"><label>アイコン</label><div class="icon-pick" id="iconPick">
-   ${PLACE_ICONS.map(ic=>`<button data-icon="${ic}" class="${(p.icon||"📍")===ic?"on":""}">${ic}</button>`).join("")}</div></div>
+   ${PLACE_ICONS.map(ic=>`<button data-icon="${ic}" class="${iconName(p.icon)===ic?"on":""}">${icon(ic,21)}</button>`).join("")}</div></div>
   <div class="field"><label>色</label><div class="swatches" id="colorPick">
    ${COLORS.map(c=>`<button class="swatch ${(p.color||COLORS[0])===c?"on":""}" data-color="${c}" style="background:${c}"></button>`).join("")}</div></div>
   <div class="field"><label>メモ</label><textarea id="saveMemo" rows="3" placeholder="例：ランチがおすすめ。予約した方がいい">${esc(p.memo||"")}</textarea></div>
@@ -620,7 +855,7 @@ function savePlaceModal(p,existing,mapId){
    ${isEdit?`<button class="btn ghost" id="doDeletePlace" style="color:#c22e2e">削除</button>`:""}
    <button class="btn ghost" onclick="closeModal()">閉じる</button>
   </div>`);
- let icon=p.icon||"📍",color=p.color||COLORS[0];
+ let icon=iconName(p.icon),color=p.color||COLORS[0];
  $$("#iconPick button").forEach(b=>b.onclick=()=>{icon=b.dataset.icon;$$("#iconPick button").forEach(x=>x.classList.toggle("on",x===b))});
  $$("#colorPick .swatch").forEach(b=>b.onclick=()=>{color=b.dataset.color;$$("#colorPick .swatch").forEach(x=>x.classList.toggle("on",x===b))});
  $("#doSavePlace").onclick=()=>{
@@ -655,7 +890,7 @@ function savePlaceModal(p,existing,mapId){
 map.on("click",async e=>{
  if(tool){toolClick(e.latlng);return}
  const {lat,lng}=e.latlng;
- showDetail({id:"pin-"+Date.now(),name:"選択した場所",lat,lng,icon:"📍",color:"#2470c9",type:"",address:"住所を取得しています…",tags:{}},false);
+ showDetail({id:"pin-"+Date.now(),name:"選択した場所",lat,lng,icon:"pin",color:"#2470c9",type:"",address:"住所を取得しています…",tags:{}},false);
  try{
   const r=await reverseGeocode(lat,lng);
   const p=toPlace(r);p.lat=lat;p.lng=lng;
@@ -669,7 +904,7 @@ function drawMyPlaces(){
  const maps=showAllMaps?store.maps:[activeMap()];
  maps.forEach(m=>{
   m.places.forEach(p=>{
-   L.marker([p.lat,p.lng],{icon:pinIcon(p.icon||"📍",p.color||m.color,36)})
+   L.marker([p.lat,p.lng],{icon:pinIcon(p.icon||"pin",p.color||m.color,36)})
     .addTo(myLayer).on("click",()=>showDetail(p,false));
    if(showRadius)L.circle([p.lat,p.lng],{radius:500,color:p.color||m.color,weight:1,fillOpacity:.07}).addTo(myLayer);
   });
@@ -734,7 +969,7 @@ function renderMyMaps(){
    :`<div class="empty">まだ場所がありません。<br>検索や地図タップから「保存」してみましょう。</div>`}
   ${(m.shapes||[]).length?`<h3>描いた線・エリア</h3>`+m.shapes.map(s=>`
    <div class="place-card" style="cursor:default">
-    <span class="pin-ic" style="background:${s.color}">${s.kind==="circle"?"⭕":s.kind==="polygon"?"⬠":"〰️"}</span>
+    <span class="pin-ic" style="background:${s.color}">${icon(s.kind==="circle"?"circle":s.kind==="polygon"?"hexagon":"route",21)}</span>
     <span style="flex:1"><b>${esc(s.name||"名前なし")}</b><span>${s.kind==="circle"?"半径 "+fmtDist(s.radius):s.kind==="polygon"?"エリア":"線"}${s.length?" ・ "+fmtDist(s.length):""}</span></span>
     <button class="btn small ghost" data-delshape="${s.id}">削除</button>
    </div>`).join(""):""}
@@ -828,10 +1063,10 @@ function exportModal(){
  openModal(`<h2>「${esc(m.name)}」を書き出す</h2>
   <p class="sub">形式を選んでください。</p>
   <div style="display:grid;gap:9px">
-   <button class="place-card" data-export="geojson" style="margin:0"><span class="pin-ic" style="background:#0e7c6b">🌐</span><span><b>GeoJSON</b><span>地図ソフトや開発で使える標準形式</span></span></button>
-   <button class="place-card" data-export="csv" style="margin:0"><span class="pin-ic" style="background:#2470c9">表</span><span><b>CSV</b><span>表計算ソフトで開ける一覧</span></span></button>
-   <button class="place-card" data-export="kml" style="margin:0"><span class="pin-ic" style="background:#e8930c">📌</span><span><b>KML</b><span>Googleマイマップなどへ取り込める形式</span></span></button>
-   <button class="place-card" data-export="json" style="margin:0"><span class="pin-ic" style="background:#5b4bd6">⬇</span><span><b>SURGE MAP形式（JSON）</b><span>図形も含めてそのまま復元できます</span></span></button>
+   <button class="place-card" data-export="geojson" style="margin:0"><span class="pin-ic" style="background:#0e7c6b">${icon("globe",21)}</span><span><b>GeoJSON</b><span>地図ソフトや開発で使える標準形式</span></span></button>
+   <button class="place-card" data-export="csv" style="margin:0"><span class="pin-ic" style="background:#2470c9">${icon("table",21)}</span><span><b>CSV</b><span>表計算ソフトで開ける一覧</span></span></button>
+   <button class="place-card" data-export="kml" style="margin:0"><span class="pin-ic" style="background:#e8930c">${icon("pin",21)}</span><span><b>KML</b><span>Googleマイマップなどへ取り込める形式</span></span></button>
+   <button class="place-card" data-export="json" style="margin:0"><span class="pin-ic" style="background:#5b4bd6">${icon("download",21)}</span><span><b>SURGE MAP形式（JSON）</b><span>図形も含めてそのまま復元できます</span></span></button>
   </div>
   <p style="margin-top:16px"><button class="btn ghost" onclick="closeModal()">閉じる</button></p>`);
  $$("[data-export]").forEach(b=>b.onclick=()=>{
@@ -873,7 +1108,7 @@ function importFile(){
      const cols=line.match(/("([^"]|"")*"|[^,]*)/g).filter((_,i,a)=>i<a.length).map(c=>c.replace(/^"|"$/g,"").replace(/""/g,'"'));
      return{id:uid(),name:cols[idx("名前")]||"場所",lat:+cols[idx("緯度")],lng:+cols[idx("経度")],
       cat:cols[idx("カテゴリ")]||"",address:cols[idx("住所")]||"",memo:cols[idx("メモ")]||"",
-      icon:"📍",color:"#0e7c6b",visited:false,tagsList:[]};
+      icon:"pin",color:"#0e7c6b",visited:false,tagsList:[]};
     }).filter(p=>isFinite(p.lat)&&isFinite(p.lng));
     nm={id:uid(),name:file.name.replace(/\.csv$/i,""),color:"#2470c9",desc:"CSVから読み込み",places,shapes:[]};
    }else{
@@ -884,7 +1119,7 @@ function importFile(){
        id:uid(),name:(f.properties&&f.properties.name)||"場所",
        lng:f.geometry.coordinates[0],lat:f.geometry.coordinates[1],
        memo:(f.properties&&f.properties.description)||"",cat:(f.properties&&f.properties.category)||"",
-       address:(f.properties&&f.properties.address)||"",icon:"📍",color:"#0e7c6b",visited:false,tagsList:[]}))};
+       address:(f.properties&&f.properties.address)||"",icon:"pin",color:"#0e7c6b",visited:false,tagsList:[]}))};
     }else if(data.places){
      nm=Object.assign({},data,{id:uid()});
      nm.places=(nm.places||[]).map(p=>Object.assign({id:uid()},p));
@@ -910,13 +1145,13 @@ $("#drawBtn").onclick=()=>{
  openModal(`<h2>線・エリアを描く</h2>
   <p class="sub">描いたものは「${esc(activeMap().name)}」に保存されます。地図をタップして点を置いていきます。</p>
   <div style="display:grid;gap:9px">
-   <button class="place-card" data-draw="line" style="margin:0"><span class="pin-ic" style="background:#2470c9">〰️</span><span><b>線・ルートを描く</b><span>散歩コースや移動経路に</span></span></button>
-   <button class="place-card" data-draw="polygon" style="margin:0"><span class="pin-ic" style="background:#0e7c6b">⬠</span><span><b>エリアを描く</b><span>担当範囲や行動範囲に</span></span></button>
-   <button class="place-card" data-draw="circle" style="margin:0"><span class="pin-ic" style="background:#e0527a">⭕</span><span><b>円を描く</b><span>中心と半径で範囲表示</span></span></button>
+   <button class="place-card" data-draw="line" style="margin:0"><span class="pin-ic" style="background:#2470c9">${icon("route",21)}</span><span><b>線・ルートを描く</b><span>散歩コースや移動経路に</span></span></button>
+   <button class="place-card" data-draw="polygon" style="margin:0"><span class="pin-ic" style="background:#0e7c6b">${icon("hexagon",21)}</span><span><b>エリアを描く</b><span>担当範囲や行動範囲に</span></span></button>
+   <button class="place-card" data-draw="circle" style="margin:0"><span class="pin-ic" style="background:#e0527a">${icon("circle",21)}</span><span><b>円を描く</b><span>中心と半径で範囲表示</span></span></button>
   </div>
   <p style="margin-top:16px"><button class="btn ghost" onclick="closeModal()">閉じる</button></p>`);
  $$("[data-draw]").forEach(b=>b.onclick=()=>{closeModal();setTool(b.dataset.draw);
-  toast(b.dataset.draw==="circle"?"中心をタップして、次に円の端をタップ":"点を置いて、最後に右上の✏️で完了")});
+  toast(b.dataset.draw==="circle"?"中心をタップして、次に円の端をタップ":"点を置いてください")});
 };
 function toolClick(latlng){
  toolPoints.push({lat:latlng.lat,lng:latlng.lng});
@@ -966,7 +1201,7 @@ const ROUTE_SERVERS={car:"https://routing.openstreetmap.de/routed-car",foot:"htt
 function renderRoute(){
  $("#panelBody").innerHTML=`
   <h2>ルート案内</h2>
-  <p class="sub">車・徒歩・自転車で、所要時間と曲がる場所まで案内します。</p>
+  <p class="sub">車・電車・バス・徒歩・自転車で案内します。公共交通は発着時刻と乗り換えまで出ます。</p>
   <div class="field"><label>出発地</label>
    <div style="display:flex;gap:8px">
     <input id="fromInput" placeholder="出発地を検索" value="${esc(routeFrom?routeFrom.name:"")}" style="flex:1">
@@ -977,12 +1212,13 @@ function renderRoute(){
    <input id="toInput" placeholder="目的地を検索" value="${esc(routeTo?routeTo.name:"")}">
    <div id="toSuggest"></div></div>
   <div class="seg" id="modeSeg" style="margin-bottom:14px">
-   <button data-mode="car" class="${routeMode==="car"?"on":""}">🚗 車</button>
-   <button data-mode="foot" class="${routeMode==="foot"?"on":""}">🚶 徒歩</button>
-   <button data-mode="bike" class="${routeMode==="bike"?"on":""}">🚲 自転車</button>
+   <button data-mode="car" class="${routeMode==="car"?"on":""}">${icon("car",17)} 車</button>
+   <button data-mode="transit" class="${routeMode==="transit"?"on":""}">${icon("train",17)} 公共交通</button>
+   <button data-mode="foot" class="${routeMode==="foot"?"on":""}">${icon("walk",17)} 徒歩</button>
+   <button data-mode="bike" class="${routeMode==="bike"?"on":""}">${icon("bike",17)} 自転車</button>
   </div>
   <button class="btn primary" id="calcBtn" style="width:100%;padding:14px">ルートを検索</button>
-  <div id="routeResult" style="margin-top:16px">${routes.length?routeResultHTML():""}</div>`;
+  <div id="routeResult" style="margin-top:16px">${routeMode==="transit"&&transitRoutes.length?transitResultHTML():routes.length?routeResultHTML():""}</div>`;
  const bindSuggest=(inputId,boxId,setter)=>{
   let timer=null;
   $(inputId).addEventListener("input",e=>{
@@ -1008,7 +1244,7 @@ function renderRoute(){
   else{locate(true);toast("現在地を取得してから、もう一度どうぞ")}
  };
  $("#swapRoute").onclick=()=>{[routeFrom,routeTo]=[routeTo,routeFrom];routes=[];renderRoute();if(routeFrom&&routeTo)calcRoute()};
- $$("#modeSeg button").forEach(b=>b.onclick=()=>{routeMode=b.dataset.mode;renderRoute();if(routeFrom&&routeTo)calcRoute()});
+ $$("#modeSeg button").forEach(b=>b.onclick=()=>{routeMode=b.dataset.mode;routes=[];transitRoutes=[];routeLayer.clearLayers();renderRoute();if(routeFrom&&routeTo)calcRoute()});
  $("#calcBtn").onclick=calcRoute;
  bindRouteResult();
 }
@@ -1027,16 +1263,100 @@ function maneuverText(step){
 }
 function maneuverIcon(step){
  const m=step.maneuver||{};
- if(m.type==="depart")return"🚩";if(m.type==="arrive")return"🏁";
- if(m.modifier&&m.modifier.includes("left"))return"↩️";
- if(m.modifier&&m.modifier.includes("right"))return"↪️";
- if(m.type==="roundabout"||m.type==="rotary")return"🔄";
- return"⬆️";
+ if(m.type==="depart")return"flag";if(m.type==="arrive")return"flag";
+ if(m.modifier&&m.modifier.includes("left"))return"turnLeft";
+ if(m.modifier&&m.modifier.includes("right"))return"turnRight";
+ return"arrowUp";
+}
+const TRANSIT_JA={WALK:"徒歩",BUS:"バス",SUBWAY:"地下鉄",REGIONAL_RAIL:"電車",RAIL:"電車",TRAM:"路面電車",FERRY:"フェリー",COACH:"高速バス",CABLE_CAR:"ケーブルカー",GONDOLA:"ロープウェイ",FUNICULAR:"ケーブルカー",MONORAIL:"モノレール",TRANSIT:"公共交通"};
+function cleanStationName(n){
+ if(!n)return"";
+ if(/[\u3040-\u30ff\u4e00-\u9fff]/.test(n))return n.replace(/\s+[A-Za-zĀ-ž'\-]+(\s+[A-Za-zĀ-ž'\-]+)*$/,"").trim();
+ return n;
+}
+function fmtClock(iso){
+ const d=new Date(iso);
+ return d.toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Tokyo"});
+}
+function decodePolyline(str,precision){
+ let index=0,lat=0,lng=0;const coords=[];const factor=Math.pow(10,precision||7);
+ while(index<str.length){
+  let result=0,shift=0,b;
+  do{b=str.charCodeAt(index++)-63;result|=(b&31)<<shift;shift+=5}while(b>=32);
+  lat+=result&1?~(result>>1):result>>1;
+  result=0;shift=0;
+  do{b=str.charCodeAt(index++)-63;result|=(b&31)<<shift;shift+=5}while(b>=32);
+  lng+=result&1?~(result>>1):result>>1;
+  coords.push([lat/factor,lng/factor]);
+ }
+ return coords;
+}
+async function calcTransit(box){
+ try{
+  const url="https://api.transitous.org/api/v1/plan?"+new URLSearchParams({
+   fromPlace:routeFrom.lat+","+routeFrom.lng,
+   toPlace:routeTo.lat+","+routeTo.lng,
+  });
+  const res=await fetch(url,{headers:{"Accept":"application/json"}});
+  const data=await res.json();
+  transitRoutes=(data.itineraries||[]).slice(0,5);
+  if(!transitRoutes.length)throw new Error("no transit");
+  routes=[];routeIndex=0;
+  drawTransit();
+  if(box){box.innerHTML=transitResultHTML();bindRouteResult()}
+ }catch(e){
+  transitRoutes=[];routeLayer.clearLayers();
+  if(box)box.innerHTML=`<div class="empty">公共交通のルートが見つかりませんでした。<br>出発地・目的地を駅の近くにしてみてください。</div>`;
+ }
+}
+function drawTransit(){
+ routeLayer.clearLayers();
+ const it=transitRoutes[routeIndex];if(!it)return;
+ const all=[];
+ it.legs.forEach(leg=>{
+  const coords=leg.legGeometry&&leg.legGeometry.points
+   ?decodePolyline(leg.legGeometry.points,leg.legGeometry.precision)
+   :[[leg.from.lat,leg.from.lon],[leg.to.lat,leg.to.lon]];
+  all.push(...coords);
+  const isWalk=leg.mode==="WALK";
+  L.polyline(coords,{color:isWalk?"#8a919c":(leg.routeColor?"#"+leg.routeColor:"#2470c9"),
+   weight:isWalk?4:7,opacity:.92,dashArray:isWalk?"2 7":null}).addTo(routeLayer);
+ });
+ if(all.length)map.fitBounds(L.latLngBounds(all).pad(.14));
+ L.marker([routeFrom.lat,routeFrom.lng],{icon:pinIcon("flag","#0e7c6b",38)}).addTo(routeLayer);
+ L.marker([routeTo.lat,routeTo.lng],{icon:pinIcon("flag","#d63a2f",38)}).addTo(routeLayer);
+}
+function transitResultHTML(){
+ const it=transitRoutes[routeIndex];if(!it)return"";
+ const legSummary=it.legs.filter(l=>l.mode!=="WALK")
+  .map(l=>esc(l.routeShortName||TRANSIT_JA[l.mode]||l.mode)).join(" → ");
+ return `
+  ${transitRoutes.map((t,i)=>`
+   <button class="route-card ${i===routeIndex?"on":""}" data-transit="${i}">
+    <b>${fmtClock(t.startTime)} → ${fmtClock(t.endTime)}</b>　${fmtTime(t.duration)}
+    <span>${icon("train",14)} ${esc(t.legs.filter(l=>l.mode!=="WALK").map(l=>l.routeShortName||TRANSIT_JA[l.mode]||l.mode).join(" → ")||"徒歩のみ")} ・ 乗換${t.transfers}回</span>
+   </button>`).join("")}
+  <div class="action-row">
+   <button class="btn primary" id="startNav">案内を開始</button>
+   <button class="btn ghost" id="saveRoutePlace">目的地を保存</button>
+  </div>
+  <h3>進み方</h3>
+  ${it.legs.map(leg=>{
+   const isWalk=leg.mode==="WALK";
+   const title=isWalk
+    ?`徒歩 ${fmtDist(leg.distance)}（約${fmtTime(leg.duration)}）`
+    :`${esc(leg.routeShortName||TRANSIT_JA[leg.mode]||leg.mode)}${leg.headsign?" "+esc(cleanStationName(leg.headsign))+"行き":""}`;
+   return `<div class="step"><span class="ic" style="${isWalk?"":`background:#${leg.routeColor||"2470c9"};color:#fff`}">${icon(isWalk?"walk":leg.mode==="BUS"||leg.mode==="COACH"?"bus":"train",19)}</span>
+    <span><b>${fmtClock(leg.startTime)} ${esc(cleanStationName(leg.from.name))} → ${fmtClock(leg.endTime)} ${esc(cleanStationName(leg.to.name))}</b>
+    <span>${title}${leg.agencyName?" ・ "+esc(leg.agencyName):""}</span></span></div>`;
+  }).join("")}
+  <p class="sub" style="margin-top:12px">時刻表データ（Transitous）で計算しています。運賃・番線は<a href="train.html?from=${encodeURIComponent(routeFrom.name)}&to=${encodeURIComponent(routeTo.name)}">SURGE路線情報</a>でも確認できます。遅延は反映されません。</p>`;
 }
 async function calcRoute(){
  if(!routeFrom||!routeTo){toast("出発地と目的地を選んでください");return}
  const box=$("#routeResult");
  if(box)box.innerHTML=`<div class="loading"><span class="spinner"></span>ルートを探しています…</div>`;
+ if(routeMode==="transit"){await calcTransit(box);return}
  try{
   const url=`${ROUTE_SERVERS[routeMode]}/route/v1/driving/${routeFrom.lng},${routeFrom.lat};${routeTo.lng},${routeTo.lat}?overview=full&geometries=geojson&steps=true&alternatives=true`;
   const res=await fetch(url);const data=await res.json();
@@ -1058,12 +1378,12 @@ function drawRoute(){
  });
  const r=routes[routeIndex];
  if(r)map.fitBounds(L.latLngBounds(r.geometry.coordinates.map(c=>[c[1],c[0]])).pad(.14));
- L.marker([routeFrom.lat,routeFrom.lng],{icon:pinIcon("🚩","#0e7c6b",38)}).addTo(routeLayer);
- L.marker([routeTo.lat,routeTo.lng],{icon:pinIcon("🏁","#d63a2f",38)}).addTo(routeLayer);
+ L.marker([routeFrom.lat,routeFrom.lng],{icon:pinIcon("flag","#0e7c6b",38)}).addTo(routeLayer);
+ L.marker([routeTo.lat,routeTo.lng],{icon:pinIcon("flag","#d63a2f",38)}).addTo(routeLayer);
 }
 function routeResultHTML(){
  const r=routes[routeIndex];if(!r)return"";
- const modeLabel=routeMode==="car"?"🚗 車":routeMode==="foot"?"🚶 徒歩":"🚲 自転車";
+ const modeLabel=routeMode==="car"?"車":routeMode==="foot"?"徒歩":"自転車";
  const steps=(r.legs[0]&&r.legs[0].steps)||[];
  return `
   ${routes.map((rt,i)=>`
@@ -1072,22 +1392,38 @@ function routeResultHTML(){
     <span>${modeLabel}${i===0?" ・ おすすめ":" ・ 別ルート"}${rt.legs[0]&&rt.legs[0].summary?" ・ "+esc(rt.legs[0].summary):""}</span>
    </button>`).join("")}
   <div class="action-row">
-   <button class="btn primary" id="startNav">🧭 案内を開始</button>
+   <button class="btn primary" id="startNav">${icon("route",16)} 案内を開始</button>
    <button class="btn ghost" id="saveRoutePlace">目的地を保存</button>
   </div>
   <h3>進み方</h3>
-  ${steps.map(s=>`<div class="step"><span class="ic">${maneuverIcon(s)}</span>
+  ${steps.map(s=>`<div class="step"><span class="ic">${icon(maneuverIcon(s),19)}</span>
     <span><b>${esc(maneuverText(s))}</b><span>${s.distance?fmtDist(s.distance)+"進む":""}${s.duration?" ・ 約"+fmtTime(s.duration):""}</span></span></div>`).join("")}
   <p class="sub" style="margin-top:12px">ルートはOpenStreetMapの道路データで計算しています。交通規制や渋滞は反映されません。運転中は画面を操作しないでください。</p>`;
 }
 function bindRouteResult(){
+ $$("[data-transit]").forEach(b=>b.onclick=()=>{routeIndex=+b.dataset.transit;drawTransit();
+  const box=$("#routeResult");box.innerHTML=transitResultHTML();bindRouteResult()});
  $$("[data-route]").forEach(b=>b.onclick=()=>{routeIndex=+b.dataset.route;drawRoute();
   const box=$("#routeResult");box.innerHTML=routeResultHTML();bindRouteResult()});
  const nav=$("#startNav");if(nav)nav.onclick=startNav;
  const saveBtn=$("#saveRoutePlace");
- if(saveBtn)saveBtn.onclick=()=>savePlaceModal({id:uid(),name:routeTo.name,lat:routeTo.lat,lng:routeTo.lng,icon:"🏁",color:"#d63a2f",type:"",address:"",tags:{}});
+ if(saveBtn)saveBtn.onclick=()=>savePlaceModal({id:uid(),name:routeTo.name,lat:routeTo.lat,lng:routeTo.lng,icon:"flag",color:"#d63a2f",type:"",address:"",tags:{}});
 }
 function startNav(){
+ if(routeMode==="transit"){
+  const it=transitRoutes[routeIndex];if(!it)return;
+  const first=it.legs.find(l=>l.mode!=="WALK")||it.legs[0];
+  $("#navBanner").classList.add("open");
+  $("#navDist").textContent=fmtClock(it.startTime)+" 出発";
+  $("#navNext").textContent=(first.routeShortName||TRANSIT_JA[first.mode]||"")+" "+cleanStationName(first.from.name)+" → "+cleanStationName(first.to.name);
+  $("#navRemain").textContent=fmtClock(it.endTime)+" 到着予定 ・ 乗換"+it.transfers+"回 ・ 目的地："+routeTo.name;
+  if(voiceOn)speak(fmtClock(it.startTime)+"に"+cleanStationName(first.from.name)+"を出発します");
+  if(navigator.geolocation)navWatch=navigator.geolocation.watchPosition(pos=>{
+   setMe(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy);
+  },()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+  toast("案内を開始しました");
+  return;
+ }
  const r=routes[routeIndex];if(!r)return;
  navSteps=(r.legs[0]&&r.legs[0].steps)||[];
  navStepIdx=0;lastSpoken=-1;
@@ -1121,13 +1457,13 @@ function updateNavBanner(pos){
  const step=navSteps[Math.min(navStepIdx+ (pos?1:0),navSteps.length-1)]||navSteps[navSteps.length-1];
  const nextDist=pos&&step&&step.maneuver?haversine(pos,{lat:step.maneuver.location[1],lng:step.maneuver.location[0]}):null;
  $("#navDist").textContent=nextDist!=null?fmtDist(nextDist)+"先":"案内中";
- $("#navNext").textContent=step?maneuverIcon(step)+" "+maneuverText(step):"目的地へ";
+ $("#navNext").textContent=step?maneuverText(step):"目的地へ";
  $("#navRemain").textContent="残り "+fmtDist(remainDist)+" ・ 約"+fmtTime(remainTime)+" ・ 目的地："+routeTo.name;
  if(voiceOn&&step&&lastSpoken!==navStepIdx&&(nextDist==null||nextDist<260)){
   lastSpoken=navStepIdx;
   speak((nextDist!=null&&nextDist>40?fmtDist(nextDist)+"先、":"")+maneuverText(step));
  }
- if(pos&&haversine(pos,routeTo)<45){speak("目的地に到着しました");toast("目的地に到着しました 🎉");endNav()}
+ if(pos&&haversine(pos,routeTo)<45){speak("目的地に到着しました");toast("目的地に到着しました");endNav()}
 }
 function speak(text){
  try{const u=new SpeechSynthesisUtterance(text);u.lang="ja-JP";u.rate=1.02;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
@@ -1138,7 +1474,7 @@ function endNav(){
  try{speechSynthesis.cancel()}catch(e){}
 }
 $("#navEnd").onclick=()=>{endNav();toast("案内を終了しました")};
-$("#voiceBtn").onclick=()=>{voiceOn=!voiceOn;$("#voiceBtn").textContent=voiceOn?"🔊 音声案内 ON":"🔇 音声案内 OFF";if(!voiceOn)try{speechSynthesis.cancel()}catch(e){}};
+$("#voiceBtn").onclick=()=>{voiceOn=!voiceOn;$("#voiceBtn").textContent=voiceOn?"音声案内 ON":"音声案内 OFF";if(!voiceOn)try{speechSynthesis.cancel()}catch(e){}};
 
 /* ---------- init ---------- */
 (function init(){
@@ -1148,7 +1484,7 @@ $("#voiceBtn").onclick=()=>{voiceOn=!voiceOn;$("#voiceBtn").textContent=voiceOn?
  const params=new URLSearchParams(location.search);
  if(params.get("lat")&&params.get("lng")){
   const p={id:uid(),name:params.get("name")||"共有された場所",lat:+params.get("lat"),lng:+params.get("lng"),
-   icon:"📍",color:"#e0527a",type:"",address:"",tags:{}};
+   icon:"pin",color:"#e0527a",type:"",address:"",tags:{}};
   showDetail(p,true);
   reverseGeocode(p.lat,p.lng).then(r=>{const rp=toPlace(r);rp.name=p.name;rp.lat=p.lat;rp.lng=p.lng;showDetail(rp,false)}).catch(()=>{});
  }
