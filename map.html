@@ -63,7 +63,8 @@ html.dark .leaflet-control-attribution a{color:#9fc7ff!important}
 .panel-handle{padding:9px 0 3px;display:grid;place-items:center;cursor:pointer;flex:none}
 .panel-handle i{width:46px;height:5px;border-radius:99px;background:var(--line);display:block}
 @media(min-width:861px){.panel-handle{display:none}}
-.tabs{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid var(--line);flex:none}
+.tabs{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid var(--line);flex:none;touch-action:none;cursor:grab}
+.tabs:active{cursor:grabbing}
 .tabs button{flex:1;border:none;background:none;border-radius:999px;padding:10px 4px;font-weight:900;color:var(--muted);font-size:13.5px;white-space:nowrap}
 .tabs button.on{background:var(--ink);color:var(--card)}
 .panel-body{overflow-y:auto;padding:16px;overscroll-behavior:contain}
@@ -155,7 +156,6 @@ html.dark .leaflet-control-attribution a{color:#9fc7ff!important}
 .pin-marker .pin span{display:grid;place-items:center}
 .hero .big{line-height:1}
 .seg button .svg-ic{margin-right:3px}
-.leaflet-tile-pane{filter:saturate(1.07) contrast(1.03)}
 .panel{transition:height .28s ease}
 .panel.dragging{transition:none}
 .panel-handle{padding:13px 0 7px;touch-action:none;cursor:grab}
@@ -342,10 +342,10 @@ function haversine(a,b){const R=6371000,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lng
 function distFromMe(p){return me?haversine(me,p):null}
 /* ---------- map ---------- */
 const LAYERS={
- standard:{label:"標準",url:"https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",attr:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/">CARTO</a>',max:20},
+ standard:{label:"標準",url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",attr:"Esri, HERE, Garmin, OpenStreetMap contributors",max:19},
  satellite:{label:"航空写真",url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",attr:"Esri, Maxar, Earthstar Geographics",max:19},
- terrain:{label:"地形",url:"https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",attr:'© OpenStreetMap contributors, SRTM | © <a href="https://opentopomap.org">OpenTopoMap</a>',max:17},
- dark:{label:"ダーク",url:"https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",attr:'© OpenStreetMap contributors © <a href="https://carto.com/">CARTO</a>',max:20},
+ terrain:{label:"地形",url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",attr:"Esri, HERE, Garmin, OpenStreetMap contributors",max:19},
+ dark:{label:"ダーク",url:"https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",attr:"Esri, HERE, Garmin, OpenStreetMap contributors",max:16},
 };
 let baseLayer=null, labelLayer=null, layerId=localStorage.getItem("surge_map_layer")||"standard";
 const map=L.map("map",{zoomControl:false,attributionControl:true}).setView([35.6812,139.7671],15);
@@ -358,8 +358,21 @@ function setLayer(id){
  const l=LAYERS[id];
  baseLayer=L.tileLayer(l.url,{attribution:l.attr,maxZoom:l.max,detectRetina:false}).addTo(map);
  baseLayer.bringToBack();
- if(id==="satellite"){
-  labelLayer=L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png",{maxZoom:20,pane:"overlayPane"}).addTo(map);
+ let tileErrors=0;
+ baseLayer.on("tileerror",()=>{
+  tileErrors++;
+  if(tileErrors===6&&id!=="osmFallback"){
+   if(baseLayer)map.removeLayer(baseLayer);
+   baseLayer=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19}).addTo(map);
+   baseLayer.bringToBack();
+  }
+ });
+ if(id==="satellite"||id==="dark"){
+  const labelUrl=id==="satellite"
+   ?"https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+   :"https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
+  labelLayer=L.tileLayer(labelUrl,{maxZoom:19,pane:"overlayPane"}).addTo(map);
  }
 }
 setLayer(LAYERS[layerId]?layerId:"standard");
@@ -405,7 +418,7 @@ $("#layersBtn").onclick=()=>{
   <div style="display:grid;gap:9px">${Object.keys(LAYERS).map(id=>`
    <button class="place-card" data-layer="${id}" style="margin:0">
      <span class="pin-ic" style="background:${id==="satellite"?"#2f6b3a":id==="terrain"?"#7a5c2e":id==="dark"?"#17181c":"#0e7c6b"}">${icon(id==="satellite"?"satellite":id==="terrain"?"mountain":id==="dark"?"moon":"map",21)}</span>
-     <span><b>${LAYERS[id].label}${layerId===id?"　✓ 使用中":""}</b><span>${id==="standard"?"高解像度で、お店・駅・道路が見やすい標準地図":id==="satellite"?"上空から撮った写真で確認":id==="terrain"?"山や坂の高さが分かる地形図":"夜に見やすい暗い地図"}</span></span>
+     <span><b>${LAYERS[id].label}${layerId===id?"　✓ 使用中":""}</b><span>${id==="standard"?"お店・駅・道路の文字が大きく見やすい標準地図":id==="satellite"?"上空から撮った写真で確認":id==="terrain"?"山や坂の高さが分かる地形図":"夜に見やすい暗い地図"}</span></span>
    </button>`).join("")}</div>
   <p style="margin-top:16px"><button class="btn ghost" onclick="closeModal()">閉じる</button></p>`);
  $$("[data-layer]").forEach(b=>b.onclick=()=>{setLayer(b.dataset.layer);closeModal();toast(LAYERS[b.dataset.layer].label+"地図に切り替えました")});
@@ -421,31 +434,40 @@ function applyPanelH(h){
 }
 applyPanelH(52);
 (function(){
- const handle=$("#panelHandle"),panel=$("#panel");
- let startY=0,startH=52,dragging=false,moved=false;
- handle.addEventListener("pointerdown",e=>{
-  if(window.innerWidth>860)return;
-  dragging=true;moved=false;startY=e.clientY;startH=panelH;
-  panel.classList.add("dragging");
-  handle.setPointerCapture(e.pointerId);
+ const panel=$("#panel");
+ const bars=[$("#panelHandle"),$("#tabs")];
+ let startY=0,startH=52,dragging=false,moved=false,suppressClick=false;
+ bars.forEach(bar=>{
+  bar.addEventListener("pointerdown",e=>{
+   if(window.innerWidth>860)return;
+   dragging=true;moved=false;startY=e.clientY;startH=panelH;
+   panel.classList.add("dragging");
+   try{bar.setPointerCapture(e.pointerId)}catch(err){}
+  });
+  bar.addEventListener("pointermove",e=>{
+   if(!dragging)return;
+   const dy=startY-e.clientY;
+   if(Math.abs(dy)>5)moved=true;
+   if(moved)applyPanelH(startH+dy/window.innerHeight*100);
+  });
+  const end=e=>{
+   if(!dragging)return;dragging=false;panel.classList.remove("dragging");
+   if(moved){
+    suppressClick=true;setTimeout(()=>suppressClick=false,250);
+    const snaps=[22,52,84];
+    applyPanelH(snaps.reduce((a,b)=>Math.abs(b-panelH)<Math.abs(a-panelH)?b:a));
+   }else if(e.currentTarget.id==="panelHandle"){
+    applyPanelH(panelH>60?30:panelH>40?84:52);
+   }
+   setTimeout(()=>map.invalidateSize(),300);
+  };
+  bar.addEventListener("pointerup",end);
+  bar.addEventListener("pointercancel",end);
  });
- handle.addEventListener("pointermove",e=>{
-  if(!dragging)return;
-  const dy=startY-e.clientY;
-  if(Math.abs(dy)>4)moved=true;
-  applyPanelH(startH+dy/window.innerHeight*100);
- });
- const end=()=>{
-  if(!dragging)return;dragging=false;panel.classList.remove("dragging");
-  if(!moved){applyPanelH(panelH>60?30:panelH>40?84:52)}
-  else{
-   const snaps=[22,52,84];
-   applyPanelH(snaps.reduce((a,b)=>Math.abs(b-panelH)<Math.abs(a-panelH)?b:a));
-  }
-  setTimeout(()=>map.invalidateSize(),300);
- };
- handle.addEventListener("pointerup",end);
- handle.addEventListener("pointercancel",end);
+ // ドラッグ直後のタブ誤タップを防ぐ
+ $("#tabs").addEventListener("click",e=>{
+  if(suppressClick){e.stopPropagation();e.preventDefault()}
+ },true);
 })();
 
 /* ---------- modal ---------- */
@@ -1504,6 +1526,9 @@ $("#voiceBtn").onclick=()=>{voiceOn=!voiceOn;$("#voiceBtn").textContent=voiceOn?
   }catch(e){toast("共有リンクを読み込めませんでした")}
  }
  setTimeout(()=>map.invalidateSize(),120);
+ window.addEventListener("load",()=>setTimeout(()=>map.invalidateSize(),200));
+ window.addEventListener("resize",()=>map.invalidateSize());
+ window.addEventListener("orientationchange",()=>setTimeout(()=>map.invalidateSize(),350));
 })();
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 </script>
