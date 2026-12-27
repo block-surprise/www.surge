@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SURGE MAP - 地図で管理するプラットフォーム</title>
+<meta name="description" content="SURGE MAP。オリジナル地図作成、場所の登録、情報の可視化、地図の共有、複数地点の管理。検索・周辺のお店・ルート案内もブラウザで。">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SURGE">
+<meta property="og:title" content="SURGE MAP - 地図で管理するプラットフォーム">
+<meta property="og:description" content="オリジナル地図、場所の登録、可視化、共有、ルート案内をひとつに。">
+<meta property="og:url" content="https://www.surge.f5.si/map.html">
+<meta property="og:image" content="https://www.surge.f5.si/img/ogp-top.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#f4f5f7;--card:#fff;--ink:#17181c;--muted:#6b7078;--line:#e3e5ea;--accent:#0e7c6b;--accent2:#2470c9;--pink:#e0527a;--amber:#e8930c;--soft:#e6f4f1;--shadow:0 12px 34px rgba(15,25,35,.20);--radius:18px}
+html.dark{--bg:#101116;--card:#1b1c22;--ink:#f2f3f7;--muted:#a2a7b3;--line:#2c2e38;--soft:#12332d;--shadow:0 12px 34px rgba(0,0,0,.55)}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px;overflow:hidden}
+button{font:inherit;cursor:pointer;color:inherit}
+input,select,textarea{font:inherit;color:var(--ink)}
+a{color:var(--accent2);text-decoration:none}
+#map{position:fixed;inset:0;z-index:1;background:#dfe8e2}
+.leaflet-container{font-family:inherit}
+.leaflet-control-attribution{font-size:10px!important;background:rgba(255,255,255,.82)!important}
+html.dark .leaflet-control-attribution{background:rgba(20,20,26,.82)!important;color:#bbb!important}
+html.dark .leaflet-control-attribution a{color:#9fc7ff!important}
+.top-ui{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;z-index:500;pointer-events:none}
+.search-shell{pointer-events:auto;max-width:560px;background:var(--card);border-radius:999px;box-shadow:var(--shadow);display:flex;align-items:center;padding:6px 6px 6px 18px;gap:8px}
+.logo{font-weight:900;letter-spacing:.05em;white-space:nowrap;font-size:16px}
+.logo b{color:var(--accent)}
+.search-shell input{flex:1;border:none;outline:none;background:none;font-size:16px;min-width:0;padding:9px 2px}
+.search-btn{border:none;background:var(--accent);color:#fff;font-weight:900;border-radius:999px;padding:11px 18px;white-space:nowrap}
+.suggest{pointer-events:auto;max-width:560px;margin-top:8px;background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;display:none;max-height:52vh;overflow-y:auto}
+.suggest.open{display:block}
+.suggest button{display:flex;gap:11px;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);padding:13px 16px;align-items:flex-start}
+.suggest button:last-child{border-bottom:none}
+.suggest button:hover{background:var(--soft)}
+.suggest .ic{font-size:19px;flex:none}
+.suggest b{display:block;font-size:14.5px}
+.suggest span{display:block;color:var(--muted);font-size:12px;line-height:1.55;margin-top:2px}
+.chips{pointer-events:auto;display:flex;gap:7px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:none;max-width:100%}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:none;background:var(--card);box-shadow:0 4px 16px rgba(15,25,35,.16);border-radius:999px;padding:9px 15px;font-weight:800;font-size:13px}
+.chip.on{background:var(--ink);color:var(--card)}
+.map-controls{position:fixed;right:12px;top:calc(150px + env(safe-area-inset-top));z-index:500;display:flex;flex-direction:column;gap:9px}
+.ctl{width:46px;height:46px;border-radius:50%;border:none;background:var(--card);box-shadow:var(--shadow);font-size:19px;display:grid;place-items:center}
+.ctl.on{background:var(--accent);color:#fff}
+.panel{position:fixed;z-index:600;background:var(--card);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+@media(min-width:861px){
+ .panel{left:12px;top:calc(150px + env(safe-area-inset-top));bottom:14px;width:392px;border-radius:22px}
+ .top-ui{right:auto;width:min(620px,calc(100vw - 24px))}
+}
+@media(max-width:860px){
+ .panel{left:0;right:0;bottom:0;max-height:52dvh;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ .panel.expanded{max-height:82dvh}
+ .map-controls{top:auto;bottom:calc(52dvh + 14px)}
+ body.panel-expanded .map-controls{display:none}
+ .logo{display:none}
+}
+.panel-handle{padding:9px 0 3px;display:grid;place-items:center;cursor:pointer;flex:none}
+.panel-handle i{width:46px;height:5px;border-radius:99px;background:var(--line);display:block}
+@media(min-width:861px){.panel-handle{display:none}}
+.tabs{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid var(--line);flex:none}
+.tabs button{flex:1;border:none;background:none;border-radius:999px;padding:10px 4px;font-weight:900;color:var(--muted);font-size:13.5px;white-space:nowrap}
+.tabs button.on{background:var(--ink);color:var(--card)}
+.panel-body{overflow-y:auto;padding:16px;overscroll-behavior:contain}
+.panel-body h2{margin:0 0 6px;font-size:19px;line-height:1.4}
+.panel-body h3{margin:22px 0 10px;font-size:14px}
+.sub{color:var(--muted);line-height:1.75;font-size:13px;margin:0 0 14px}
+.btn{border:none;border-radius:999px;padding:11px 18px;font-weight:900;background:var(--ink);color:var(--card);white-space:nowrap}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.blue{background:var(--accent2);color:#fff}
+.btn.soft{background:var(--soft);color:var(--accent)}
+.btn.ghost{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.btn.small{padding:8px 13px;font-size:13px}
+.btn:disabled{opacity:.45}
+.action-row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.action-row .btn{flex:1;text-align:center}
+.place-card{display:flex;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;margin-bottom:9px;align-items:flex-start}
+.place-card:hover{border-color:var(--accent);background:var(--soft)}
+.pin-ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:20px;color:#fff;flex:none}
+.place-card b{display:block;font-size:14.5px;line-height:1.45}
+.place-card span{display:block;color:var(--muted);font-size:12px;line-height:1.6;margin-top:2px}
+.place-card .dist{margin-left:auto;font-weight:900;color:var(--accent);font-size:12.5px;white-space:nowrap}
+.hero{height:132px;border-radius:18px;color:#fff;padding:18px;position:relative;overflow:hidden;margin-bottom:14px}
+.hero .big{font-size:46px}
+.hero h2{color:#fff;margin:6px 0 2px}
+.hero p{margin:0;opacity:.92;font-size:12.5px;line-height:1.6}
+.info-row{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.info-row .ic{width:34px;height:34px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none}
+.info-row b{display:block;font-size:13.5px;line-height:1.6;word-break:break-word}
+.info-row span{display:block;color:var(--muted);font-size:12px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;font-weight:900;color:var(--muted);margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:11px 12px;font-size:16px;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:none;background:none;border-radius:9px;padding:10px 4px;font-weight:900;font-size:13px;color:var(--muted);white-space:nowrap}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.10)}
+.map-card{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;background:var(--card)}
+.map-card.active{border-color:var(--accent);background:var(--soft)}
+.map-card h4{margin:0 0 3px;font-size:15px}
+.map-card p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.65}
+.dot{width:13px;height:13px;border-radius:50%;display:inline-block;vertical-align:-1px;margin-right:7px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}
+.stat{background:var(--bg);border-radius:14px;padding:13px;text-align:center}
+.stat b{display:block;font-size:21px}
+.stat span{color:var(--muted);font-size:11.5px;font-weight:800}
+.bar-row{display:grid;grid-template-columns:86px 1fr 30px;gap:9px;align-items:center;margin:7px 0;font-size:12.5px;font-weight:700}
+.bar{height:9px;background:var(--bg);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px}
+.step{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.step .ic{width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:18px;flex:none}
+.step b{display:block;line-height:1.55;font-size:13.5px}
+.step span{color:var(--muted);font-size:12px}
+.route-card{width:100%;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:14px;margin-bottom:9px}
+.route-card.on{border-color:var(--accent2);background:var(--soft)}
+.route-card b{font-size:19px}
+.route-card span{color:var(--muted);font-size:12.5px;display:block;margin-top:3px;line-height:1.6}
+.empty{border:1.5px dashed var(--line);border-radius:16px;padding:26px 16px;text-align:center;color:var(--muted);line-height:1.85}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);background:var(--ink);color:var(--card);padding:13px 21px;border-radius:999px;font-weight:900;z-index:900;opacity:0;pointer-events:none;transition:.25s;box-shadow:var(--shadow);max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.modal-back{position:fixed;inset:0;background:rgba(10,14,18,.55);z-index:800;display:none;place-items:end center}
+.modal-back.open{display:grid}
+.modal{background:var(--card);width:min(600px,100%);max-height:90dvh;overflow:auto;border-radius:24px 24px 0 0;padding:23px 21px calc(23px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.modal-back{place-items:center;padding:18px}.modal{border-radius:24px}}
+.modal h2{margin:0 0 6px;font-size:20px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);padding:0}
+.swatch.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--accent)}
+.icon-pick{display:flex;gap:7px;flex-wrap:wrap}
+.icon-pick button{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px}
+.icon-pick button.on{border-color:var(--accent);background:var(--soft)}
+.pin-marker{background:none;border:none}
+.pin-marker .pin{width:36px;height:36px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 5px 14px rgba(0,0,0,.35);border:2.5px solid #fff;margin:2px}
+.pin-marker .pin span{transform:rotate(45deg);font-size:17px}
+.me-marker{background:none;border:none}
+.me-marker .me{width:20px;height:20px;border-radius:50%;background:#2470c9;border:3.5px solid #fff;box-shadow:0 0 0 7px rgba(36,112,201,.28),0 4px 12px rgba(0,0,0,.35)}
+.nav-banner{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:700;background:#123a2e;color:#fff;border-radius:20px;box-shadow:var(--shadow);padding:15px 19px;width:min(560px,calc(100vw - 24px));display:none}
+.nav-banner.open{display:block}
+.nav-banner b{font-size:19px;line-height:1.45;display:block}
+.nav-banner span{opacity:.88;font-size:13px}
+.nav-banner .row{display:flex;gap:8px;margin-top:11px}
+.nav-banner button{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:8px 15px;font-weight:900}
+.hidden-file{display:none}
+@media(max-width:860px){.leaflet-control-zoom{display:none}}
+.loading{display:flex;gap:10px;align-items:center;color:var(--muted);font-weight:800;padding:18px 2px}
+.spinner{width:21px;height:21px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="map" aria-label="地図"></div>
+
+<div class="top-ui">
+  <div class="search-shell">
+    <span class="logo">SURGE <b>MAP</b></span>
+    <input id="searchInput" type="search" placeholder="場所・お店・住所を検索" aria-label="場所を検索" autocomplete="off">
+    <button class="search-btn" id="searchBtn">検索</button>
+  </div>
+  <div class="suggest" id="suggest"></div>
+  <div class="chips" id="catChips"></div>
+</div>
+
+<div class="map-controls">
+  <button class="ctl" id="layersBtn" title="地図の種類" aria-label="地図の種類">🗺️</button>
+  <button class="ctl" id="locateBtn" title="現在地" aria-label="現在地">◎</button>
+  <button class="ctl" id="measureBtn" title="距離を測る" aria-label="距離を測る">📏</button>
+  <button class="ctl" id="drawBtn" title="線・エリアを描く" aria-label="線・エリアを描く">✏️</button>
+  <button class="ctl" id="themeBtn" title="ダークモード" aria-label="ダークモード">◐</button>
+</div>
+
+<section class="panel" id="panel">
+  <div class="panel-handle" id="panelHandle"><i></i></div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="explore" class="on">探す</button>
+    <button data-tab="mymaps">マイマップ</button>
+    <button data-tab="route">ルート</button>
+    <button data-tab="detail" id="detailTab" style="display:none">詳細</button>
+  </nav>
+  <div class="panel-body" id="panelBody"></div>
+</section>
+
+<div class="nav-banner" id="navBanner">
+  <span id="navDist"></span>
+  <b id="navNext"></b>
+  <span id="navRemain"></span>
+  <div class="row">
+    <button id="voiceBtn">🔊 音声案内 ON</button>
+    <button id="navEnd">案内を終了</button>
+  </div>
+</div>
+
+<div class="modal-back" id="modalBack"><div class="modal" id="modalBox" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+<input class="hidden-file" type="file" id="fileInput">
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const LS="surge_map_data_v1";
+const COLORS=["#0e7c6b","#2470c9","#e0527a","#e8930c","#5b4bd6","#d63a2f","#17181c","#7a5c2e"];
+const PLACE_ICONS=["📍","⭐","🏠","🍜","☕","🛍️","🏫","🏥","🌳","🚉","🏨","🎌","📷","💼","❤️","⚠️"];
+const CATEGORIES=[
+ {id:"convenience",label:"コンビニ",icon:"🏪",q:"[convenience]",color:"#2470c9"},
+ {id:"cafe",label:"カフェ",icon:"☕",q:"[cafe]",color:"#7a5c2e"},
+ {id:"restaurant",label:"レストラン",icon:"🍽️",q:"[restaurant]",color:"#e0527a"},
+ {id:"station",label:"駅",icon:"🚉",q:"[station]",color:"#17181c"},
+ {id:"supermarket",label:"スーパー",icon:"🛒",q:"[supermarket]",color:"#0e7c6b"},
+ {id:"hospital",label:"病院",icon:"🏥",q:"[hospital]",color:"#d63a2f"},
+ {id:"pharmacy",label:"薬局",icon:"💊",q:"[pharmacy]",color:"#0e7c6b"},
+ {id:"parking",label:"駐車場",icon:"🅿️",q:"[parking]",color:"#2470c9"},
+ {id:"toilets",label:"トイレ",icon:"🚻",q:"[toilets]",color:"#5b4bd6"},
+ {id:"atm",label:"ATM",icon:"🏧",q:"[atm]",color:"#e8930c"},
+ {id:"fuel",label:"ガソリン",icon:"⛽",q:"[fuel]",color:"#d63a2f"},
+ {id:"hotel",label:"ホテル",icon:"🏨",q:"[hotel]",color:"#5b4bd6"},
+ {id:"park",label:"公園",icon:"🌳",q:"公園",color:"#0e7c6b"},
+ {id:"school",label:"学校",icon:"🏫",q:"[school]",color:"#e8930c"},
+];
+const TYPE_JA={cafe:"カフェ",restaurant:"レストラン",fast_food:"ファストフード",convenience:"コンビニ",supermarket:"スーパー",station:"駅",hospital:"病院",clinic:"クリニック",pharmacy:"薬局",parking:"駐車場",toilets:"トイレ",atm:"ATM",bank:"銀行",fuel:"ガソリンスタンド",hotel:"ホテル",park:"公園",school:"学校",university:"大学",library:"図書館",museum:"博物館",attraction:"観光スポット",place_of_worship:"神社・寺・教会",post_office:"郵便局",police:"警察",fire_station:"消防署",bakery:"パン屋",clothes:"衣料品店",books:"書店",hairdresser:"美容室",dentist:"歯科",veterinary:"動物病院",playground:"遊び場",pitch:"運動場",garden:"庭園",castle:"城",memorial:"記念碑",viewpoint:"展望スポット",bus_stop:"バス停",bicycle_parking:"駐輪場",charging_station:"充電スタンド",marketplace:"市場",theatre:"劇場",cinema:"映画館",pub:"パブ",bar:"バー",ice_cream:"アイスクリーム店",florist:"花屋",optician:"眼鏡店",mobile_phone:"携帯ショップ",department_store:"デパート",mall:"ショッピングモール",townhall:"役所",community_centre:"公民館",kindergarten:"幼稚園・保育園",college:"専門学校・短期大学",driving_school:"自動車教習所",car_repair:"自動車整備",car_wash:"洗車場",laundry:"コインランドリー",dry_cleaning:"クリーニング",funeral_hall:"葬儀場",grave_yard:"墓地",shrine:"神社",temple:"寺",church:"教会",peak:"山頂",beach:"海岸",water:"水辺",wood:"森林",residential:"住宅地",suburb:"地区",neighbourhood:"町・丁目",city:"市",town:"町",village:"村",road:"道路",footway:"歩道",path:"小道",bridge:"橋",building:"建物",house:"住宅",apartments:"集合住宅",office:"オフィス",commercial:"商業施設",retail:"店舗",industrial:"工場・倉庫",school_yard:"校庭"};
+let store={maps:[],activeMapId:null,home:null,work:null,recents:[]};
+try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s&&s.maps)store=s}catch(e){}
+if(!store.maps.length){
+ store.maps=[{id:uid(),name:"お気に入り",color:"#e0527a",desc:"気になる場所を集める地図",places:[],shapes:[]}];
+ store.activeMapId=store.maps[0].id;
+}
+let tab="explore", detailPlace=null, poiResults=[], poiCategory=null;
+let me=null, meMarker=null, meCircle=null, searchMarker=null, poiLayer=null, myLayer=null, routeLayer=null, drawLayer=null;
+let routeFrom=null, routeTo=null, routeMode="car", routes=[], routeIndex=0;
+let tool=null, toolPoints=[], navWatch=null, navSteps=[], navStepIdx=0, voiceOn=true, lastSpoken=-1;
+const searchCache=new Map();
+function save(){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){toast("保存容量がいっぱいです")}}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2800)}
+function activeMap(){return store.maps.find(m=>m.id===store.activeMapId)||store.maps[0]}
+function fmtDist(m){if(m==null||isNaN(m))return"";return m<1000?Math.round(m)+"m":(m/1000).toFixed(m<10000?1:0)+"km"}
+function fmtTime(sec){const min=Math.round(sec/60);if(min<60)return min+"分";return Math.floor(min/60)+"時間"+(min%60?min%60+"分":"")}
+function haversine(a,b){const R=6371000,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lng-a.lng)*Math.PI/180;
+ const x=Math.sin(dLa/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)**2;
+ return 2*R*Math.asin(Math.sqrt(x))}
+function distFromMe(p){return me?haversine(me,p):null}
+/* ---------- map ---------- */
+const LAYERS={
+ standard:{label:"標準",url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",attr:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',max:19},
+ satellite:{label:"航空写真",url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",attr:"Esri, Maxar, Earthstar Geographics",max:19},
+ terrain:{label:"地形",url:"https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",attr:'© OpenStreetMap contributors, SRTM | © <a href="https://opentopomap.org">OpenTopoMap</a>',max:17},
+ dark:{label:"ダーク",url:"https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",attr:'© OpenStreetMap contributors © <a href="https://carto.com/">CARTO</a>',max:20},
+};
+let baseLayer=null, layerId=localStorage.getItem("surge_map_layer")||"standard";
+const map=L.map("map",{zoomControl:false,attributionControl:true}).setView([35.6812,139.7671],15);
+L.control.zoom({position:"bottomright"}).addTo(map);
+L.control.scale({imperial:false,position:"bottomleft"}).addTo(map);
+function setLayer(id){
+ layerId=id;localStorage.setItem("surge_map_layer",id);
+ if(baseLayer)map.removeLayer(baseLayer);
+ const l=LAYERS[id];
+ baseLayer=L.tileLayer(l.url,{attribution:l.attr,maxZoom:l.max}).addTo(map);
+ baseLayer.bringToBack();
+}
+setLayer(LAYERS[layerId]?layerId:"standard");
+poiLayer=L.layerGroup().addTo(map);
+myLayer=L.layerGroup().addTo(map);
+routeLayer=L.layerGroup().addTo(map);
+drawLayer=L.layerGroup().addTo(map);
+function pinIcon(icon,color,size){
+ size=size||36;
+ return L.divIcon({className:"pin-marker",iconSize:[size,size],iconAnchor:[size/2,size-3],
+  html:`<div class="pin" style="background:${color};width:${size}px;height:${size}px"><span>${icon}</span></div>`});
+}
+function locate(fly){
+ if(!navigator.geolocation){toast("このブラウザでは現在地を使えません");return}
+ toast("現在地を取得しています…");
+ navigator.geolocation.getCurrentPosition(pos=>{
+  setMe(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy);
+  if(fly!==false)map.flyTo([me.lat,me.lng],Math.max(map.getZoom(),16));
+  toast("現在地を表示しました");
+  if(tab==="explore")renderExplore();
+ },err=>toast("現在地を取得できませんでした。位置情報の許可を確認してください"),
+ {enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+}
+function setMe(lat,lng,acc){
+ me={lat,lng};
+ if(meMarker)meMarker.setLatLng([lat,lng]);
+ else meMarker=L.marker([lat,lng],{icon:L.divIcon({className:"me-marker",iconSize:[20,20],iconAnchor:[10,10],html:'<div class="me"></div>'}),zIndexOffset:1000}).addTo(map).bindTooltip("現在地");
+ if(acc){if(meCircle)meCircle.setLatLng([lat,lng]).setRadius(acc);
+  else meCircle=L.circle([lat,lng],{radius:acc,color:"#2470c9",weight:1,fillOpacity:.10}).addTo(map)}
+}
+if(navigator.permissions&&navigator.permissions.query){
+ navigator.permissions.query({name:"geolocation"}).then(p=>{if(p.state==="granted")locate(false)}).catch(()=>{});
+}
+$("#locateBtn").onclick=()=>locate(true);
+$("#layersBtn").onclick=()=>{
+ openModal(`<h2>地図の種類</h2><p class="sub">見やすい地図に切り替えられます。</p>
+  <div style="display:grid;gap:9px">${Object.keys(LAYERS).map(id=>`
+   <button class="place-card" data-layer="${id}" style="margin:0">
+     <span class="pin-ic" style="background:${id==="satellite"?"#2f6b3a":id==="terrain"?"#7a5c2e":id==="dark"?"#17181c":"#0e7c6b"}">${id==="satellite"?"🛰️":id==="terrain"?"⛰️":id==="dark"?"🌙":"🗺️"}</span>
+     <span><b>${LAYERS[id].label}${layerId===id?"　✓ 使用中":""}</b><span>${id==="standard"?"お店・駅・道路が見やすい標準地図":id==="satellite"?"上空から撮った写真で確認":id==="terrain"?"山や坂の高さが分かる地形図":"夜に見やすい暗い地図"}</span></span>
+   </button>`).join("")}</div>
+  <p style="margin-top:16px"><button class="btn ghost" onclick="closeModal()">閉じる</button></p>`);
+ $$("[data-layer]").forEach(b=>b.onclick=()=>{setLayer(b.dataset.layer);closeModal();toast(LAYERS[b.dataset.layer].label+"地図に切り替えました")});
+};
+function applyTheme(dark){document.documentElement.classList.toggle("dark",dark);localStorage.setItem("surge_map_theme",dark?"dark":"light")}
+$("#themeBtn").onclick=()=>applyTheme(!document.documentElement.classList.contains("dark"));
+applyTheme(localStorage.getItem("surge_map_theme")==="dark"||(!localStorage.getItem("surge_map_theme")&&matchMedia("(prefers-color-scheme: dark)").matches));
+$("#panelHandle").onclick=()=>{const p=$("#panel");p.classList.toggle("expanded");document.body.classList.toggle("panel-expanded",p.classList.contains("expanded"));setTimeout(()=>map.invalidateSize(),80)};
+
+/* ---------- modal ---------- */
+function openModal(html){$("#modalBox").innerHTML=html;$("#modalBack").classList.add("open")}
+function closeModal(){$("#modalBack").classList.remove("open")}
+$("#modalBack").addEventListener("click",e=>{if(e.target.id==="modalBack")closeModal()});
+
+/* ---------- search (Nominatim) ---------- */
+async function nominatim(params){
+ const key=JSON.stringify(params);
+ if(searchCache.has(key))return searchCache.get(key);
+ const url="https://nominatim.openstreetmap.org/search?"+new URLSearchParams(Object.assign(
+  {format:"jsonv2",limit:12,"accept-language":"ja",addressdetails:1,extratags:1,namedetails:1},params));
+ const res=await fetch(url,{headers:{"Accept":"application/json"}});
+ if(!res.ok)throw new Error("search failed");
+ const data=await res.json();
+ searchCache.set(key,data);
+ return data;
+}
+async function reverseGeocode(lat,lng){
+ const url="https://nominatim.openstreetmap.org/reverse?"+new URLSearchParams(
+  {format:"jsonv2",lat,lng,zoom:18,"accept-language":"ja",addressdetails:1,extratags:1,namedetails:1});
+ const res=await fetch(url,{headers:{"Accept":"application/json"}});
+ if(!res.ok)throw new Error("reverse failed");
+ return res.json();
+}
+function toPlace(r){
+ const tags=r.extratags||{};
+ const name=r.name||(r.namedetails&&r.namedetails.name)||(r.display_name||"").split(",")[0]||"名称なし";
+ return{
+  id:"osm-"+(r.osm_type||"")+"-"+(r.osm_id||r.place_id),
+  name,lat:+r.lat,lng:+r.lon,
+  address:r.display_name||"",
+  type:r.type||"",category:r.category||"",
+  icon:iconFor(r.type,r.category),color:colorFor(r.type,r.category),
+  phone:tags.phone||tags["contact:phone"]||"",
+  url:tags.website||tags["contact:website"]||"",
+  hours:tags.opening_hours||"",
+  tags,
+ };
+}
+function iconFor(type,cat){
+ const m={cafe:"☕",restaurant:"🍽️",fast_food:"🍔",convenience:"🏪",supermarket:"🛒",station:"🚉",hospital:"🏥",clinic:"🏥",pharmacy:"💊",parking:"🅿️",toilets:"🚻",atm:"🏧",bank:"🏦",fuel:"⛽",hotel:"🏨",park:"🌳",school:"🏫",university:"🎓",library:"📚",museum:"🏛️",attraction:"🎌",place_of_worship:"⛩️",post_office:"📮",police:"👮",bakery:"🥐",clothes:"👕",books:"📚",hairdresser:"💇",dentist:"🦷",playground:"🛝",garden:"🌷",castle:"🏯",viewpoint:"🔭",bus_stop:"🚏",bicycle_parking:"🚲",charging_station:"🔌",theatre:"🎭",cinema:"🎬",bar:"🍺",pub:"🍺",florist:"💐",department_store:"🏬",mall:"🛍️",townhall:"🏢",peak:"⛰️",beach:"🏖️"};
+ return m[type]||(cat==="shop"?"🛍️":cat==="tourism"?"🎌":cat==="leisure"?"🌳":cat==="railway"?"🚉":"📍");
+}
+function colorFor(type,cat){
+ if(["cafe","restaurant","fast_food","bakery","bar","pub"].includes(type))return"#e0527a";
+ if(["hospital","clinic","pharmacy","dentist"].includes(type))return"#d63a2f";
+ if(["park","garden","playground","pitch","beach"].includes(type)||cat==="leisure")return"#0e7c6b";
+ if(["station","bus_stop"].includes(type)||cat==="railway")return"#17181c";
+ if(cat==="shop")return"#2470c9";
+ if(cat==="tourism")return"#5b4bd6";
+ return"#0e7c6b";
+}
+let searchTimer=null;
+$("#searchInput").addEventListener("input",e=>{
+ clearTimeout(searchTimer);
+ const q=e.target.value.trim();
+ if(q.length<2){$("#suggest").classList.remove("open");return}
+ searchTimer=setTimeout(()=>doSearch(q,true),650);
+});
+$("#searchInput").addEventListener("keydown",e=>{if(e.key==="Enter")doSearch(e.target.value.trim(),false)});
+$("#searchBtn").onclick=()=>doSearch($("#searchInput").value.trim(),false);
+document.addEventListener("click",e=>{if(!e.target.closest(".top-ui"))$("#suggest").classList.remove("open")});
+async function doSearch(q,suggestOnly){
+ if(!q)return;
+ const box=$("#suggest");
+ box.innerHTML=`<div class="loading" style="padding:16px"><span class="spinner"></span>探しています…</div>`;
+ box.classList.add("open");
+ try{
+  const c=map.getCenter();
+  let results=await nominatim({q,limit:10,viewbox:`${c.lng-.25},${c.lat+.18},${c.lng+.25},${c.lat-.18}`,bounded:0,countrycodes:"jp"});
+  if(!results.length)results=await nominatim({q,limit:10});
+  const places=results.map(toPlace);
+  if(!places.length){box.innerHTML=`<div style="padding:18px;color:var(--muted)">見つかりませんでした。名前や住所を変えてみてください。</div>`;return}
+  box.innerHTML=places.map((p,i)=>`
+   <button data-suggest="${i}"><span class="ic">${p.icon}</span>
+    <span><b>${esc(p.name)}</b><span>${esc(TYPE_JA[p.type]||p.type||"場所")} ・ ${esc(p.address)}</span></span>
+    ${distFromMe(p)!=null?`<span style="margin-left:auto;font-weight:900;color:var(--accent);white-space:nowrap">${fmtDist(distFromMe(p))}</span>`:""}
+   </button>`).join("");
+  $$("[data-suggest]").forEach(b=>b.onclick=()=>{
+   const p=places[+b.dataset.suggest];
+   box.classList.remove("open");
+   addRecent(q);
+   showDetail(p,true);
+  });
+  if(!suggestOnly&&places.length===1){box.classList.remove("open");addRecent(q);showDetail(places[0],true)}
+ }catch(e){box.innerHTML=`<div style="padding:18px;color:var(--muted)">検索できませんでした。通信を確認してもう一度どうぞ。</div>`}
+}
+function addRecent(q){store.recents=[q,...(store.recents||[]).filter(x=>x!==q)].slice(0,8);save()}
+async function searchCategory(cat){
+ poiCategory=cat;
+ $$("#catChips .chip").forEach(c=>c.classList.toggle("on",c.dataset.cat===cat.id));
+ switchTab("explore");
+ $("#panelBody").innerHTML=`<div class="loading"><span class="spinner"></span>周辺の${cat.label}を探しています…</div>`;
+ try{
+  const b=map.getBounds();
+  const viewbox=`${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}`;
+  const results=await nominatim({q:cat.q,limit:30,viewbox,bounded:1});
+  const center=me||map.getCenter();
+  poiResults=results.map(toPlace).map(p=>Object.assign(p,{icon:cat.icon,color:cat.color}))
+   .sort((a,b2)=>haversine(center,a)-haversine(center,b2));
+  drawPOI();
+  renderExplore();
+  if(!poiResults.length)toast("この範囲では見つかりませんでした。地図を動かして再度どうぞ");
+ }catch(e){$("#panelBody").innerHTML=`<div class="empty">検索できませんでした。<br>少し待ってからもう一度どうぞ。</div>`}
+}
+function drawPOI(){
+ poiLayer.clearLayers();
+ poiResults.forEach(p=>{
+  L.marker([p.lat,p.lng],{icon:pinIcon(p.icon,p.color,34)})
+   .addTo(poiLayer).on("click",()=>showDetail(p,false));
+ });
+}
+$("#catChips").innerHTML=CATEGORIES.map(c=>`<button class="chip" data-cat="${c.id}">${c.icon} ${c.label}</button>`).join("");
+$$("#catChips .chip").forEach(b=>b.onclick=()=>searchCategory(CATEGORIES.find(c=>c.id===b.dataset.cat)));
+/* ---------- panel / explore / detail ---------- */
+function switchTab(t){
+ tab=t;
+ $$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
+ if(t==="explore")renderExplore();
+ else if(t==="mymaps")renderMyMaps();
+ else if(t==="route")renderRoute();
+ else if(t==="detail"&&detailPlace)renderDetail();
+}
+$$("#tabs button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+function placeCard(p,extra){
+ const d=distFromMe(p);
+ return `<button class="place-card" data-place="${esc(p.id)}">
+  <span class="pin-ic" style="background:${p.color||"#0e7c6b"}">${p.icon||"📍"}</span>
+  <span style="flex:1;min-width:0"><b>${esc(p.name)}</b>
+  <span>${esc(TYPE_JA[p.type]||p.cat||p.type||"場所")}${p.hours?" ・ 🕐 "+esc(p.hours):""}</span>
+  <span>${esc(p.address||p.memo||"")}</span>${extra||""}</span>
+  ${d!=null?`<span class="dist">${fmtDist(d)}</span>`:""}
+ </button>`;
+}
+function bindPlaceCards(list){
+ $$("[data-place]").forEach(card=>card.onclick=()=>{
+  const p=list.find(x=>x.id===card.dataset.place);if(p)showDetail(p,true);
+ });
+}
+function renderExplore(){
+ const m=activeMap();
+ let html=`<h2>どこへ行きますか？</h2>
+  <p class="sub">上の検索で場所・お店・住所を探せます。カテゴリを押すと、いま見ている範囲の周辺を表示します。地図をタップすると、その場所の情報が出ます。</p>
+  <div class="action-row">
+   <button class="btn primary" id="goHome">🏠 自宅へ</button>
+   <button class="btn blue" id="goWork">💼 職場・学校へ</button>
+   <button class="btn ghost" id="areaInfo">この場所の情報</button>
+  </div>`;
+ if(store.recents&&store.recents.length){
+  html+=`<h3>最近の検索</h3><div style="display:flex;gap:7px;flex-wrap:wrap">${store.recents.map(r=>`<button class="chip" data-recent="${esc(r)}" style="box-shadow:none;border:1px solid var(--line)">${esc(r)}</button>`).join("")}</div>`;
+ }
+ if(poiCategory){
+  html+=`<h3>${poiCategory.icon} 周辺の${poiCategory.label}（${poiResults.length}件）</h3>`;
+  html+=poiResults.length?poiResults.map(p=>placeCard(p)).join("")
+   :`<div class="empty">この範囲では見つかりませんでした。<br>地図を広げるか、別の場所へ動かしてみてください。</div>`;
+ }else if(m.places.length){
+  html+=`<h3>「${esc(m.name)}」の場所（${m.places.length}件）</h3>`+m.places.slice(0,8).map(p=>placeCard(p)).join("");
+ }else{
+  html+=`<h3>はじめ方</h3>
+   <div class="empty">気になる場所を検索して「保存」すると、<br>自分のオリジナル地図に集められます。<br><br>
+   <button class="btn primary" id="startMyMap">マイマップを作る</button></div>`;
+ }
+ $("#panelBody").innerHTML=html;
+ bindPlaceCards(poiCategory?poiResults:m.places);
+ $$("[data-recent]").forEach(b=>b.onclick=()=>{$("#searchInput").value=b.dataset.recent;doSearch(b.dataset.recent,false)});
+ $("#goHome").onclick=()=>goSaved("home","自宅");
+ $("#goWork").onclick=()=>goSaved("work","職場・学校");
+ $("#areaInfo").onclick=()=>showAreaInfo();
+ const sm=$("#startMyMap");if(sm)sm.onclick=()=>switchTab("mymaps");
+}
+function goSaved(key,label){
+ if(store[key]){routeTo=store[key];routeFrom=me?{name:"現在地",lat:me.lat,lng:me.lng}:null;switchTab("route");if(routeFrom)calcRoute()}
+ else{
+  openModal(`<h2>${label}を設定</h2><p class="sub">いまの現在地を${label}として登録しますか？あとで検索結果からも設定できます。</p>
+   <div class="action-row"><button class="btn primary" id="setHere">現在地を登録</button>
+   <button class="btn ghost" onclick="closeModal()">やめる</button></div>`);
+  $("#setHere").onclick=()=>{
+   if(!me){closeModal();locate(true);toast("現在地を取得してから、もう一度どうぞ");return}
+   store[key]={name:label,lat:me.lat,lng:me.lng};save();closeModal();toast(label+"を登録しました");
+  };
+ }
+}
+async function showAreaInfo(){
+ const c=map.getCenter();
+ $("#detailTab").style.display="";
+ detailPlace={id:"area",name:"この場所",lat:c.lat,lng:c.lng,icon:"🧭",color:"#2470c9",type:"",address:"住所を取得しています…",tags:{}};
+ switchTab("detail");
+ try{
+  const r=await reverseGeocode(c.lat,c.lng);
+  const p=toPlace(r);p.lat=c.lat;p.lng=c.lng;
+  detailPlace=p;renderDetail();
+  fetchWeather(c.lat,c.lng);
+ }catch(e){detailPlace.address="住所を取得できませんでした";renderDetail()}
+}
+async function fetchWeather(lat,lng){
+ try{
+  const res=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code,wind_speed_10m&timezone=Asia%2FTokyo`);
+  const d=await res.json();const cur=d.current;if(!cur)return;
+  const codes={0:"快晴",1:"晴れ",2:"晴れ時々くもり",3:"くもり",45:"霧",48:"霧",51:"弱い霧雨",53:"霧雨",55:"強い霧雨",61:"弱い雨",63:"雨",65:"強い雨",71:"弱い雪",73:"雪",75:"強い雪",80:"にわか雨",81:"にわか雨",82:"激しいにわか雨",95:"雷雨",96:"雷雨",99:"雷雨"};
+  const el=$("#weatherRow");
+  if(el)el.innerHTML=`<span class="ic">🌤️</span><span><b>${codes[cur.weather_code]||"天気"}　${Math.round(cur.temperature_2m)}℃</b><span>風速 ${Math.round(cur.wind_speed_10m)}km/h（Open-Meteo）</span></span>`;
+ }catch(e){}
+}
+function showDetail(p,fly){
+ detailPlace=p;
+ $("#detailTab").style.display="";
+ if(searchMarker)map.removeLayer(searchMarker);
+ searchMarker=L.marker([p.lat,p.lng],{icon:pinIcon(p.icon||"📍",p.color||"#0e7c6b",42),zIndexOffset:900}).addTo(map);
+ if(fly)map.flyTo([p.lat,p.lng],Math.max(map.getZoom(),16));
+ switchTab("detail");
+ fetchWeather(p.lat,p.lng);
+}
+function detailRows(p){
+ const t=p.tags||{};const rows=[];
+ const add=(ic,label,value,href)=>{if(value)rows.push(`<div class="info-row"><span class="ic">${ic}</span><span><span>${label}</span><b>${href?`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(value)}</a>`:esc(value)}</b></span></div>`)};
+ add("📍","住所",p.address);
+ add("🕐","営業時間",p.hours);
+ add("📞","電話",p.phone,p.phone?"tel:"+p.phone.replace(/[^0-9+]/g,""):"");
+ add("🌐","ウェブサイト",p.url,p.url);
+ add("🍴","料理の種類",t.cuisine);
+ add("🏢","運営・ブランド",t.operator||t.brand);
+ add("♿","車椅子対応",t.wheelchair==="yes"?"対応":t.wheelchair==="limited"?"一部対応":t.wheelchair==="no"?"未対応":"");
+ add("🛜","Wi-Fi",t.internet_access==="wlan"?"あり":"");
+ add("🅿️","駐車場",t.parking);
+ add("💳","支払い",t["payment:credit_cards"]==="yes"?"クレジットカード可":"");
+ add("📝","メモ",p.memo);
+ add("🏷️","タグ",(p.tagsList||[]).join("、"));
+ if(p.rating)add("⭐","自分の評価","★".repeat(p.rating)+"☆".repeat(5-p.rating));
+ add("🧭","座標",p.lat.toFixed(6)+", "+p.lng.toFixed(6));
+ const d=distFromMe(p);
+ if(d!=null)add("📏","現在地から",fmtDist(d)+"（直線距離）");
+ return rows.join("");
+}
+function renderDetail(){
+ const p=detailPlace;if(!p)return;
+ const savedIn=store.maps.filter(m=>m.places.some(x=>x.id===p.id||(Math.abs(x.lat-p.lat)<1e-7&&Math.abs(x.lng-p.lng)<1e-7&&x.name===p.name)));
+ $("#panelBody").innerHTML=`
+  <div class="hero" style="background:linear-gradient(135deg,${p.color||"#0e7c6b"},#2470c9)">
+   ${p.photo?`<img src="${p.photo}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:""}
+   <div style="position:relative;text-shadow:0 2px 12px rgba(0,0,0,.35)">
+    <div class="big">${p.icon||"📍"}</div>
+    <h2>${esc(p.name)}</h2>
+    <p>${esc(TYPE_JA[p.type]||p.cat||p.type||"場所")}${savedIn.length?" ・ 「"+esc(savedIn[0].name)+"」に保存済み":""}</p>
+   </div>
+  </div>
+  <div class="action-row">
+   <button class="btn primary" id="dRoute">🧭 ルート</button>
+   <button class="btn soft" id="dSave">${savedIn.length?"✏️ 編集":"🔖 保存"}</button>
+   <button class="btn ghost" id="dShare">共有</button>
+  </div>
+  <div class="info-row" id="weatherRow"><span class="ic">🌤️</span><span><b>天気を取得しています…</b></span></div>
+  ${detailRows(p)}
+  <h3>この場所でできること</h3>
+  <div class="action-row">
+   <button class="btn ghost" id="dNearby">周辺のお店を探す</button>
+   <button class="btn ghost" id="dGoogle">Googleマップで開く</button>
+  </div>
+  <div class="action-row">
+   <button class="btn ghost" id="dSetHome">🏠 自宅に設定</button>
+   <button class="btn ghost" id="dSetWork">💼 職場に設定</button>
+  </div>
+  <p class="sub">場所の情報はOpenStreetMapの登録データです。営業時間や電話番号は、登録がある場合に表示されます。</p>`;
+ $("#dRoute").onclick=()=>{routeTo={name:p.name,lat:p.lat,lng:p.lng};routeFrom=me?{name:"現在地",lat:me.lat,lng:me.lng}:routeFrom;switchTab("route");if(routeFrom)calcRoute()};
+ $("#dSave").onclick=()=>{
+  if(savedIn.length){
+   const owner=savedIn[0];
+   const existing=owner.places.find(x=>x.id===p.id)||owner.places.find(x=>Math.abs(x.lat-p.lat)<1e-7&&Math.abs(x.lng-p.lng)<1e-7&&x.name===p.name);
+   savePlaceModal(existing||p,existing,owner.id);
+  }else savePlaceModal(p);
+ };
+ $("#dShare").onclick=async()=>{
+  const link=location.origin+location.pathname+"?lat="+p.lat+"&lng="+p.lng+"&name="+encodeURIComponent(p.name);
+  if(navigator.share){try{await navigator.share({title:p.name,text:p.address||p.name,url:link});return}catch(e){}}
+  try{await navigator.clipboard.writeText(link);toast("共有リンクをコピーしました")}catch(e){toast(link)}
+ };
+ $("#dNearby").onclick=()=>{map.flyTo([p.lat,p.lng],16);setTimeout(()=>searchCategory(CATEGORIES[2]),700)};
+ $("#dGoogle").onclick=()=>window.open("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.name+" "+(p.address||""))+"&query_place_id=","_blank");
+ $("#dSetHome").onclick=()=>{store.home={name:"自宅",lat:p.lat,lng:p.lng};save();toast("自宅に設定しました")};
+ $("#dSetWork").onclick=()=>{store.work={name:"職場・学校",lat:p.lat,lng:p.lng};save();toast("職場・学校に設定しました")};
+}
+function savePlaceModal(p,existing,mapId){
+ const target=mapId?store.maps.find(m=>m.id===mapId):activeMap();
+ const isEdit=!!existing;
+ openModal(`<h2>${isEdit?"場所を編集":"マイマップに保存"}</h2>
+  <p class="sub">${esc(p.address||"")}</p>
+  <div class="field"><label>保存先の地図</label><select id="saveMapSel">
+   ${store.maps.map(m=>`<option value="${m.id}" ${target&&m.id===target.id?"selected":""}>${esc(m.name)}（${m.places.length}件）</option>`).join("")}
+  </select></div>
+  <div class="field"><label>名前</label><input id="saveName" value="${esc(p.name)}"></div>
+  <div class="row2">
+   <div class="field"><label>カテゴリ</label><input id="saveCat" value="${esc(p.cat||TYPE_JA[p.type]||"")}" placeholder="例：行きたい店"></div>
+   <div class="field"><label>自分の評価</label><select id="saveRating">
+    <option value="0">未評価</option>${[5,4,3,2,1].map(n=>`<option value="${n}" ${p.rating===n?"selected":""}>${"★".repeat(n)}</option>`).join("")}
+   </select></div>
+  </div>
+  <div class="field"><label>アイコン</label><div class="icon-pick" id="iconPick">
+   ${PLACE_ICONS.map(ic=>`<button data-icon="${ic}" class="${(p.icon||"📍")===ic?"on":""}">${ic}</button>`).join("")}</div></div>
+  <div class="field"><label>色</label><div class="swatches" id="colorPick">
+   ${COLORS.map(c=>`<button class="swatch ${(p.color||COLORS[0])===c?"on":""}" data-color="${c}" style="background:${c}"></button>`).join("")}</div></div>
+  <div class="field"><label>メモ</label><textarea id="saveMemo" rows="3" placeholder="例：ランチがおすすめ。予約した方がいい">${esc(p.memo||"")}</textarea></div>
+  <div class="field"><label>タグ（カンマ区切り）</label><input id="saveTags" value="${esc((p.tagsList||[]).join(", "))}" placeholder="例：デート, 静か, 駅近"></div>
+  <label style="display:flex;gap:9px;align-items:center;font-weight:800;margin:6px 0 14px">
+   <input type="checkbox" id="saveVisited" ${p.visited?"checked":""} style="width:20px;height:20px"> 行ったことがある
+  </label>
+  <div class="action-row">
+   <button class="btn primary" id="doSavePlace">${isEdit?"保存する":"この地図に保存"}</button>
+   ${isEdit?`<button class="btn ghost" id="doDeletePlace" style="color:#c22e2e">削除</button>`:""}
+   <button class="btn ghost" onclick="closeModal()">閉じる</button>
+  </div>`);
+ let icon=p.icon||"📍",color=p.color||COLORS[0];
+ $$("#iconPick button").forEach(b=>b.onclick=()=>{icon=b.dataset.icon;$$("#iconPick button").forEach(x=>x.classList.toggle("on",x===b))});
+ $$("#colorPick .swatch").forEach(b=>b.onclick=()=>{color=b.dataset.color;$$("#colorPick .swatch").forEach(x=>x.classList.toggle("on",x===b))});
+ $("#doSavePlace").onclick=()=>{
+  const dest=store.maps.find(m=>m.id===$("#saveMapSel").value);if(!dest)return;
+  const place=Object.assign({},p,{
+   id:isEdit?existing.id:uid(),
+   name:$("#saveName").value.trim()||p.name,
+   cat:$("#saveCat").value.trim(),
+   rating:+$("#saveRating").value,
+   icon,color,
+   memo:$("#saveMemo").value.trim(),
+   tagsList:$("#saveTags").value.split(/[,、]/).map(s=>s.trim()).filter(Boolean),
+   visited:$("#saveVisited").checked,
+  });
+  if(isEdit){
+   const from=store.maps.find(m=>m.id===mapId);
+   if(from)from.places=from.places.filter(x=>x.id!==existing.id);
+  }
+  dest.places.unshift(place);
+  store.activeMapId=dest.id;save();closeModal();drawMyPlaces();
+  toast("「"+dest.name+"」に保存しました");
+  showDetail(place,false);
+ };
+ const del=$("#doDeletePlace");
+ if(del)del.onclick=()=>{
+  if(!confirm("この場所を削除しますか？"))return;
+  const from=store.maps.find(m=>m.id===mapId);
+  if(from)from.places=from.places.filter(x=>x.id!==existing.id);
+  save();closeModal();drawMyPlaces();switchTab("mymaps");toast("削除しました");
+ };
+}
+map.on("click",async e=>{
+ if(tool){toolClick(e.latlng);return}
+ const {lat,lng}=e.latlng;
+ showDetail({id:"pin-"+Date.now(),name:"選択した場所",lat,lng,icon:"📍",color:"#2470c9",type:"",address:"住所を取得しています…",tags:{}},false);
+ try{
+  const r=await reverseGeocode(lat,lng);
+  const p=toPlace(r);p.lat=lat;p.lng=lng;
+  if(detailPlace&&Math.abs(detailPlace.lat-lat)<1e-9)showDetail(p,false);
+ }catch(err){if(detailPlace){detailPlace.address="住所を取得できませんでした";renderDetail()}}
+});
+/* ---------- my maps ---------- */
+let mapQuery="", mapFilter="all", showAllMaps=false, showRadius=false;
+function drawMyPlaces(){
+ myLayer.clearLayers();
+ const maps=showAllMaps?store.maps:[activeMap()];
+ maps.forEach(m=>{
+  m.places.forEach(p=>{
+   L.marker([p.lat,p.lng],{icon:pinIcon(p.icon||"📍",p.color||m.color,36)})
+    .addTo(myLayer).on("click",()=>showDetail(p,false));
+   if(showRadius)L.circle([p.lat,p.lng],{radius:500,color:p.color||m.color,weight:1,fillOpacity:.07}).addTo(myLayer);
+  });
+  (m.shapes||[]).forEach(s=>{
+   if(s.kind==="circle")L.circle(s.center,{radius:s.radius,color:s.color,weight:3,fillOpacity:.12}).addTo(myLayer)
+     .bindTooltip(s.name||"エリア");
+   else if(s.kind==="polygon")L.polygon(s.points,{color:s.color,weight:3,fillOpacity:.14}).addTo(myLayer)
+     .bindTooltip(s.name||"エリア");
+   else L.polyline(s.points,{color:s.color,weight:4}).addTo(myLayer).bindTooltip(s.name||"ルート");
+  });
+ });
+}
+function renderMyMaps(){
+ const m=activeMap();
+ const cats={};m.places.forEach(p=>{const c=p.cat||TYPE_JA[p.type]||"その他";cats[c]=(cats[c]||0)+1});
+ const visited=m.places.filter(p=>p.visited).length;
+ const maxCat=Math.max(1,...Object.values(cats));
+ let places=m.places.filter(p=>{
+  if(mapFilter==="visited"&&!p.visited)return false;
+  if(mapFilter==="want"&&p.visited)return false;
+  if(mapQuery&&!(p.name+(p.memo||"")+(p.cat||"")+(p.tagsList||[]).join(" ")).toLowerCase().includes(mapQuery.toLowerCase()))return false;
+  return true;
+ });
+ if(me)places=places.slice().sort((a,b)=>haversine(me,a)-haversine(me,b));
+ $("#panelBody").innerHTML=`
+  <h2>マイマップ</h2>
+  <p class="sub">テーマごとにオリジナル地図を作って、場所を集められます。共有リンクで友達や家族にも渡せます。</p>
+  <div class="action-row">
+   <button class="btn primary" id="newMap">＋ 地図を作る</button>
+   <button class="btn soft" id="shareMap">地図を共有</button>
+  </div>
+  ${store.maps.map(mm=>`
+   <div class="map-card ${mm.id===m.id?"active":""}">
+    <h4><span class="dot" style="background:${mm.color}"></span>${esc(mm.name)}${mm.id===m.id?"　✓ 表示中":""}</h4>
+    <p>${esc(mm.desc||"")}　場所${mm.places.length}件・図形${(mm.shapes||[]).length}件</p>
+    <div class="action-row" style="margin:10px 0 0">
+     <button class="btn small ${mm.id===m.id?"ghost":"primary"}" data-activate="${mm.id}">${mm.id===m.id?"表示中":"この地図を表示"}</button>
+     <button class="btn small ghost" data-editmap="${mm.id}">編集</button>
+     <button class="btn small ghost" data-fitmap="${mm.id}">全体を見る</button>
+    </div>
+   </div>`).join("")}
+  <h3>「${esc(m.name)}」の可視化</h3>
+  <div class="stats">
+   <div class="stat"><b>${m.places.length}</b><span>登録した場所</span></div>
+   <div class="stat"><b>${visited}</b><span>行った場所</span></div>
+   <div class="stat"><b>${m.places.length?Math.round(visited/m.places.length*100):0}%</b><span>達成率</span></div>
+  </div>
+  ${Object.keys(cats).length?Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`
+   <div class="bar-row"><span>${esc(c)}</span><span class="bar"><i style="width:${n/maxCat*100}%;background:${m.color}"></i></span><span>${n}件</span></div>`).join(""):""}
+  <div class="action-row">
+   <button class="btn small ${showAllMaps?"primary":"ghost"}" id="toggleAll">全ての地図を表示</button>
+   <button class="btn small ${showRadius?"primary":"ghost"}" id="toggleRadius">半径500mを表示</button>
+  </div>
+  <h3>場所の一覧（${places.length}件）</h3>
+  <div class="field"><input id="mapSearch" type="search" placeholder="名前・メモ・タグで絞り込み" value="${esc(mapQuery)}"></div>
+  <div class="seg" id="mapFilterSeg" style="margin-bottom:12px">
+   <button data-mf="all" class="${mapFilter==="all"?"on":""}">すべて</button>
+   <button data-mf="want" class="${mapFilter==="want"?"on":""}">行きたい</button>
+   <button data-mf="visited" class="${mapFilter==="visited"?"on":""}">行った</button>
+  </div>
+  ${places.length?places.map(p=>placeCard(p,p.visited?`<span style="color:var(--accent);font-weight:900">✓ 行った</span>`:"")).join("")
+   :`<div class="empty">まだ場所がありません。<br>検索や地図タップから「保存」してみましょう。</div>`}
+  ${(m.shapes||[]).length?`<h3>描いた線・エリア</h3>`+m.shapes.map(s=>`
+   <div class="place-card" style="cursor:default">
+    <span class="pin-ic" style="background:${s.color}">${s.kind==="circle"?"⭕":s.kind==="polygon"?"⬠":"〰️"}</span>
+    <span style="flex:1"><b>${esc(s.name||"名前なし")}</b><span>${s.kind==="circle"?"半径 "+fmtDist(s.radius):s.kind==="polygon"?"エリア":"線"}${s.length?" ・ "+fmtDist(s.length):""}</span></span>
+    <button class="btn small ghost" data-delshape="${s.id}">削除</button>
+   </div>`).join(""):""}
+  <h3>データの入出力</h3>
+  <div class="action-row">
+   <button class="btn ghost" id="exportMap">書き出し</button>
+   <button class="btn ghost" id="importMap">読み込み</button>
+  </div>
+  <p class="sub">GeoJSON・CSV・KMLで書き出せます。Googleマイマップなどへの移行にも使えます。</p>`;
+ bindPlaceCards(places);
+ $$("[data-activate]").forEach(b=>b.onclick=()=>{store.activeMapId=b.dataset.activate;save();drawMyPlaces();renderMyMaps();toast("表示する地図を切り替えました")});
+ $$("[data-editmap]").forEach(b=>b.onclick=()=>editMapModal(store.maps.find(x=>x.id===b.dataset.editmap)));
+ $$("[data-fitmap]").forEach(b=>b.onclick=()=>{
+  const mm=store.maps.find(x=>x.id===b.dataset.fitmap);
+  if(!mm.places.length){toast("場所がまだありません");return}
+  map.fitBounds(L.latLngBounds(mm.places.map(p=>[p.lat,p.lng])).pad(.18));
+ });
+ $("#newMap").onclick=()=>editMapModal(null);
+ $("#shareMap").onclick=shareMapModal;
+ $("#toggleAll").onclick=()=>{showAllMaps=!showAllMaps;drawMyPlaces();renderMyMaps()};
+ $("#toggleRadius").onclick=()=>{showRadius=!showRadius;drawMyPlaces();renderMyMaps()};
+ $("#mapSearch").addEventListener("input",e=>{mapQuery=e.target.value;const pos=e.target.selectionStart;renderMyMaps();
+  const inp=$("#mapSearch");inp.focus();inp.setSelectionRange(pos,pos)});
+ $$("#mapFilterSeg button").forEach(b=>b.onclick=()=>{mapFilter=b.dataset.mf;renderMyMaps()});
+ $$("[data-delshape]").forEach(b=>b.onclick=()=>{m.shapes=m.shapes.filter(s=>s.id!==b.dataset.delshape);save();drawMyPlaces();renderMyMaps();toast("削除しました")});
+ $("#exportMap").onclick=exportModal;
+ $("#importMap").onclick=importFile;
+}
+function editMapModal(m){
+ const isNew=!m;
+ openModal(`<h2>${isNew?"新しい地図を作る":"地図を編集"}</h2>
+  <p class="sub">例：「行きたいカフェ」「旅行プラン」「仕事の訪問先」「防災マップ」</p>
+  <div class="field"><label>地図の名前</label><input id="mapName" value="${esc(m?m.name:"")}" placeholder="例：行きたいカフェ"></div>
+  <div class="field"><label>説明</label><textarea id="mapDesc" rows="2" placeholder="この地図のテーマ">${esc(m?m.desc||"":"")}</textarea></div>
+  <div class="field"><label>色</label><div class="swatches" id="mapColorPick">
+   ${COLORS.map(c=>`<button class="swatch ${(m?m.color:COLORS[0])===c?"on":""}" data-color="${c}" style="background:${c}"></button>`).join("")}</div></div>
+  <div class="action-row">
+   <button class="btn primary" id="doSaveMap">${isNew?"作る":"保存する"}</button>
+   ${!isNew&&store.maps.length>1?`<button class="btn ghost" id="doDeleteMap" style="color:#c22e2e">地図を削除</button>`:""}
+   <button class="btn ghost" onclick="closeModal()">閉じる</button>
+  </div>`);
+ let color=m?m.color:COLORS[0];
+ $$("#mapColorPick .swatch").forEach(b=>b.onclick=()=>{color=b.dataset.color;$$("#mapColorPick .swatch").forEach(x=>x.classList.toggle("on",x===b))});
+ $("#doSaveMap").onclick=()=>{
+  const name=$("#mapName").value.trim();if(!name){toast("名前を入れてください");return}
+  if(isNew){const nm={id:uid(),name,color,desc:$("#mapDesc").value.trim(),places:[],shapes:[]};
+   store.maps.unshift(nm);store.activeMapId=nm.id;}
+  else{m.name=name;m.desc=$("#mapDesc").value.trim();m.color=color}
+  save();closeModal();drawMyPlaces();renderMyMaps();toast(isNew?"地図を作りました":"保存しました");
+ };
+ const del=$("#doDeleteMap");
+ if(del)del.onclick=()=>{
+  if(!confirm("「"+m.name+"」と登録した場所をすべて削除しますか？"))return;
+  store.maps=store.maps.filter(x=>x.id!==m.id);
+  if(store.activeMapId===m.id)store.activeMapId=store.maps[0].id;
+  save();closeModal();drawMyPlaces();renderMyMaps();toast("削除しました");
+ };
+}
+function encodeData(obj){
+ const bytes=new TextEncoder().encode(JSON.stringify(obj));let bin="";
+ bytes.forEach(b=>bin+=String.fromCharCode(b));
+ return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeData(s){
+ s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";
+ const bin=atob(s);return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));
+}
+function shareMapModal(){
+ const m=activeMap();
+ const slim=Object.assign({},m,{places:m.places.map(p=>{const c=Object.assign({},p);delete c.photo;delete c.tags;return c})});
+ const link=location.origin+location.pathname+"#map="+encodeData({v:1,map:slim});
+ openModal(`<h2>「${esc(m.name)}」を共有</h2>
+  <p class="sub">リンクを開いた人は、この地図を自分のSURGE MAPに取り込んで見たり編集したりできます。場所${m.places.length}件・図形${(m.shapes||[]).length}件が含まれます。${link.length>60000?"<br><b>データが大きいためリンクが長くなっています。</b>書き出しファイルで渡す方が確実です。":""}</p>
+  <div style="display:flex;gap:8px;margin-bottom:14px">
+   <input readonly value="${esc(link)}" id="shareMapUrl" style="flex:1;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;background:var(--bg);min-width:0">
+   <button class="btn primary" id="copyMapLink">コピー</button>
+  </div>
+  <div class="action-row">
+   <button class="btn ghost" id="nativeShareMap">アプリで共有</button>
+   <button class="btn ghost" onclick="closeModal()">閉じる</button>
+  </div>`);
+ $("#copyMapLink").onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("共有リンクをコピーしました")}catch(e){$("#shareMapUrl").select();document.execCommand("copy");toast("共有リンクをコピーしました")}};
+ $("#nativeShareMap").onclick=async()=>{if(navigator.share){try{await navigator.share({title:m.name,text:"SURGE MAPの地図です",url:link})}catch(e){}}else toast("リンクをコピーして送ってください")};
+}
+function downloadFile(name,content,type){
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type:type||"text/plain"}));
+ a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function exportModal(){
+ const m=activeMap();
+ openModal(`<h2>「${esc(m.name)}」を書き出す</h2>
+  <p class="sub">形式を選んでください。</p>
+  <div style="display:grid;gap:9px">
+   <button class="place-card" data-export="geojson" style="margin:0"><span class="pin-ic" style="background:#0e7c6b">🌐</span><span><b>GeoJSON</b><span>地図ソフトや開発で使える標準形式</span></span></button>
+   <button class="place-card" data-export="csv" style="margin:0"><span class="pin-ic" style="background:#2470c9">表</span><span><b>CSV</b><span>表計算ソフトで開ける一覧</span></span></button>
+   <button class="place-card" data-export="kml" style="margin:0"><span class="pin-ic" style="background:#e8930c">📌</span><span><b>KML</b><span>Googleマイマップなどへ取り込める形式</span></span></button>
+   <button class="place-card" data-export="json" style="margin:0"><span class="pin-ic" style="background:#5b4bd6">⬇</span><span><b>SURGE MAP形式（JSON）</b><span>図形も含めてそのまま復元できます</span></span></button>
+  </div>
+  <p style="margin-top:16px"><button class="btn ghost" onclick="closeModal()">閉じる</button></p>`);
+ $$("[data-export]").forEach(b=>b.onclick=()=>{
+  const kind=b.dataset.export;
+  if(kind==="json")downloadFile(m.name+".surge-map.json",JSON.stringify(m,null,2),"application/json");
+  else if(kind==="geojson"){
+   const fc={type:"FeatureCollection",features:m.places.map(p=>({type:"Feature",
+    geometry:{type:"Point",coordinates:[p.lng,p.lat]},
+    properties:{name:p.name,description:p.memo||"",category:p.cat||"",address:p.address||"",visited:!!p.visited,rating:p.rating||0}}))};
+   downloadFile(m.name+".geojson",JSON.stringify(fc,null,2),"application/geo+json");
+  }
+  else if(kind==="csv"){
+   const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+   const rows=[["名前","緯度","経度","カテゴリ","住所","メモ","行った","評価"].join(",")]
+    .concat(m.places.map(p=>[p.name,p.lat,p.lng,p.cat||"",p.address||"",p.memo||"",p.visited?"はい":"",p.rating||""].map(q).join(",")));
+   downloadFile(m.name+".csv","\uFEFF"+rows.join("\n"),"text/csv");
+  }
+  else{
+   const kml=`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${esc(m.name)}</name>\n`+
+    m.places.map(p=>`<Placemark><name>${esc(p.name)}</name><description>${esc(p.memo||p.address||"")}</description><Point><coordinates>${p.lng},${p.lat},0</coordinates></Point></Placemark>`).join("\n")+
+    `\n</Document></kml>`;
+   downloadFile(m.name+".kml",kml,"application/vnd.google-earth.kml+xml");
+  }
+  closeModal();toast("書き出しました");
+ });
+}
+let fileHandler=null;
+function pickFile(accept,handler){const inp=$("#fileInput");inp.accept=accept;inp.value="";fileHandler=handler;inp.click()}
+$("#fileInput").addEventListener("change",e=>{const f=e.target.files[0];if(f&&fileHandler)fileHandler(f);fileHandler=null});
+function importFile(){
+ pickFile(".json,.geojson,.csv,application/json,text/csv",file=>file.text().then(txt=>{
+  try{
+   let nm=null;
+   if(file.name.toLowerCase().endsWith(".csv")){
+    const lines=txt.replace(/^\uFEFF/,"").split(/\r?\n/).filter(Boolean);
+    const head=lines[0].split(",");
+    const idx=n=>head.findIndex(h=>h.replace(/"/g,"").trim()===n);
+    const places=lines.slice(1).map(line=>{
+     const cols=line.match(/("([^"]|"")*"|[^,]*)/g).filter((_,i,a)=>i<a.length).map(c=>c.replace(/^"|"$/g,"").replace(/""/g,'"'));
+     return{id:uid(),name:cols[idx("名前")]||"場所",lat:+cols[idx("緯度")],lng:+cols[idx("経度")],
+      cat:cols[idx("カテゴリ")]||"",address:cols[idx("住所")]||"",memo:cols[idx("メモ")]||"",
+      icon:"📍",color:"#0e7c6b",visited:false,tagsList:[]};
+    }).filter(p=>isFinite(p.lat)&&isFinite(p.lng));
+    nm={id:uid(),name:file.name.replace(/\.csv$/i,""),color:"#2470c9",desc:"CSVから読み込み",places,shapes:[]};
+   }else{
+    const data=JSON.parse(txt);
+    if(data.type==="FeatureCollection"){
+     nm={id:uid(),name:file.name.replace(/\.(geo)?json$/i,""),color:"#0e7c6b",desc:"GeoJSONから読み込み",shapes:[],
+      places:data.features.filter(f=>f.geometry&&f.geometry.type==="Point").map(f=>({
+       id:uid(),name:(f.properties&&f.properties.name)||"場所",
+       lng:f.geometry.coordinates[0],lat:f.geometry.coordinates[1],
+       memo:(f.properties&&f.properties.description)||"",cat:(f.properties&&f.properties.category)||"",
+       address:(f.properties&&f.properties.address)||"",icon:"📍",color:"#0e7c6b",visited:false,tagsList:[]}))};
+    }else if(data.places){
+     nm=Object.assign({},data,{id:uid()});
+     nm.places=(nm.places||[]).map(p=>Object.assign({id:uid()},p));
+     nm.shapes=nm.shapes||[];
+    }
+   }
+   if(!nm)throw 0;
+   store.maps.unshift(nm);store.activeMapId=nm.id;save();drawMyPlaces();renderMyMaps();
+   toast("「"+nm.name+"」を読み込みました（"+nm.places.length+"件）");
+  }catch(e){toast("読み込めないファイルでした")}
+ }));
+}
+
+/* ---------- measure / draw ---------- */
+function setTool(t){
+ tool=tool===t?null:t;toolPoints=[];drawLayer.clearLayers();
+ $("#measureBtn").classList.toggle("on",tool==="measure");
+ $("#drawBtn").classList.toggle("on",!!tool&&tool!=="measure");
+ if(tool==="measure")toast("地図をタップして距離を測ります。もう一度ボタンで終了");
+}
+$("#measureBtn").onclick=()=>setTool("measure");
+$("#drawBtn").onclick=()=>{
+ openModal(`<h2>線・エリアを描く</h2>
+  <p class="sub">描いたものは「${esc(activeMap().name)}」に保存されます。地図をタップして点を置いていきます。</p>
+  <div style="display:grid;gap:9px">
+   <button class="place-card" data-draw="line" style="margin:0"><span class="pin-ic" style="background:#2470c9">〰️</span><span><b>線・ルートを描く</b><span>散歩コースや移動経路に</span></span></button>
+   <button class="place-card" data-draw="polygon" style="margin:0"><span class="pin-ic" style="background:#0e7c6b">⬠</span><span><b>エリアを描く</b><span>担当範囲や行動範囲に</span></span></button>
+   <button class="place-card" data-draw="circle" style="margin:0"><span class="pin-ic" style="background:#e0527a">⭕</span><span><b>円を描く</b><span>中心と半径で範囲表示</span></span></button>
+  </div>
+  <p style="margin-top:16px"><button class="btn ghost" onclick="closeModal()">閉じる</button></p>`);
+ $$("[data-draw]").forEach(b=>b.onclick=()=>{closeModal();setTool(b.dataset.draw);
+  toast(b.dataset.draw==="circle"?"中心をタップして、次に円の端をタップ":"点を置いて、最後に右上の✏️で完了")});
+};
+function toolClick(latlng){
+ toolPoints.push({lat:latlng.lat,lng:latlng.lng});
+ drawLayer.clearLayers();
+ toolPoints.forEach(p=>L.circleMarker([p.lat,p.lng],{radius:6,color:"#2470c9",fillColor:"#fff",fillOpacity:1,weight:3}).addTo(drawLayer));
+ if(tool==="measure"||tool==="line"){
+  if(toolPoints.length>1)L.polyline(toolPoints.map(p=>[p.lat,p.lng]),{color:"#2470c9",weight:4,dashArray:tool==="measure"?"8 8":null}).addTo(drawLayer);
+  let total=0;for(let i=1;i<toolPoints.length;i++)total+=haversine(toolPoints[i-1],toolPoints[i]);
+  if(tool==="measure"&&toolPoints.length>1)toast("距離："+fmtDist(total));
+  if(tool==="line"&&toolPoints.length>1)finishShapeHint(total);
+ }else if(tool==="polygon"){
+  if(toolPoints.length>2)L.polygon(toolPoints.map(p=>[p.lat,p.lng]),{color:"#0e7c6b",weight:3,fillOpacity:.15}).addTo(drawLayer);
+  else if(toolPoints.length>1)L.polyline(toolPoints.map(p=>[p.lat,p.lng]),{color:"#0e7c6b",weight:3}).addTo(drawLayer);
+  if(toolPoints.length>2)finishShapeHint(null);
+ }else if(tool==="circle"&&toolPoints.length===2){
+  const radius=haversine(toolPoints[0],toolPoints[1]);
+  finishShape({kind:"circle",center:[toolPoints[0].lat,toolPoints[0].lng],radius});
+ }
+}
+function finishShapeHint(total){
+ openModal(`<h2>描画を保存しますか？</h2>
+  <p class="sub">${total?"長さ："+fmtDist(total)+"<br>":""}「${esc(activeMap().name)}」に保存します。続けて点を置くこともできます。</p>
+  <div class="field"><label>名前</label><input id="shapeName" placeholder="例：散歩コース"></div>
+  <div class="action-row">
+   <button class="btn primary" id="saveShape">保存する</button>
+   <button class="btn ghost" onclick="closeModal()">続けて描く</button>
+   <button class="btn ghost" id="cancelShape">やめる</button>
+  </div>`);
+ $("#saveShape").onclick=()=>{
+  finishShape({kind:tool,points:toolPoints.map(p=>[p.lat,p.lng]),length:total||0,name:$("#shapeName").value.trim()});
+  closeModal();
+ };
+ $("#cancelShape").onclick=()=>{closeModal();setTool(tool);drawLayer.clearLayers();toolPoints=[]};
+}
+function finishShape(shape){
+ shape.id=uid();shape.color=activeMap().color;
+ if(!shape.name)shape.name=shape.kind==="circle"?"円のエリア":shape.kind==="polygon"?"エリア":"線";
+ activeMap().shapes=activeMap().shapes||[];
+ activeMap().shapes.unshift(shape);save();
+ tool=null;toolPoints=[];drawLayer.clearLayers();
+ $("#measureBtn").classList.remove("on");$("#drawBtn").classList.remove("on");
+ drawMyPlaces();toast("「"+activeMap().name+"」に保存しました");
+ if(tab==="mymaps")renderMyMaps();
+}
+/* ---------- route / navigation ---------- */
+const ROUTE_SERVERS={car:"https://routing.openstreetmap.de/routed-car",foot:"https://routing.openstreetmap.de/routed-foot",bike:"https://routing.openstreetmap.de/routed-bike"};
+function renderRoute(){
+ $("#panelBody").innerHTML=`
+  <h2>ルート案内</h2>
+  <p class="sub">車・徒歩・自転車で、所要時間と曲がる場所まで案内します。</p>
+  <div class="field"><label>出発地</label>
+   <div style="display:flex;gap:8px">
+    <input id="fromInput" placeholder="出発地を検索" value="${esc(routeFrom?routeFrom.name:"")}" style="flex:1">
+    <button class="btn soft" id="fromMe">現在地</button>
+   </div><div id="fromSuggest"></div></div>
+  <div style="text-align:center;margin:-4px 0 8px"><button class="btn small ghost" id="swapRoute">⇅ 入れ替え</button></div>
+  <div class="field"><label>目的地</label>
+   <input id="toInput" placeholder="目的地を検索" value="${esc(routeTo?routeTo.name:"")}">
+   <div id="toSuggest"></div></div>
+  <div class="seg" id="modeSeg" style="margin-bottom:14px">
+   <button data-mode="car" class="${routeMode==="car"?"on":""}">🚗 車</button>
+   <button data-mode="foot" class="${routeMode==="foot"?"on":""}">🚶 徒歩</button>
+   <button data-mode="bike" class="${routeMode==="bike"?"on":""}">🚲 自転車</button>
+  </div>
+  <button class="btn primary" id="calcBtn" style="width:100%;padding:14px">ルートを検索</button>
+  <div id="routeResult" style="margin-top:16px">${routes.length?routeResultHTML():""}</div>`;
+ const bindSuggest=(inputId,boxId,setter)=>{
+  let timer=null;
+  $(inputId).addEventListener("input",e=>{
+   clearTimeout(timer);const q=e.target.value.trim();
+   if(q.length<2){$(boxId).innerHTML="";return}
+   timer=setTimeout(async()=>{
+    try{
+     const results=(await nominatim({q,limit:6,countrycodes:"jp"})).map(toPlace);
+     $(boxId).innerHTML=results.map((p,i)=>`<button class="place-card" data-rs="${i}" style="margin-top:8px">
+       <span class="pin-ic" style="background:${p.color}">${p.icon}</span>
+       <span style="flex:1;min-width:0"><b>${esc(p.name)}</b><span>${esc(p.address)}</span></span></button>`).join("");
+     $$(boxId+" [data-rs]").forEach(b=>b.onclick=()=>{const p=results[+b.dataset.rs];
+       setter({name:p.name,lat:p.lat,lng:p.lng});$(inputId).value=p.name;$(boxId).innerHTML="";
+       if(routeFrom&&routeTo)calcRoute()});
+    }catch(err){}
+   },650);
+  });
+ };
+ bindSuggest("#fromInput","#fromSuggest",v=>routeFrom=v);
+ bindSuggest("#toInput","#toSuggest",v=>routeTo=v);
+ $("#fromMe").onclick=()=>{
+  if(me){routeFrom={name:"現在地",lat:me.lat,lng:me.lng};$("#fromInput").value="現在地";if(routeTo)calcRoute()}
+  else{locate(true);toast("現在地を取得してから、もう一度どうぞ")}
+ };
+ $("#swapRoute").onclick=()=>{[routeFrom,routeTo]=[routeTo,routeFrom];routes=[];renderRoute();if(routeFrom&&routeTo)calcRoute()};
+ $$("#modeSeg button").forEach(b=>b.onclick=()=>{routeMode=b.dataset.mode;renderRoute();if(routeFrom&&routeTo)calcRoute()});
+ $("#calcBtn").onclick=calcRoute;
+ bindRouteResult();
+}
+function maneuverText(step){
+ const m=step.maneuver||{};const road=step.name?"「"+step.name+"」":"";
+ const mod={left:"左折",right:"右折","slight left":"やや左へ","slight right":"やや右へ","sharp left":"大きく左折","sharp right":"大きく右折",straight:"直進",uturn:"Uターン"};
+ if(m.type==="depart")return "出発"+(road?"して"+road+"へ":"");
+ if(m.type==="arrive")return "目的地に到着";
+ if(m.type==="roundabout"||m.type==="rotary")return "ロータリーを"+(m.exit?m.exit+"番目の出口へ":"進む");
+ if(m.type==="merge")return road+"に合流";
+ if(m.type==="fork")return (mod[m.modifier]||"分岐を進む")+(road?"（"+road+"）":"");
+ if(m.type==="end of road")return (mod[m.modifier]||"進む")+(road?"して"+road+"へ":"");
+ if(m.type==="new name")return road?road+"に入る":"道なりに進む";
+ if(m.type==="continue")return road?road+"を直進":"直進";
+ return (mod[m.modifier]||"進む")+(road?"して"+road+"へ":"");
+}
+function maneuverIcon(step){
+ const m=step.maneuver||{};
+ if(m.type==="depart")return"🚩";if(m.type==="arrive")return"🏁";
+ if(m.modifier&&m.modifier.includes("left"))return"↩️";
+ if(m.modifier&&m.modifier.includes("right"))return"↪️";
+ if(m.type==="roundabout"||m.type==="rotary")return"🔄";
+ return"⬆️";
+}
+async function calcRoute(){
+ if(!routeFrom||!routeTo){toast("出発地と目的地を選んでください");return}
+ const box=$("#routeResult");
+ if(box)box.innerHTML=`<div class="loading"><span class="spinner"></span>ルートを探しています…</div>`;
+ try{
+  const url=`${ROUTE_SERVERS[routeMode]}/route/v1/driving/${routeFrom.lng},${routeFrom.lat};${routeTo.lng},${routeTo.lat}?overview=full&geometries=geojson&steps=true&alternatives=true`;
+  const res=await fetch(url);const data=await res.json();
+  if(data.code!=="Ok"||!data.routes.length)throw new Error("no route");
+  routes=data.routes;routeIndex=0;
+  drawRoute();
+  if(box){box.innerHTML=routeResultHTML();bindRouteResult()}
+ }catch(e){
+  routes=[];routeLayer.clearLayers();
+  if(box)box.innerHTML=`<div class="empty">ルートが見つかりませんでした。<br>場所を変えてもう一度どうぞ。</div>`;
+ }
+}
+function drawRoute(){
+ routeLayer.clearLayers();
+ routes.forEach((r,i)=>{
+  const coords=r.geometry.coordinates.map(c=>[c[1],c[0]]);
+  L.polyline(coords,{color:i===routeIndex?"#2470c9":"#9aa3ad",weight:i===routeIndex?7:5,opacity:i===routeIndex?.92:.55})
+   .addTo(routeLayer).on("click",()=>{routeIndex=i;drawRoute();const box=$("#routeResult");if(box){box.innerHTML=routeResultHTML();bindRouteResult()}});
+ });
+ const r=routes[routeIndex];
+ if(r)map.fitBounds(L.latLngBounds(r.geometry.coordinates.map(c=>[c[1],c[0]])).pad(.14));
+ L.marker([routeFrom.lat,routeFrom.lng],{icon:pinIcon("🚩","#0e7c6b",38)}).addTo(routeLayer);
+ L.marker([routeTo.lat,routeTo.lng],{icon:pinIcon("🏁","#d63a2f",38)}).addTo(routeLayer);
+}
+function routeResultHTML(){
+ const r=routes[routeIndex];if(!r)return"";
+ const modeLabel=routeMode==="car"?"🚗 車":routeMode==="foot"?"🚶 徒歩":"🚲 自転車";
+ const steps=(r.legs[0]&&r.legs[0].steps)||[];
+ return `
+  ${routes.map((rt,i)=>`
+   <button class="route-card ${i===routeIndex?"on":""}" data-route="${i}">
+    <b>${fmtTime(rt.duration)}</b>　${fmtDist(rt.distance)}
+    <span>${modeLabel}${i===0?" ・ おすすめ":" ・ 別ルート"}${rt.legs[0]&&rt.legs[0].summary?" ・ "+esc(rt.legs[0].summary):""}</span>
+   </button>`).join("")}
+  <div class="action-row">
+   <button class="btn primary" id="startNav">🧭 案内を開始</button>
+   <button class="btn ghost" id="saveRoutePlace">目的地を保存</button>
+  </div>
+  <h3>進み方</h3>
+  ${steps.map(s=>`<div class="step"><span class="ic">${maneuverIcon(s)}</span>
+    <span><b>${esc(maneuverText(s))}</b><span>${s.distance?fmtDist(s.distance)+"進む":""}${s.duration?" ・ 約"+fmtTime(s.duration):""}</span></span></div>`).join("")}
+  <p class="sub" style="margin-top:12px">ルートはOpenStreetMapの道路データで計算しています。交通規制や渋滞は反映されません。運転中は画面を操作しないでください。</p>`;
+}
+function bindRouteResult(){
+ $$("[data-route]").forEach(b=>b.onclick=()=>{routeIndex=+b.dataset.route;drawRoute();
+  const box=$("#routeResult");box.innerHTML=routeResultHTML();bindRouteResult()});
+ const nav=$("#startNav");if(nav)nav.onclick=startNav;
+ const saveBtn=$("#saveRoutePlace");
+ if(saveBtn)saveBtn.onclick=()=>savePlaceModal({id:uid(),name:routeTo.name,lat:routeTo.lat,lng:routeTo.lng,icon:"🏁",color:"#d63a2f",type:"",address:"",tags:{}});
+}
+function startNav(){
+ const r=routes[routeIndex];if(!r)return;
+ navSteps=(r.legs[0]&&r.legs[0].steps)||[];
+ navStepIdx=0;lastSpoken=-1;
+ $("#navBanner").classList.add("open");
+ updateNavBanner(null);
+ if(!navigator.geolocation){toast("現在地を使えないため、案内だけ表示します");return}
+ toast("案内を開始しました");
+ navWatch=navigator.geolocation.watchPosition(pos=>{
+  setMe(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy);
+  map.panTo([me.lat,me.lng]);
+  updateNavBanner(me);
+ },()=>toast("現在地を取得できません"),{enableHighAccuracy:true,maximumAge:3000,timeout:15000});
+}
+function updateNavBanner(pos){
+ const r=routes[routeIndex];if(!r)return;
+ // 次の曲がり角までの距離をざっくり計算
+ let remainDist=r.distance,remainTime=r.duration;
+ if(pos&&navSteps.length){
+  // 現在位置に最も近いステップ終点を探す
+  let best=navStepIdx,bestD=Infinity;
+  navSteps.forEach((s,i)=>{
+   const loc=s.maneuver&&s.maneuver.location;
+   if(!loc)return;
+   const d=haversine(pos,{lat:loc[1],lng:loc[0]});
+   if(d<bestD){bestD=d;best=i}
+  });
+  navStepIdx=Math.max(navStepIdx,Math.min(best,navSteps.length-1));
+  remainDist=navSteps.slice(navStepIdx).reduce((a,s)=>a+(s.distance||0),0);
+  remainTime=navSteps.slice(navStepIdx).reduce((a,s)=>a+(s.duration||0),0);
+ }
+ const step=navSteps[Math.min(navStepIdx+ (pos?1:0),navSteps.length-1)]||navSteps[navSteps.length-1];
+ const nextDist=pos&&step&&step.maneuver?haversine(pos,{lat:step.maneuver.location[1],lng:step.maneuver.location[0]}):null;
+ $("#navDist").textContent=nextDist!=null?fmtDist(nextDist)+"先":"案内中";
+ $("#navNext").textContent=step?maneuverIcon(step)+" "+maneuverText(step):"目的地へ";
+ $("#navRemain").textContent="残り "+fmtDist(remainDist)+" ・ 約"+fmtTime(remainTime)+" ・ 目的地："+routeTo.name;
+ if(voiceOn&&step&&lastSpoken!==navStepIdx&&(nextDist==null||nextDist<260)){
+  lastSpoken=navStepIdx;
+  speak((nextDist!=null&&nextDist>40?fmtDist(nextDist)+"先、":"")+maneuverText(step));
+ }
+ if(pos&&haversine(pos,routeTo)<45){speak("目的地に到着しました");toast("目的地に到着しました 🎉");endNav()}
+}
+function speak(text){
+ try{const u=new SpeechSynthesisUtterance(text);u.lang="ja-JP";u.rate=1.02;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+}
+function endNav(){
+ if(navWatch!=null)navigator.geolocation.clearWatch(navWatch);
+ navWatch=null;$("#navBanner").classList.remove("open");
+ try{speechSynthesis.cancel()}catch(e){}
+}
+$("#navEnd").onclick=()=>{endNav();toast("案内を終了しました")};
+$("#voiceBtn").onclick=()=>{voiceOn=!voiceOn;$("#voiceBtn").textContent=voiceOn?"🔊 音声案内 ON":"🔇 音声案内 OFF";if(!voiceOn)try{speechSynthesis.cancel()}catch(e){}};
+
+/* ---------- init ---------- */
+(function init(){
+ drawMyPlaces();
+ renderExplore();
+ save();
+ const params=new URLSearchParams(location.search);
+ if(params.get("lat")&&params.get("lng")){
+  const p={id:uid(),name:params.get("name")||"共有された場所",lat:+params.get("lat"),lng:+params.get("lng"),
+   icon:"📍",color:"#e0527a",type:"",address:"",tags:{}};
+  showDetail(p,true);
+  reverseGeocode(p.lat,p.lng).then(r=>{const rp=toPlace(r);rp.name=p.name;rp.lat=p.lat;rp.lng=p.lng;showDetail(rp,false)}).catch(()=>{});
+ }
+ const m=location.hash.match(/#map=([A-Za-z0-9\-_]+)/);
+ if(m){
+  try{
+   const data=decodeData(m[1]);
+   if(!data.map||!data.map.places)throw 0;
+   const nm=Object.assign({},data.map,{id:uid()});
+   nm.places=nm.places.map(p=>Object.assign({id:uid(),tagsList:[]},p));
+   nm.shapes=nm.shapes||[];
+   store.maps.unshift(nm);store.activeMapId=nm.id;save();drawMyPlaces();
+   history.replaceState(null,"",location.pathname);
+   switchTab("mymaps");
+   if(nm.places.length)map.fitBounds(L.latLngBounds(nm.places.map(p=>[p.lat,p.lng])).pad(.18));
+   toast("共有された地図「"+nm.name+"」を取り込みました");
+  }catch(e){toast("共有リンクを読み込めませんでした")}
+ }
+ setTimeout(()=>map.invalidateSize(),120);
+})();
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+</script>
+</body>
+</html>
+
+
+
+
