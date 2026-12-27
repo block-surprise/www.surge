@@ -28,7 +28,7 @@ a{color:var(--accent2);text-decoration:none}
 .leaflet-control-attribution{font-size:10px!important;background:rgba(255,255,255,.82)!important}
 html.dark .leaflet-control-attribution{background:rgba(20,20,26,.82)!important;color:#bbb!important}
 html.dark .leaflet-control-attribution a{color:#9fc7ff!important}
-.top-ui{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;z-index:500;pointer-events:none}
+.top-ui{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;z-index:850;pointer-events:none}
 .search-shell{pointer-events:auto;max-width:560px;background:var(--card);border-radius:999px;box-shadow:var(--shadow);display:flex;align-items:center;padding:6px 6px 6px 18px;gap:8px}
 .logo{font-weight:900;letter-spacing:.05em;white-space:nowrap;font-size:16px}
 .logo b{color:var(--accent)}
@@ -428,7 +428,7 @@ $("#themeBtn").onclick=()=>applyTheme(!document.documentElement.classList.contai
 applyTheme(localStorage.getItem("surge_map_theme")==="dark"||(!localStorage.getItem("surge_map_theme")&&matchMedia("(prefers-color-scheme: dark)").matches));
 let panelH=52;
 function applyPanelH(h){
- panelH=Math.max(16,Math.min(88,h));
+ panelH=Math.max(11,Math.min(88,h));
  document.documentElement.style.setProperty("--panelH",panelH+"dvh");
  document.body.classList.toggle("panel-full",panelH>76);
 }
@@ -454,10 +454,10 @@ applyPanelH(52);
    if(!dragging)return;dragging=false;panel.classList.remove("dragging");
    if(moved){
     suppressClick=true;setTimeout(()=>suppressClick=false,250);
-    const snaps=[22,52,84];
+    const snaps=[13,34,52,84];
     applyPanelH(snaps.reduce((a,b)=>Math.abs(b-panelH)<Math.abs(a-panelH)?b:a));
    }else if(e.currentTarget.id==="panelHandle"){
-    applyPanelH(panelH>60?30:panelH>40?84:52);
+    applyPanelH(panelH>60?13:panelH>40?84:panelH>24?52:34);
    }
    setTimeout(()=>map.invalidateSize(),300);
   };
@@ -526,9 +526,24 @@ let searchTimer=null;
 $("#searchInput").addEventListener("input",e=>{
  clearTimeout(searchTimer);
  const q=e.target.value.trim();
- if(q.length<2){$("#suggest").classList.remove("open");return}
- searchTimer=setTimeout(()=>doSearch(q,true),650);
+ if(!q){showSearchHome();return}
+ searchTimer=setTimeout(()=>doSearch(q,true),320);
 });
+$("#searchInput").addEventListener("focus",e=>{
+ if(!e.target.value.trim())showSearchHome();
+});
+function showSearchHome(){
+ const box=$("#suggest");
+ const recents=(store.recents||[]).slice(0,6);
+ box.innerHTML=
+  (recents.length?`<div style="padding:12px 16px 4px;color:var(--muted);font-size:12px;font-weight:900">最近の検索</div>`+
+   recents.map(r=>`<button data-recent-suggest="${esc(r)}"><span class="ic">${icon("clock",19)}</span><span><b>${esc(r)}</b></span></button>`).join(""):"")+
+  `<div style="padding:12px 16px 4px;color:var(--muted);font-size:12px;font-weight:900">カテゴリから探す</div>`+
+  CATEGORIES.slice(0,8).map(c=>`<button data-cat-suggest="${c.id}"><span class="ic">${icon(c.icon,19)}</span><span><b>周辺の${c.label}</b></span></button>`).join("");
+ box.classList.add("open");
+ $$("[data-recent-suggest]").forEach(b=>b.onclick=()=>{$("#searchInput").value=b.dataset.recentSuggest;doSearch(b.dataset.recentSuggest,false)});
+ $$("[data-cat-suggest]").forEach(b=>b.onclick=()=>{box.classList.remove("open");searchCategory(CATEGORIES.find(c=>c.id===b.dataset.catSuggest))});
+}
 $("#searchInput").addEventListener("keydown",e=>{if(e.key==="Enter")doSearch(e.target.value.trim(),false)});
 $("#searchBtn").onclick=()=>doSearch($("#searchInput").value.trim(),false);
 document.addEventListener("click",e=>{if(!e.target.closest(".top-ui"))$("#suggest").classList.remove("open")});
@@ -568,18 +583,26 @@ function overpassPlace(e){
 function searchRadius(){
  const b=map.getBounds(),c=map.getCenter();
  const d=haversine({lat:c.lat,lng:c.lng},{lat:b.getNorth(),lng:b.getEast()});
- return Math.round(Math.max(1200,Math.min(8000,d)));
+ return Math.round(Math.max(1500,Math.min(12000,d)));
+}
+function kanaVariants(q){
+ const toKata=q.replace(/[\u3041-\u3096]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60));
+ const toHira=q.replace(/[\u30a1-\u30f6]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0x60));
+ return [...new Set([q,toKata,toHira])].filter(Boolean);
 }
 async function overpassByName(q){
- const c=me||map.getCenter();const r=searchRadius();
- const escQ=q.replace(/["\\]/g,"");
- const query=`[out:json][timeout:25];nwr["name"~"${escQ}",i](around:${r},${c.lat},${c.lng});out center tags 60;`;
+ const c=me||map.getCenter();const r=Math.max(searchRadius(),3000);
+ const pats=kanaVariants(q).map(v=>v.replace(/["\\.^$*+?()\[\]{}|]/g,"")).filter(Boolean);
+ if(!pats.length)return[];
+ const regex=pats.join("|");
+ const around=`(around:${r},${c.lat},${c.lng})`;
+ const query=`[out:json][timeout:25];(nwr["name"~"${regex}",i]${around};nwr["name:ja"~"${regex}",i]${around};nwr["brand"~"${regex}",i]${around};nwr["operator"~"${regex}",i]${around};nwr["alt_name"~"${regex}",i]${around};);out center tags 120;`;
  const els=await overpass(query);
  return els.map(overpassPlace);
 }
 async function overpassByCategory(cat){
  const c=me||map.getCenter();const r=searchRadius();
- const query=`[out:json][timeout:25];nwr${cat.ov}(around:${r},${c.lat},${c.lng});out center tags 80;`;
+ const query=`[out:json][timeout:25];nwr${cat.ov}(around:${Math.max(r,2000)},${c.lat},${c.lng});out center tags 200;`;
  const els=await overpass(query);
  return els.map(overpassPlace).map(p=>Object.assign(p,{icon:cat.icon,color:cat.color}));
 }
@@ -712,6 +735,7 @@ function renderExplore(){
    <button class="btn primary" id="goHome">${icon("home",16)} 自宅へ</button>
    <button class="btn blue" id="goWork">${icon("briefcase",16)} 職場・学校へ</button>
    <button class="btn ghost" id="areaInfo">この場所の情報</button>
+   <button class="btn ghost" id="nearbyAll">周辺の場所を全部表示</button>
   </div>`;
  if(store.recents&&store.recents.length){
   html+=`<h3>最近の検索</h3><div style="display:flex;gap:7px;flex-wrap:wrap">${store.recents.map(r=>`<button class="chip" data-recent="${esc(r)}" style="box-shadow:none;border:1px solid var(--line)">${esc(r)}</button>`).join("")}</div>`;
@@ -736,7 +760,22 @@ function renderExplore(){
  $("#goHome").onclick=()=>goSaved("home","自宅");
  $("#goWork").onclick=()=>goSaved("work","職場・学校");
  $("#areaInfo").onclick=()=>showAreaInfo();
+ $("#nearbyAll").onclick=()=>loadNearbyAll();
  const sm=$("#startMyMap");if(sm)sm.onclick=()=>switchTab("mymaps");
+}
+async function loadNearbyAll(){
+ const c=map.getCenter();const r=Math.min(searchRadius(),2500);
+ toast("周辺の登録場所を集めています…");
+ const around=`(around:${r},${c.lat},${c.lng})`;
+ const query=`[out:json][timeout:25];(nwr["amenity"]["name"]${around};nwr["shop"]["name"]${around};nwr["tourism"]["name"]${around};nwr["leisure"]["name"]${around};nwr["office"]["name"]${around};nwr["railway"="station"]${around};);out center tags 250;`;
+ const els=await overpass(query).catch(()=>[]);
+ const center=me||c;
+ searchResults=dedupePlaces(els.map(overpassPlace))
+  .sort((a,b)=>haversine(center,a)-haversine(center,b));
+ searchQuery="周辺の場所";poiCategory=null;poiResults=[];
+ $$("#catChips .chip").forEach(x=>x.classList.remove("on"));
+ drawSearchPins();renderExplore();
+ toast(searchResults.length?searchResults.length+"件の場所を表示しました":"周辺に登録場所が見つかりませんでした");
 }
 function goSaved(key,label){
  if(store[key]){routeTo=store[key];routeFrom=me?{name:"現在地",lat:me.lat,lng:me.lng}:null;switchTab("route");if(routeFrom)calcRoute()}
@@ -1256,7 +1295,7 @@ function renderRoute(){
        setter({name:p.name,lat:p.lat,lng:p.lng});$(inputId).value=p.name;$(boxId).innerHTML="";
        if(routeFrom&&routeTo)calcRoute()});
     }catch(err){}
-   },650);
+   },320);
   });
  };
  bindSuggest("#fromInput","#fromSuggest",v=>routeFrom=v);
