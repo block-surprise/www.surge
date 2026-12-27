@@ -590,6 +590,45 @@ function kanaVariants(q){
  const toHira=q.replace(/[\u30a1-\u30f6]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0x60));
  return [...new Set([q,toKata,toHira])].filter(Boolean);
 }
+function yahooAppId(){return localStorage.getItem("surge_map_yahoo_appid")||""}
+async function yahooLocal(query){
+ const appid=yahooAppId();if(!appid)return[];
+ const c=me||map.getCenter();
+ const params=new URLSearchParams({appid,output:"json",results:50,lat:c.lat,lon:c.lng,
+  dist:Math.max(1,Math.min(20,searchRadius()/1000)),sort:"dist"});
+ if(query)params.set("query",query);
+ try{
+  const res=await fetch("https://map.yahooapis.jp/search/local/V1/localSearch?"+params);
+  if(!res.ok)return[];
+  const data=await res.json();
+  return (data.Feature||[]).map(f=>{
+   const [lng,lat]=(f.Geometry&&f.Geometry.Coordinates||"").split(",").map(Number);
+   const prop=f.Property||{};
+   const genre=(prop.Genre&&prop.Genre[0]&&prop.Genre[0].Name)||"";
+   return{id:"yahoo-"+(prop.Uid||f.Id||lat+","+lng),name:f.Name||"名称なし",lat,lng,
+    address:prop.Address||"",type:"",cat:genre,icon:iconFor("",genre),color:"#7b2d8b",
+    phone:prop.Tel1||"",url:"",hours:"",tags:{},source:"Yahoo!ローカルサーチ"};
+  }).filter(p=>isFinite(p.lat)&&isFinite(p.lng));
+ }catch(e){return[]}
+}
+function yahooSettingsModal(){
+ openModal(`<h2>Yahoo!の店舗データを使う</h2>
+  <p class="sub">Yahoo!ローカルサーチAPIのClient ID（アプリケーションID）を入れると、全国の店舗・施設データで検索できるようになります。無料で、1日5万回まで使えます。IDはこの端末にだけ保存されます。</p>
+  <div class="field"><label>Client ID</label><input id="yahooIdInput" value="${esc(yahooAppId())}" placeholder="取得したClient IDを貼り付け"></div>
+  <div class="action-row">
+   <button class="btn primary" id="saveYahooId">保存して使う</button>
+   <a class="btn ghost" href="https://developer.yahoo.co.jp/" target="_blank" rel="noopener" style="text-align:center">取得ページを開く</a>
+  </div>
+  <p class="sub">取得方法：Yahoo!デベロッパーネットワークにYahoo! JAPAN IDでログイン →「アプリケーションの登録」→ アプリケーション名を入れて登録 → 表示されるClient IDをコピー。</p>
+  <p class="sub"><a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener">Webサービス by Yahoo! JAPAN</a></p>`);
+ $("#saveYahooId").onclick=()=>{
+  const v=$("#yahooIdInput").value.trim();
+  if(v)localStorage.setItem("surge_map_yahoo_appid",v);
+  else localStorage.removeItem("surge_map_yahoo_appid");
+  closeModal();toast(v?"Yahoo!の店舗データを使う設定にしました":"設定を消しました");
+  if(tab==="explore")renderExplore();
+ };
+}
 async function overpassByName(q){
  const c=me||map.getCenter();const r=Math.max(searchRadius(),3000);
  const pats=kanaVariants(q).map(v=>v.replace(/["\\.^$*+?()\[\]{}|]/g,"")).filter(Boolean);
@@ -643,7 +682,7 @@ async function doSearch(q,suggestOnly){
    if(places.length===1)showDetail(places[0],true);
   }
   // 周辺の登録場所（Overpass）で補完
-  const extra=await overpassByName(q).catch(()=>[]);
+  const extra=dedupePlaces([...await yahooLocal(q),...await overpassByName(q).catch(()=>[])]);
   if(seq!==searchSeq||!extra.length)return;
   const merged=dedupePlaces([...places,...extra]);
   if(merged.length===places.length)return;
@@ -680,7 +719,7 @@ async function searchCategory(cat){
   drawPOI();
   renderExplore();
   // 登録データを直接探して補完（件数が増える）
-  const extra=await overpassByCategory(cat).catch(()=>[]);
+  const extra=dedupePlaces([...(await yahooLocal(cat.label)).map(p=>Object.assign(p,{icon:cat.icon,color:cat.color})),...await overpassByCategory(cat).catch(()=>[])]);
   if(poiCategory!==cat)return;
   if(extra.length){
    const merged=dedupePlaces([...poiResults,...extra])
@@ -736,7 +775,9 @@ function renderExplore(){
    <button class="btn blue" id="goWork">${icon("briefcase",16)} 職場・学校へ</button>
    <button class="btn ghost" id="areaInfo">この場所の情報</button>
    <button class="btn ghost" id="nearbyAll">周辺の場所を全部表示</button>
-  </div>`;
+   <button class="btn ghost" id="yahooSetting">${yahooAppId()?"Yahoo!店舗データ：ON":"Yahoo!の店舗データを使う"}</button>
+  </div>
+  ${yahooAppId()?`<p class="sub"><a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener">Webサービス by Yahoo! JAPAN</a></p>`:""}`;
  if(store.recents&&store.recents.length){
   html+=`<h3>最近の検索</h3><div style="display:flex;gap:7px;flex-wrap:wrap">${store.recents.map(r=>`<button class="chip" data-recent="${esc(r)}" style="box-shadow:none;border:1px solid var(--line)">${esc(r)}</button>`).join("")}</div>`;
  }
@@ -761,6 +802,7 @@ function renderExplore(){
  $("#goWork").onclick=()=>goSaved("work","職場・学校");
  $("#areaInfo").onclick=()=>showAreaInfo();
  $("#nearbyAll").onclick=()=>loadNearbyAll();
+ $("#yahooSetting").onclick=yahooSettingsModal;
  const sm=$("#startMyMap");if(sm)sm.onclick=()=>switchTab("mymaps");
 }
 async function loadNearbyAll(){
@@ -770,7 +812,7 @@ async function loadNearbyAll(){
  const query=`[out:json][timeout:25];(nwr["amenity"]["name"]${around};nwr["shop"]["name"]${around};nwr["tourism"]["name"]${around};nwr["leisure"]["name"]${around};nwr["office"]["name"]${around};nwr["railway"="station"]${around};);out center tags 250;`;
  const els=await overpass(query).catch(()=>[]);
  const center=me||c;
- searchResults=dedupePlaces(els.map(overpassPlace))
+ searchResults=dedupePlaces([...await yahooLocal(""),...els.map(overpassPlace)])
   .sort((a,b)=>haversine(center,a)-haversine(center,b));
  searchQuery="周辺の場所";poiCategory=null;poiResults=[];
  $$("#catChips .chip").forEach(x=>x.classList.remove("on"));
@@ -868,7 +910,7 @@ function renderDetail(){
    <button class="btn ghost" id="dSetHome">${icon("home",16)} 自宅に設定</button>
    <button class="btn ghost" id="dSetWork">${icon("briefcase",16)} 職場に設定</button>
   </div>
-  <p class="sub">場所の情報はOpenStreetMapの登録データです。営業時間や電話番号は、登録がある場合に表示されます。</p>`;
+  <p class="sub">場所の情報は${p.source?esc(p.source):"OpenStreetMapの登録データ"}です。営業時間や電話番号は、登録がある場合に表示されます。</p>`;
  $("#dRoute").onclick=()=>{routeTo={name:p.name,lat:p.lat,lng:p.lng};routeFrom=me?{name:"現在地",lat:me.lat,lng:me.lng}:routeFrom;switchTab("route");if(routeFrom)calcRoute()};
  $("#dSave").onclick=()=>{
   if(savedIn.length){
