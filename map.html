@@ -543,8 +543,8 @@ function composeName(t,fallback){
   }
   if(!area)area=t["addr:city"]||"";
   const rest=name.slice(brand.length).trim().replace(/[0-9０-９]+$/,"");
-  if(area&&!rest.includes(area))name=brand+" "+area+"店";
-  else if(rest)name=brand+" "+rest+"店";
+  if(area&&!rest.includes(area))name=brand+"（"+area+"）";
+  else if(rest)name=brand+"（"+rest+"）";
  }
  return name;
 }
