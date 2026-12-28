@@ -699,7 +699,7 @@ async function overpassByName(q){
 }
 async function overpassByCategory(cat){
  const c=me||map.getCenter();const r=searchRadius();
- const query=`[out:json][timeout:25];nwr${cat.ov}(around:${Math.max(r,2000)},${c.lat},${c.lng});out center tags 200;`;
+ const query=`[out:json][timeout:30];nwr${cat.ov}(around:${Math.min(Math.max(r,3000),9000)},${c.lat},${c.lng});out center tags 500;`;
  const els=await overpass(query);
  return els.map(overpassPlace).map(p=>Object.assign(p,{icon:cat.icon,color:cat.color}));
 }
@@ -770,14 +770,17 @@ async function searchCategory(cat){
   const b=map.getBounds().pad(0.6);
   const viewbox=`${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}`;
   const center=me||map.getCenter();
-  const results=await nominatim({q:cat.q,limit:50,viewbox,bounded:1}).catch(()=>[]);
-  poiResults=dedupePlaces(results.map(toPlace).map(p=>Object.assign(p,{icon:cat.icon,color:cat.color})))
+  const [results,ovResults]=await Promise.all([
+   nominatim({q:cat.q,limit:50,viewbox,bounded:1}).catch(()=>[]),
+   overpassByCategory(cat).catch(()=>[]),
+  ]);
+  poiResults=dedupePlaces([...ovResults,...results.map(toPlace).map(p=>Object.assign(p,{icon:cat.icon,color:cat.color}))])
    .sort((a,b2)=>haversine(center,a)-haversine(center,b2));
   searchResults=[];searchQuery="";
   drawPOI();
   renderExplore();
   // 登録データを直接探して補完（件数が増える）
-  const extra=dedupePlaces([...(await yahooLocal(cat.label)).map(p=>Object.assign(p,{icon:cat.icon,color:cat.color})),...await overpassByCategory(cat).catch(()=>[])]);
+  const extra=dedupePlaces([...(await yahooLocal(cat.label)).map(p=>Object.assign(p,{icon:cat.icon,color:cat.color}))]);
   if(poiCategory!==cat)return;
   if(extra.length){
    const merged=dedupePlaces([...poiResults,...extra])
