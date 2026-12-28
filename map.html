@@ -976,14 +976,14 @@ async function fetchPlacePhoto(p){
    const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(rest.join(":"))}`).then(x=>x.json());
    url=r.thumbnail&&r.thumbnail.source;
   }
-  const photoTypes=["station","attraction","museum","park","castle","viewpoint","place_of_worship","university","library","theatre","cinema","zoo","aquarium","stadium","townhall"];
-  if(!url&&p.name&&(photoTypes.includes(p.type)||["tourism","railway","leisure"].includes(p.category))){
+  const photoTypes=["station","attraction","museum","park","castle","viewpoint","place_of_worship","university","library","theatre","cinema","zoo","aquarium","stadium","townhall","tower","lighthouse","bridge","monument","memorial","artwork","theme_park","beach","peak","waterfall"];
+  if(!url&&p.name&&(photoTypes.includes(p.type)||["tourism","railway","leisure"].includes(p.category)||/(駅|タワー|ツリー|城|寺|神社|公園|博物館|美術館|水族館|動物園|空港|展望台|灯台)$/.test(p.name))){
    const r=await fetch("https://ja.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(p.name)).then(x=>x.ok?x.json():null).catch(()=>null);
    if(r&&r.type==="standard"&&r.thumbnail)url=r.thumbnail.source.replace(/\/\d+px-/,"/900px-");
   }
   if(!url){
    // Wikimedia Commonsの近くで撮られた写真
-   const r=await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&list=geosearch&gsnamespace=6&gslimit=10&gsradius=150&gscoord="+p.lat+"%7C"+p.lng).then(x=>x.ok?x.json():null).catch(()=>null);
+   const r=await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&list=geosearch&gsnamespace=6&gslimit=10&gsradius=400&gscoord="+p.lat+"%7C"+p.lng).then(x=>x.ok?x.json():null).catch(()=>null);
    const hit=r&&r.query&&r.query.geosearch&&r.query.geosearch.find(g=>/\.(jpe?g|png)$/i.test(g.title));
    if(hit)url="https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(hit.title.replace(/^File:/,""))+"?width=900";
   }
