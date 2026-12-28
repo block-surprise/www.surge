@@ -528,6 +528,7 @@ function composeName(t,fallback){
  else if(name&&branch&&!name.includes(branch)&&brand&&name.includes(brand))name=name+" "+branch;
  if(!name)name=t.alt_name||fallback||"名称なし";
  // ブランド名だけ・支店名なしのときは町名を付けて区別できるようにする
+ if(!brand&&name&&!name.includes("店")&&name.length<=24)brand=name;
  if(brand&&name.startsWith(brand)&&!name.includes("店")){
   let area=(t["addr:suburb"]||t["addr:neighbourhood"]||"").replace(/[0-9０-９]+$/,"");
   if(!area&&t._address){
