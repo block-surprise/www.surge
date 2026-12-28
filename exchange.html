@@ -229,7 +229,7 @@ function renderStocks(){
    <div><b>${name}</b><small>${code}${p&&!marketOpen()?`・PTS ${fmt(p.price)}円 ${p.time}`:""}・出来高 ${fmt(q.volume)}</small></div>
    <div><div class="price">${fmt(q.price)}円</div><div class="chg ${cls(q.change)}">${sign(q.change)}${fmt(q.change)}（${sign(q.changePercent)}${fmt(q.changePercent,2)}%）</div></div>
    ${held?`<span class="owned">保有 ${fmt(held.shares)}株</span>`:"<span></span>"}</div>`}).join("")
-  :'<div class="card empty">見つからなかった。</div>';
+  :f?'':'<div class="card empty">見つからなかった。</div>';
  document.querySelectorAll("#stocks [data-code]").forEach(el=>el.onclick=()=>showDetail(el.dataset.code,true));
 }
 function showDetail(code,scroll){
