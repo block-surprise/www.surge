@@ -129,12 +129,13 @@ footer{color:var(--muted);font-size:12px;line-height:1.8;padding:0 4px}
 
  <h2>銘柄を選ぶ</h2>
  <div class="tools">
-  <input id="filter" type="search" placeholder="会社名・コードで検索" aria-label="銘柄検索">
+  <input id="filter" type="search" placeholder="会社名・コードで全銘柄検索（例：不動テトラ、1813）" aria-label="銘柄検索">
   <button class="chip on" data-sort="change" type="button">騰落率順</button>
   <button class="chip" data-sort="volume" type="button">出来高順</button>
   <button class="chip" data-sort="price" type="button">株価順</button>
   <button class="chip" id="refresh" type="button">更新</button>
  </div>
+ <div id="searchResults"></div>
  <div id="stocks"><div class="card empty">株価を読み込んでいます…</div></div>
 
  <h2>取引履歴</h2>
@@ -156,7 +157,7 @@ function saveSim(){localStorage.setItem(KEY,JSON.stringify(sim))}
 const fmt=(n,d=0)=>Number(n||0).toLocaleString("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d});
 const sign=n=>n>0?"+":n<0?"":"±";
 const cls=n=>n>0?"up":n<0?"down":"";
-const nameOf=c=>(STOCKS.find(x=>x[0]===c)||[])[1]||c;
+const dynNames={};const nameOf=c=>(STOCKS.find(x=>x[0]===c)||[])[1]||dynNames[c]||(sim.names&&sim.names[c])||c;
 function priceOf(c){const q=quotes[c+".T"];return q?q.price:null}
 function marketOpen(){const d=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo"}));const day=d.getDay(),m=d.getHours()*60+d.getMinutes();return day>=1&&day<=5&&m>=540&&m<=930}
 function tickClock(){const now=new Date();$("#clock").textContent=now.toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric",weekday:"short",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" JST";
@@ -164,10 +165,11 @@ function tickClock(){const now=new Date();$("#clock").textContent=now.toLocaleSt
  $("#marketStatus").textContent=day===0||day===6?"東証 休場":m<540?"東証 寄り前":m<690?"東証 前場":m<750?"東証 昼休み":m<=930?"東証 後場":"夜間PTS時間";}
 async function load(){
  try{
-  const symbols=STOCKS.map(x=>x[0]+".T").join(",");
+  const codes=[...new Set([...STOCKS.map(x=>x[0]),...Object.keys(sim.holdings)])];
+  const symbols=codes.map(c=>c+".T").join(",");
   const [a,b]=await Promise.all([
    fetch(`${WORKER}/?finance=${encodeURIComponent(symbols)}&range=1d`).then(r=>r.json()),
-   marketOpen()?Promise.resolve({items:{}}):fetch(`${WORKER}/?fin_pts=${STOCKS.map(x=>x[0]).join(",")}`).then(r=>r.json()).catch(()=>({items:{}}))
+   marketOpen()?Promise.resolve({items:{}}):fetch(`${WORKER}/?fin_pts=${codes.join(",")}`).then(r=>r.json()).catch(()=>({items:{}}))
   ]);
   quotes={};(a.items||[]).forEach(q=>quotes[q.symbol]=q);pts=b.items||{};
   renderAll();
@@ -255,6 +257,7 @@ function trade(side){
   if(h.shares<=0)delete sim.holdings[detailCode];
   msg.innerHTML=`<span class="${cls(pl)}">${name}を${fmt(shares)}株売ったよ（${fmt(amount)}円、損益 ${sign(pl)}${fmt(pl)}円）。</span>`;
  }
+ sim.names=sim.names||{};sim.names[detailCode]=name;
  sim.history.unshift({time:new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}),side,name,shares,price});
  sim.history=sim.history.slice(0,100);saveSim();renderAll();
 }
@@ -267,7 +270,31 @@ $("#quickShares").addEventListener("click",e=>{
  else $("#shares").value=v;
  updateAmount();
 });
-$("#filter").addEventListener("input",renderStocks);
+let searchTimer=null,searchSeq=0;
+$("#filter").addEventListener("input",()=>{
+ renderStocks();
+ const q=$("#filter").value.trim(),seq=++searchSeq;
+ clearTimeout(searchTimer);
+ if(q.length<2){$("#searchResults").innerHTML="";return}
+ searchTimer=setTimeout(async()=>{
+  try{
+   const r=await fetch(`${WORKER}/?fin_search=${encodeURIComponent(q)}`).then(x=>x.json());
+   if(seq!==searchSeq)return;
+   const items=(r.items||[]).filter(i=>/\.T$/.test(i.symbol)).slice(0,12);
+   $("#searchResults").innerHTML=items.length?'<div class="card" style="padding:8px 16px"><div class="note" style="padding:8px 0">検索結果（タップで取引できるよ）</div>'+items.map(i=>{
+    const code=i.symbol.replace(".T",""),name=i.name.replace(/^\(株\)/,"");
+    return `<div class="hold" data-search="${code}" data-name="${name}"><div><b>${name}</b><small>${code}・${i.market||""}</small></div><div class="num">取引する ›</div><div></div></div>`}).join("")+"</div>"
+    :'<div class="card empty">検索結果がなかった。</div>';
+   document.querySelectorAll("[data-search]").forEach(el=>el.onclick=async()=>{
+    const code=el.dataset.search;dynNames[code]=el.dataset.name;
+    const a=await fetch(`${WORKER}/?finance=${code}.T&range=1d`).then(x=>x.json()).catch(()=>({items:[]}));
+    (a.items||[]).forEach(q2=>quotes[q2.symbol]=q2);
+    if(!marketOpen()){const b=await fetch(`${WORKER}/?fin_pts=${code}`).then(x=>x.json()).catch(()=>({items:{}}));Object.assign(pts,b.items||{})}
+    showDetail(code,true);
+   });
+  }catch(e){}
+ },450);
+});
 document.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{sortMode=b.dataset.sort;document.querySelectorAll("[data-sort]").forEach(x=>x.classList.toggle("on",x===b));renderStocks()});
 $("#refresh").onclick=load;
 $("#reset").onclick=()=>{if(!confirm("最初からやり直す？保有と履歴は消えて1,000万円に戻るよ。"))return;sim={cash:START,holdings:{},history:[]};saveSim();$("#msg").textContent="";renderAll()};
