@@ -1008,7 +1008,7 @@ function renderDetail(){
  const savedIn=store.maps.filter(m=>m.places.some(x=>x.id===p.id||(Math.abs(x.lat-p.lat)<1e-7&&Math.abs(x.lng-p.lng)<1e-7&&x.name===p.name)));
  $("#panelBody").innerHTML=`
   <div class="hero" style="background:linear-gradient(135deg,${p.color||"#0e7c6b"},#2470c9)">
-   ${p.photo?`<img src="${esc(p.photo)}" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:""}
+   ${p.photo?`<img src="${esc(p.photo)}" alt="" onerror="this.remove()" onload="this.style.opacity=1" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s">`:""}
    <div style="position:relative;text-shadow:0 2px 12px rgba(0,0,0,.35)">
     <div class="big">${icon(p.icon,46)}</div>
     <h2>${esc(p.name)}</h2>
@@ -1111,7 +1111,9 @@ function savePlaceModal(p,existing,mapId){
   save();closeModal();drawMyPlaces();switchTab("mymaps");toast("削除しました");
  };
 }
+let routeTapAt=0;
 map.on("click",async e=>{
+ if(Date.now()-routeTapAt<400)return;
  if(window.innerWidth<=860&&panelH>34)autoPanel(34);
  if(tool){toolClick(e.latlng);return}
  const {lat,lng}=e.latlng;
@@ -1552,7 +1554,7 @@ function drawTransit(){
    const isWalk=leg.mode==="WALK";
    const sel=idx===routeIndex;
    L.polyline(coords,{color:"#000",weight:26,opacity:0}).addTo(routeLayer)
-    .on("click",()=>{if(routeIndex!==idx){routeIndex=idx;drawTransit();const box=$("#routeResult");if(box){box.innerHTML=transitResultHTML();bindRouteResult()}}});
+    .on("click",()=>{routeTapAt=Date.now();if(routeIndex!==idx){routeIndex=idx;drawTransit();const box=$("#routeResult");if(box){box.innerHTML=transitResultHTML();bindRouteResult()}}});
    L.polyline(coords,{color:sel?(isWalk?"#8a919c":(leg.routeColor?"#"+leg.routeColor:"#2470c9")):"#9aa3ad",
     weight:sel?(isWalk?4:7):5,opacity:sel?.95:.5,dashArray:isWalk?"2 7":null,interactive:false}).addTo(routeLayer);
   });
@@ -1615,7 +1617,7 @@ function drawRoute(){
  routes.forEach((r,i)=>{
   const coords=r.geometry.coordinates.map(c=>[c[1],c[0]]);
   L.polyline(coords,{color:"#000",weight:28,opacity:0}).addTo(routeLayer)
-   .on("click",()=>{if(routeIndex!==i){routeIndex=i;drawRoute();const box=$("#routeResult");if(box){box.innerHTML=routeResultHTML();bindRouteResult()}}});
+   .on("click",()=>{routeTapAt=Date.now();if(routeIndex!==i){routeIndex=i;drawRoute();const box=$("#routeResult");if(box){box.innerHTML=routeResultHTML();bindRouteResult()}}});
   if(i===routeIndex)L.polyline(coords,{color:"#fff",weight:11,opacity:.95,interactive:false}).addTo(routeLayer);
   L.polyline(coords,{color:i===routeIndex?"#2470c9":"#9aa3ad",weight:i===routeIndex?7:5,opacity:i===routeIndex?.95:.55})
    .addTo(routeLayer);
