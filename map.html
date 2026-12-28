@@ -520,9 +520,11 @@ async function reverseGeocode(lat,lng){
 }
 
 function composeName(t,fallback){
- const brand=t.brand||t.operator||"";
+ let brand=t["brand:ja"]||t.brand||t.operator||"";
  const branch=t.branch||t["branch:ja"]||"";
  let name=t["name:ja"]||t.name||t.official_name||"";
+ if(brand&&name&&!name.startsWith(brand)&&/^[\x00-\x7F]+$/.test(brand))brand=name;
+ if(branch&&name&&!name.includes(branch))name=name+" "+branch;
  if(name&&brand&&name===brand&&branch)name=brand+" "+branch;
  else if(!name&&brand)name=brand+(branch?" "+branch:"");
  else if(name&&branch&&!name.includes(branch)&&brand&&name.includes(brand))name=name+" "+branch;
@@ -1496,13 +1498,13 @@ function fmtClock(iso){
 }
 function decodePolyline(str,precision){
  let index=0,lat=0,lng=0;const coords=[];const factor=Math.pow(10,precision||7);
- while(index<str.length){
+ function readDelta(){
   let result=0,shift=0,b;
-  do{b=str.charCodeAt(index++)-63;result|=(b&31)<<shift;shift+=5}while(b>=32);
-  lat+=result&1?~(result>>1):result>>1;
-  result=0;shift=0;
-  do{b=str.charCodeAt(index++)-63;result|=(b&31)<<shift;shift+=5}while(b>=32);
-  lng+=result&1?~(result>>1):result>>1;
+  do{b=str.charCodeAt(index++)-63;result+=(b&31)*Math.pow(2,shift);shift+=5}while(b>=32);
+  return result%2?-(result-1)/2:result/2;
+ }
+ while(index<str.length){
+  lat+=readDelta();lng+=readDelta();
   coords.push([lat/factor,lng/factor]);
  }
  return coords;
