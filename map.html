@@ -1524,15 +1524,32 @@ function decodePolyline(str,precision){
  }
  return coords;
 }
+async function transitPlan(from,to){
+ const url="https://api.transitous.org/api/v1/plan?"+new URLSearchParams({
+  fromPlace:from.lat+","+from.lng,
+  toPlace:to.lat+","+to.lng,
+ });
+ const res=await fetch(url,{headers:{"Accept":"application/json"}});
+ const data=await res.json();
+ return (data.itineraries||[]).slice(0,5);
+}
+async function nearestStation(p){
+ const query=`[out:json][timeout:20];nwr["railway"="station"](around:2000,${p.lat},${p.lng});out center tags 30;`;
+ const els=await overpass(query);
+ const stations=els.map(overpassPlace).filter(x=>x.name&&x.name!=="名称なし")
+  .sort((a,b)=>haversine(p,a)-haversine(p,b));
+ return stations[0]||null;
+}
 async function calcTransit(box){
  try{
-  const url="https://api.transitous.org/api/v1/plan?"+new URLSearchParams({
-   fromPlace:routeFrom.lat+","+routeFrom.lng,
-   toPlace:routeTo.lat+","+routeTo.lng,
-  });
-  const res=await fetch(url,{headers:{"Accept":"application/json"}});
-  const data=await res.json();
-  transitRoutes=(data.itineraries||[]).slice(0,5);
+  transitRoutes=await transitPlan(routeFrom,routeTo);
+  if(!transitRoutes.length){
+   // 駅から離れていると見つからないことがあるので、最寄り駅同士で探し直す
+   const [fs,ts]=await Promise.all([nearestStation(routeFrom),nearestStation(routeTo)]);
+   if(fs&&ts)transitRoutes=await transitPlan(fs,ts);
+   if(!transitRoutes.length&&fs)transitRoutes=await transitPlan(fs,routeTo);
+   if(!transitRoutes.length&&ts)transitRoutes=await transitPlan(routeFrom,ts);
+  }
   if(!transitRoutes.length)throw new Error("no transit");
   routes=[];routeIndex=0;
   autoPanel(34);drawTransit();
