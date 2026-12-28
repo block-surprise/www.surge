@@ -967,13 +967,13 @@ async function fetchPlacePhoto(p){
   if(t.image&&/^https?:\/\//.test(t.image))url=t.image;
   else if(t.wikimedia_commons)url="https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(t.wikimedia_commons.replace(/^File:/,""))+"?width=900";
   else if(t.wikidata){
-   const r=await fetch("https://www.wikidata.org/wiki/Special:EntityData/"+encodeURIComponent(t.wikidata)+".json").then(x=>x.json());
+   const r=await fetch("https://www.wikidata.org/wiki/Special:EntityData/"+encodeURIComponent(t.wikidata)+".json").then(x=>x.json()).catch(()=>({}));
    const ent=Object.values(r.entities||{})[0];
    const img=ent&&ent.claims&&ent.claims.P18&&ent.claims.P18[0]&&ent.claims.P18[0].mainsnak.datavalue.value;
    if(img)url="https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(img)+"?width=900";
   }else if(t.wikipedia){
    const [lang,...rest]=t.wikipedia.split(":");
-   const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(rest.join(":"))}`).then(x=>x.json());
+   const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(rest.join(":"))}`).then(x=>x.json()).catch(()=>({}));
    url=r.thumbnail&&r.thumbnail.source;
   }
   const photoTypes=["station","attraction","museum","park","castle","viewpoint","place_of_worship","university","library","theatre","cinema","zoo","aquarium","stadium","townhall","tower","lighthouse","bridge","monument","memorial","artwork","theme_park","beach","peak","waterfall"];
