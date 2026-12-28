@@ -74,6 +74,12 @@ canvas{width:100%;height:180px;display:block;margin-top:12px}
 .reset{margin-top:14px}
 footer{color:var(--muted);font-size:12px;line-height:1.8;padding:0 4px}
 @media(max-width:560px){.hold{grid-template-columns:1.3fr 1fr}.stock{grid-template-columns:1.3fr 1fr}.owned{display:none}}
+
+.view{display:none}.view.on{display:block}
+main{padding-bottom:110px}
+.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(94vw,560px);display:grid;grid-template-columns:repeat(4,1fr);background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:6px;box-shadow:0 16px 44px rgba(10,42,94,.22);z-index:50}
+.tabbar button{border:0;background:transparent;border-radius:999px;padding:13px 4px;font-size:15px;font-weight:900;color:var(--muted);cursor:pointer}
+.tabbar button.on{background:var(--navy);color:#fff}
 </style>
 </head>
 <body>
@@ -84,6 +90,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.8;padding:0 4px}
  <div class="status"><span class="badge" id="marketStatus">読み込み中</span><span class="badge" id="clock">--:--:--</span></div>
 </div></header>
 <main>
+ <div class="view on" id="view-home">
  <section class="card asset">
   <div class="label">総資産</div>
   <div class="total" id="simTotal">—</div>
@@ -98,6 +105,9 @@ footer{color:var(--muted);font-size:12px;line-height:1.8;padding:0 4px}
  <h2>保有銘柄</h2>
  <section class="card" id="holdings"></section>
 
+ </div>
+ <div class="view" id="view-trade">
+ <div class="card empty" id="tradeEmpty">銘柄タブから取引したい銘柄を選んでね。</div>
  <section class="card detail" id="detail">
   <div class="detail-head">
    <div><h3 id="detailName"></h3><div class="note" id="detailCode"></div></div>
@@ -127,6 +137,8 @@ footer{color:var(--muted);font-size:12px;line-height:1.8;padding:0 4px}
   </div>
  </section>
 
+ </div>
+ <div class="view" id="view-stocks">
  <h2>銘柄を選ぶ</h2>
  <div class="tools">
   <input id="filter" type="search" placeholder="会社名・コードで全銘柄検索（例：不動テトラ、1813）" aria-label="銘柄検索">
@@ -138,12 +150,21 @@ footer{color:var(--muted);font-size:12px;line-height:1.8;padding:0 4px}
  <div id="searchResults"></div>
  <div id="stocks"><div class="card empty">株価を読み込んでいます…</div></div>
 
+ </div>
+ <div class="view" id="view-history">
  <h2>取引履歴</h2>
  <section class="card history" id="history"></section>
  <button class="chip reset" id="reset" type="button">最初からやり直す（1,000万円に戻す）</button>
  <p class="note" style="margin-top:16px">価格はYahoo!ファイナンス（遅延あり）。東証の時間外は夜間PTS（株探・15分遅れ）を表示する銘柄もあるよ。約定は表示中の株価で計算するシミュレーションで、実際のお金は動かない。保有と履歴はこの端末に保存される。</p>
+ </div>
  <footer>SURGE EXCHANGE ・ 日本SURGE証券取引センター</footer>
 </main>
+<nav class="tabbar">
+ <button type="button" data-view="home" class="on"><span>ホーム</span></button>
+ <button type="button" data-view="stocks"><span>銘柄</span></button>
+ <button type="button" data-view="trade"><span>取引</span></button>
+ <button type="button" data-view="history"><span>履歴</span></button>
+</nav>
 <script>
 const $=s=>document.querySelector(s);
 const WORKER="https://surge-search.proluce.workers.dev";
@@ -223,7 +244,7 @@ function showDetail(code,scroll){
  $("#detailStats").innerHTML=[["始値",q.open],["高値",q.high],["安値",q.low],["前日終値",q.prevClose],["出来高",q.volume],["夜間PTS",p&&!marketOpen()?fmt(p.price)+"円（"+p.time+"）":null]]
   .map(([k,v])=>`<div><b>${k}</b>${v==null?"—":typeof v==="string"?v:fmt(v)+(k==="出来高"?"株":"円")}</div>`).join("");
  drawChart(q);updateAmount();
- if(scroll)$("#detail").scrollIntoView({behavior:"smooth",block:"start"});
+ $("#tradeEmpty").style.display="none";if(scroll)switchView("trade");
 }
 function drawChart(q){
  const c=$("#chart"),x=c.getContext("2d"),W=c.width,H=c.height,pad=18;
@@ -298,6 +319,12 @@ $("#filter").addEventListener("input",()=>{
 document.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{sortMode=b.dataset.sort;document.querySelectorAll("[data-sort]").forEach(x=>x.classList.toggle("on",x===b));renderStocks()});
 $("#refresh").onclick=load;
 $("#reset").onclick=()=>{if(!confirm("最初からやり直す？保有と履歴は消えて1,000万円に戻るよ。"))return;sim={cash:START,holdings:{},history:[]};saveSim();$("#msg").textContent="";renderAll()};
+function switchView(v){
+ document.querySelectorAll(".view").forEach(el=>el.classList.toggle("on",el.id==="view-"+v));
+ document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.view===v));
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>switchView(b.dataset.view));
 tickClock();setInterval(tickClock,1000);load();setInterval(()=>{if(!document.hidden)load()},30000);
 </script>
 </body>
