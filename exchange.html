@@ -113,6 +113,33 @@ canvas{width:100%;height:180px;display:block;margin-top:10px}
 .trade-msg{width:100%;font-weight:800}
 @media(max-width:640px){.sim-grid{grid-template-columns:1fr 1fr}.hold{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.row{grid-template-columns:1.4fr .85fr .85fr .75fr}.hideS{display:none}.price{font-size:15px}}
+
+/* clean trading app theme */
+:root{--bg:#f2f4f8;--card:#fff;--ink:#17202e;--muted:#68758a;--line:#dde3ee;--navy:#0b2a5b;--navy2:#14479e;--up:#0a8a4b;--down:#d92d20;--gold:#f5b301}
+body{background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,#0b2a5b,#14479e);color:#fff;border-bottom:4px solid var(--gold)}
+.logo{color:#ffd66b}.sub{color:#c7d8f5}
+.tape{background:#081f45;border:0;box-shadow:none}
+.arrows{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 24px rgba(11,42,91,.08);padding:22px 18px}
+.ring-wrap{width:auto;aspect-ratio:auto}
+.ring-center{position:static;padding:0;align-items:flex-start;text-align:left}
+.arrows .label{color:var(--muted)}
+.arrows .big{color:var(--navy);text-shadow:none}
+.idx,.panel,.board{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px rgba(11,42,91,.06)}
+h2{color:var(--navy);border-left-color:var(--gold);text-shadow:none}
+.row.head{background:#eef2fa;color:var(--navy)}
+.row:active{background:#eef2fa}
+.chip{background:#fff;color:var(--navy);border-color:var(--line)}
+.chip.on{background:var(--navy2);color:#fff;border-color:var(--navy2);box-shadow:none}
+.tools input{background:#fff;color:var(--ink);border-color:var(--line)}
+.hold,.trade{background:#f4f7fd;border-color:var(--line)}
+.trade input{background:#fff;color:var(--ink);border-color:var(--line)}
+.detail{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 34px rgba(11,42,91,.14)}
+.stats div{background:#f4f7fd;border:0}
+.stats b{color:var(--muted)}
+.breadth{background:#e3e9f4;box-shadow:none}
+.note{color:var(--muted)}
+footer{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -133,12 +160,7 @@ canvas{width:100%;height:180px;display:block;margin-top:10px}
 <main>
  <section class="arrows">
   <div class="ring-wrap">
-   <svg class="ring" viewBox="0 0 400 400" aria-hidden="true">
-    <defs><path id="ringPath" d="M200,200 m-168,0 a168,168 0 1,1 336,0 a168,168 0 1,1 -336,0"/></defs>
-    <circle cx="200" cy="200" r="188" class="ring-band"/>
-    <circle cx="200" cy="200" r="148" class="ring-band2"/>
-    <text class="ring-text"><textPath href="#ringPath" id="ringText">SURGE EXCHANGE ・ TOKYO ・ </textPath></text>
-   </svg>
+   
    <div class="ring-center">
     <div class="label"><span class="pulse"></span>日経平均株価</div>
     <div class="big" id="heroValue">—</div>
@@ -148,7 +170,7 @@ canvas{width:100%;height:180px;display:block;margin-top:10px}
   <canvas id="heroChart" width="1000" height="300"></canvas>
   <div class="breadth"><div class="u" id="breadthUp" style="width:50%"></div><div class="d" id="breadthDown" style="width:50%"></div></div>
   <div class="breadth-labels"><span id="breadthUpLabel">値上がり —</span><span>主要24銘柄の勢い</span><span id="breadthDownLabel">値下がり —</span></div>
-  <div class="floor"></div>
+  
  </section>
  <section class="indices" id="indices"></section>
  <h2>取引シミュレーション</h2>
@@ -273,7 +295,7 @@ function renderHero(){
   const px=i=>pad+i/(vals.length-1)*(W-pad*2),py=v=>H-pad-(v-min)/span*(H-pad*2);
   x.clearRect(0,0,W,H);
   const grad=x.createLinearGradient(0,0,0,H);
-  const col=q.change>=0?"46,229,157":"255,90,78";
+  const col=q.change>=0?"10,138,75":"217,45,32";
   grad.addColorStop(0,`rgba(${col},.38)`);grad.addColorStop(1,`rgba(${col},0)`);
   x.beginPath();vals.forEach((v,i)=>i?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v)));
   x.lineTo(px(vals.length-1),H);x.lineTo(px(0),H);x.closePath();x.fillStyle=grad;x.fill();
@@ -427,10 +449,10 @@ function drawChart(q){
  const span=(max-min)||1;
  const px=i=>pad+i/(vals.length-1)*(W-pad*2),py=v=>H-pad-(v-min)/span*(H-pad*2);
  x.clearRect(0,0,W,H);
- if(q.prevClose){x.strokeStyle="rgba(180,215,255,.4)";x.setLineDash([8,8]);x.beginPath();x.moveTo(pad,py(q.prevClose));x.lineTo(W-pad,py(q.prevClose));x.stroke();x.setLineDash([])}
- x.strokeStyle=q.change>=0?"#2ee59d":"#ff5a4e";x.lineWidth=4;x.lineJoin="round";x.beginPath();
+ if(q.prevClose){x.strokeStyle="rgba(11,42,91,.3)";x.setLineDash([8,8]);x.beginPath();x.moveTo(pad,py(q.prevClose));x.lineTo(W-pad,py(q.prevClose));x.stroke();x.setLineDash([])}
+ x.strokeStyle=q.change>=0?"#0a8a4b":"#d92d20";x.lineWidth=4;x.lineJoin="round";x.beginPath();
  vals.forEach((v,i)=>i?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v)));x.stroke();
- x.fillStyle="#fff";x.beginPath();x.arc(px(vals.length-1),py(vals[vals.length-1]),7,0,7);x.fill();
+ x.fillStyle="#0b2a5b";x.beginPath();x.arc(px(vals.length-1),py(vals[vals.length-1]),7,0,7);x.fill();
 }
 async function load(){
  try{
