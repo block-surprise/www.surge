@@ -220,11 +220,12 @@ async function load(){
  try{
   const codes=[...new Set([...STOCKS.map(x=>x[0]),...Object.keys(sim.holdings)])];
   const symbols=codes.map(c=>c+".T").join(",");
-  const [a,b]=await Promise.all([
-   fetch(`${WORKER}/?finance=${encodeURIComponent(symbols)}&range=1d`).then(r=>r.json()),
+  const chunks=[];for(let i=0;i<codes.length;i+=24)chunks.push(codes.slice(i,i+24));
+  const [parts,b]=await Promise.all([
+   Promise.all(chunks.map(c=>fetch(`${WORKER}/?finance=${encodeURIComponent(c.map(x=>x+".T").join(","))}&range=1d`).then(r=>r.json()).catch(()=>({items:[]})))),
    marketOpen()?Promise.resolve({items:{}}):fetch(`${WORKER}/?fin_pts=${codes.join(",")}`).then(r=>r.json()).catch(()=>({items:{}}))
   ]);
-  quotes={};(a.items||[]).forEach(q=>quotes[q.symbol]=q);pts=b.items||{};
+  quotes={};parts.forEach(a=>(a.items||[]).forEach(q=>quotes[q.symbol]=q));pts=b.items||{};
   renderAll();
  }catch(e){$("#stocks").innerHTML='<div class="card empty">株価を取得できなかった。少し待って更新してね。</div>'}
 }
@@ -232,7 +233,7 @@ function renderAll(){renderSim();renderHome();renderStocks();if(detailCode)showD
 function renderSim(){
  let value=0;const rows=[];let i=0;
  for(const[code,h]of Object.entries(sim.holdings)){
-  const price=priceOf(code);if(price==null)continue;
+  const price=priceOf(code)??h.avg;
   const v=price*h.shares;value+=v;const pl=(price-h.avg)*h.shares;
   rows.push({code,h,price,v,pl,color:COLORS[i++%COLORS.length]});
  }
