@@ -176,6 +176,13 @@ html.dark .leaflet-control-attribution a{color:#9fc7ff!important}
 .open-badge.off{background:#fde8e5;color:#c22e2e}
 .place-card{border-radius:18px;box-shadow:0 2px 10px rgba(15,25,35,.05)}
 .btn{padding:12px 18px}
+
+.panel{transition:height .3s ease}
+.panel.dragging{transition:none}
+.route-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}
+.route-summary div{background:var(--bg);border-radius:14px;padding:12px;text-align:center}
+.route-summary b{display:block;font-size:18px}
+.route-summary span{color:var(--muted);font-size:11.5px;font-weight:800}
 </style>
 </head>
 <body>
@@ -770,8 +777,10 @@ function drawPOI(){
 $("#catChips").innerHTML=CATEGORIES.map(c=>`<button class="chip" data-cat="${c.id}">${icon(c.icon,16)} ${c.label}</button>`).join("");
 $$("#catChips .chip").forEach(b=>b.onclick=()=>searchCategory(CATEGORIES.find(c=>c.id===b.dataset.cat)));
 /* ---------- panel / explore / detail ---------- */
+function autoPanel(h){if(window.innerWidth<=860)applyPanelH(h)}
 function switchTab(t){
  tab=t;
+ if(t==="detail"||t==="route"){if(panelH<34)autoPanel(52)}
  $$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
  if(t==="explore")renderExplore();
  else if(t==="mymaps")renderMyMaps();
@@ -1073,6 +1082,7 @@ function savePlaceModal(p,existing,mapId){
  };
 }
 map.on("click",async e=>{
+ if(window.innerWidth<=860&&panelH>34)autoPanel(34);
  if(tool){toolClick(e.latlng);return}
  const {lat,lng}=e.latlng;
  showDetail({id:"pin-"+Date.now(),name:"選択した場所",lat,lng,icon:"pin",color:"#2470c9",type:"",address:"住所を取得しています…",tags:{}},false);
@@ -1487,12 +1497,17 @@ async function calcTransit(box){
   transitRoutes=(data.itineraries||[]).slice(0,5);
   if(!transitRoutes.length)throw new Error("no transit");
   routes=[];routeIndex=0;
-  drawTransit();
+  autoPanel(34);drawTransit();
   if(box){box.innerHTML=transitResultHTML();bindRouteResult()}
  }catch(e){
   transitRoutes=[];routeLayer.clearLayers();
   if(box)box.innerHTML=`<div class="empty">公共交通のルートが見つかりませんでした。<br>出発地・目的地を駅の近くにしてみてください。</div>`;
  }
+}
+function fitRouteBounds(bounds){
+ const mobile=window.innerWidth<=860;
+ const bottom=mobile?Math.round(window.innerHeight*panelH/100)+16:24;
+ map.fitBounds(bounds,{paddingTopLeft:[mobile?20:430,150],paddingBottomRight:[20,bottom]});
 }
 function drawTransit(){
  routeLayer.clearLayers();
@@ -1507,7 +1522,7 @@ function drawTransit(){
   L.polyline(coords,{color:isWalk?"#8a919c":(leg.routeColor?"#"+leg.routeColor:"#2470c9"),
    weight:isWalk?4:7,opacity:.92,dashArray:isWalk?"2 7":null}).addTo(routeLayer);
  });
- if(all.length)map.fitBounds(L.latLngBounds(all).pad(.14));
+ if(all.length)fitRouteBounds(L.latLngBounds(all));
  L.marker([routeFrom.lat,routeFrom.lng],{icon:pinIcon("flag","#0e7c6b",38)}).addTo(routeLayer);
  L.marker([routeTo.lat,routeTo.lng],{icon:pinIcon("flag","#d63a2f",38)}).addTo(routeLayer);
 }
@@ -1521,6 +1536,12 @@ function transitResultHTML(){
     <b>${fmtClock(t.startTime)} → ${fmtClock(t.endTime)}</b>　${fmtTime(t.duration)}
     <span>${icon("train",14)} ${esc(t.legs.filter(l=>l.mode!=="WALK").map(l=>l.routeShortName||TRANSIT_JA[l.mode]||l.mode).join(" → ")||"徒歩のみ")} ・ 乗換${t.transfers}回</span>
    </button>`).join("")}
+  <div class="route-summary">
+   <div><b>${fmtTime(it.duration)}</b><span>所要時間</span></div>
+   <div><b>${it.transfers}回</b><span>乗換</span></div>
+   <div><b>${fmtDist(it.legs.filter(l=>l.mode==="WALK").reduce((a,l)=>a+(l.distance||0),0))}</b><span>徒歩の合計</span></div>
+  </div>
+  <p class="sub">${esc(routeFrom.name)} → ${esc(routeTo.name)} ・ ${fmtClock(it.startTime)}発 → ${fmtClock(it.endTime)}着</p>
   <div class="action-row">
    <button class="btn primary" id="startNav">案内を開始</button>
    <button class="btn ghost" id="saveRoutePlace">目的地を保存</button>
@@ -1547,7 +1568,7 @@ async function calcRoute(){
   const res=await fetch(url);const data=await res.json();
   if(data.code!=="Ok"||!data.routes.length)throw new Error("no route");
   routes=data.routes;routeIndex=0;
-  drawRoute();
+  autoPanel(34);drawRoute();
   if(box){box.innerHTML=routeResultHTML();bindRouteResult()}
  }catch(e){
   routes=[];routeLayer.clearLayers();
@@ -1558,11 +1579,12 @@ function drawRoute(){
  routeLayer.clearLayers();
  routes.forEach((r,i)=>{
   const coords=r.geometry.coordinates.map(c=>[c[1],c[0]]);
-  L.polyline(coords,{color:i===routeIndex?"#2470c9":"#9aa3ad",weight:i===routeIndex?7:5,opacity:i===routeIndex?.92:.55})
+  if(i===routeIndex)L.polyline(coords,{color:"#fff",weight:11,opacity:.95}).addTo(routeLayer);
+  L.polyline(coords,{color:i===routeIndex?"#2470c9":"#9aa3ad",weight:i===routeIndex?7:5,opacity:i===routeIndex?.95:.55})
    .addTo(routeLayer).on("click",()=>{routeIndex=i;drawRoute();const box=$("#routeResult");if(box){box.innerHTML=routeResultHTML();bindRouteResult()}});
  });
  const r=routes[routeIndex];
- if(r)map.fitBounds(L.latLngBounds(r.geometry.coordinates.map(c=>[c[1],c[0]])).pad(.14));
+ if(r)fitRouteBounds(L.latLngBounds(r.geometry.coordinates.map(c=>[c[1],c[0]])));
  L.marker([routeFrom.lat,routeFrom.lng],{icon:pinIcon("flag","#0e7c6b",38)}).addTo(routeLayer);
  L.marker([routeTo.lat,routeTo.lng],{icon:pinIcon("flag","#d63a2f",38)}).addTo(routeLayer);
 }
@@ -1576,6 +1598,12 @@ function routeResultHTML(){
     <b>${fmtTime(rt.duration)}</b>　${fmtDist(rt.distance)}
     <span>${modeLabel}${i===0?" ・ おすすめ":" ・ 別ルート"}${rt.legs[0]&&rt.legs[0].summary?" ・ "+esc(rt.legs[0].summary):""}</span>
    </button>`).join("")}
+  <div class="route-summary">
+   <div><b>${fmtTime(r.duration)}</b><span>所要時間</span></div>
+   <div><b>${fmtDist(r.distance)}</b><span>距離</span></div>
+   <div><b>${new Date(Date.now()+r.duration*1000).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Tokyo"})}</b><span>到着予定</span></div>
+  </div>
+  <p class="sub">${esc(routeFrom.name)} → ${esc(routeTo.name)}${r.legs[0]&&r.legs[0].summary?" ・ 主に"+esc(r.legs[0].summary):""} ・ 案内${steps.length}ステップ</p>
   <div class="action-row">
    <button class="btn primary" id="startNav">${icon("route",16)} 案内を開始</button>
    <button class="btn ghost" id="saveRoutePlace">目的地を保存</button>
