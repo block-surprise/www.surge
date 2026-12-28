@@ -738,7 +738,7 @@ async function doSearch(q,suggestOnly){
    searchQuery=q;searchResults=places;poiCategory=null;
    $$("#catChips .chip").forEach(c2=>c2.classList.remove("on"));
    drawSearchPins();switchTab("explore");
-   if(places.length===1)showDetail(places[0],true);
+   if(places.length)showDetail(places[0],true);
   }
   // 周辺の登録場所（Overpass）で補完
   const extra=dedupePlaces([...await yahooLocal(q),...await overpassByName(q).catch(()=>[])]);
@@ -921,7 +921,12 @@ function showDetail(p,fly){
  $("#detailTab").style.display="";
  if(searchMarker)map.removeLayer(searchMarker);
  searchMarker=L.marker([p.lat,p.lng],{icon:pinIcon(p.icon||"pin",p.color||"#0e7c6b",42),zIndexOffset:900}).addTo(map);
- if(fly)map.flyTo([p.lat,p.lng],Math.max(map.getZoom(),16));
+ if(fly){
+  const z=p.type==="administrative"||p.category==="boundary"?11:
+   ["suburb","neighbourhood","quarter","city","town","village"].includes(p.type)?14:
+   Math.max(map.getZoom(),16);
+  map.flyTo([p.lat,p.lng],z);
+ }
  switchTab("detail");
  fetchWeather(p.lat,p.lng);
  fetchPlacePhoto(p);
@@ -1543,7 +1548,7 @@ function fitRouteBounds(bounds){
  map.fitBounds(bounds,{paddingTopLeft:[mobile?20:430,150],paddingBottomRight:[20,bottom]});
 }
 function drawTransit(){
- routeLayer.clearLayers();
+ routeLayer.clearLayers();poiLayer.clearLayers();
  const it=transitRoutes[routeIndex];if(!it)return;
  const all=[];
  transitRoutes.forEach((itin,idx)=>{
@@ -1614,7 +1619,7 @@ async function calcRoute(){
  }
 }
 function drawRoute(){
- routeLayer.clearLayers();
+ routeLayer.clearLayers();poiLayer.clearLayers();
  routes.forEach((r,i)=>{
   const coords=r.geometry.coordinates.map(c=>[c[1],c[0]]);
   L.polyline(coords,{color:"#000",weight:28,opacity:0}).addTo(routeLayer)
