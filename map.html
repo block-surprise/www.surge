@@ -527,10 +527,17 @@ function composeName(t,fallback){
  else if(!name&&brand)name=brand+(branch?" "+branch:"");
  else if(name&&branch&&!name.includes(branch)&&brand&&name.includes(brand))name=name+" "+branch;
  if(!name)name=t.alt_name||fallback||"名称なし";
- // ブランド名だけのときは町名を付けて区別できるようにする
- if(brand&&name===brand){
-  const area=t["addr:suburb"]||t["addr:neighbourhood"]||t["addr:city"]||"";
-  if(area)name=brand+" "+area+"店";
+ // ブランド名だけ・支店名なしのときは町名を付けて区別できるようにする
+ if(brand&&name.startsWith(brand)&&!name.includes("店")){
+  let area=(t["addr:suburb"]||t["addr:neighbourhood"]||"").replace(/[0-9０-９]+$/,"");
+  if(!area&&t._address){
+   const m=t._address.match(/(?:区|市|町|村)([^0-9０-９、,]+?)(?:[0-9０-９]|$)/);
+   if(m)area=m[1];
+  }
+  if(!area)area=t["addr:city"]||"";
+  const rest=name.slice(brand.length).trim().replace(/[0-9０-９]+$/,"");
+  if(area&&!rest.includes(area))name=brand+" "+area+"店";
+  else if(rest)name=brand+" "+rest+"店";
  }
  return name;
 }
@@ -539,7 +546,7 @@ function toPlace(r){
  const addr=r.address||{};
  const name=composeName(Object.assign({},tags,r.namedetails||{},{name:r.name||(r.namedetails&&r.namedetails.name),
   "addr:suburb":tags["addr:suburb"]||addr.suburb||addr.quarter||addr.neighbourhood||"",
-  "addr:city":tags["addr:city"]||addr.city||addr.town||addr.village||""}),(r.display_name||"").split(",")[0]);
+  "addr:city":tags["addr:city"]||addr.city||addr.town||addr.village||"",_address:r.display_name||""}),(r.display_name||"").split(",")[0]);
  return{
   id:"osm-"+(r.osm_type||"")+"-"+(r.osm_id||r.place_id),
   name,lat:+r.lat,lng:+r.lon,
@@ -618,7 +625,7 @@ function overpassPlace(e){
  const lat=e.lat??(e.center&&e.center.lat),lng=e.lon??(e.center&&e.center.lon);
  const type=t.amenity||t.shop||t.tourism||t.leisure||t.railway||t.office||t.building||"";
  const addr=[t["addr:province"],t["addr:city"],t["addr:suburb"]||t["addr:neighbourhood"],t["addr:block_number"],t["addr:housenumber"]].filter(Boolean).join("");
- return{id:"osm-"+e.type+"-"+e.id,name:composeName(t,TYPE_JA[type]),
+ return{id:"osm-"+e.type+"-"+e.id,name:composeName(Object.assign({},t,{_address:addr}),TYPE_JA[type]),
   lat,lng,address:addr,type,category:t.amenity?"amenity":t.shop?"shop":t.tourism?"tourism":t.leisure?"leisure":"",
   icon:iconFor(type,""),color:colorFor(type,""),
   phone:t.phone||t["contact:phone"]||"",url:t.website||t["contact:website"]||"",
