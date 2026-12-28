@@ -506,9 +506,25 @@ async function reverseGeocode(lat,lng){
  if(!res.ok)throw new Error("reverse failed");
  return res.json();
 }
+
+function composeName(t,fallback){
+ const brand=t.brand||t.operator||"";
+ const branch=t.branch||t["branch:ja"]||"";
+ let name=t["name:ja"]||t.name||t.official_name||"";
+ if(name&&brand&&name===brand&&branch)name=brand+" "+branch;
+ else if(!name&&brand)name=brand+(branch?" "+branch:"");
+ else if(name&&branch&&!name.includes(branch)&&brand&&name.includes(brand))name=name+" "+branch;
+ if(!name)name=t.alt_name||fallback||"名称なし";
+ // ブランド名だけのときは町名を付けて区別できるようにする
+ if(brand&&name===brand){
+  const area=t["addr:suburb"]||t["addr:neighbourhood"]||t["addr:city"]||"";
+  if(area)name=brand+" "+area+"店";
+ }
+ return name;
+}
 function toPlace(r){
  const tags=r.extratags||{};
- const name=r.name||(r.namedetails&&r.namedetails.name)||(r.display_name||"").split(",")[0]||"名称なし";
+ const name=composeName(Object.assign({},tags,r.namedetails||{},{name:r.name||(r.namedetails&&r.namedetails.name)}),(r.display_name||"").split(",")[0]);
  return{
   id:"osm-"+(r.osm_type||"")+"-"+(r.osm_id||r.place_id),
   name,lat:+r.lat,lng:+r.lon,
@@ -586,7 +602,7 @@ function overpassPlace(e){
  const lat=e.lat??(e.center&&e.center.lat),lng=e.lon??(e.center&&e.center.lon);
  const type=t.amenity||t.shop||t.tourism||t.leisure||t.railway||t.office||t.building||"";
  const addr=[t["addr:province"],t["addr:city"],t["addr:suburb"]||t["addr:neighbourhood"],t["addr:block_number"],t["addr:housenumber"]].filter(Boolean).join("");
- return{id:"osm-"+e.type+"-"+e.id,name:t.name||t.brand||t.operator||TYPE_JA[type]||"名称なし",
+ return{id:"osm-"+e.type+"-"+e.id,name:composeName(t,TYPE_JA[type]),
   lat,lng,address:addr,type,category:t.amenity?"amenity":t.shop?"shop":t.tourism?"tourism":t.leisure?"leisure":"",
   icon:iconFor(type,""),color:colorFor(type,""),
   phone:t.phone||t["contact:phone"]||"",url:t.website||t["contact:website"]||"",
