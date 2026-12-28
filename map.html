@@ -919,6 +919,10 @@ async function fetchPlacePhoto(p){
    const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(rest.join(":"))}`).then(x=>x.json());
    url=r.thumbnail&&r.thumbnail.source;
   }
+  if(!url&&p.name){
+   const r=await fetch("https://ja.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(p.name)).then(x=>x.ok?x.json():null).catch(()=>null);
+   if(r&&r.type==="standard"&&r.thumbnail)url=r.thumbnail.source.replace(/\/\d+px-/,"/900px-");
+  }
   if(url&&detailPlace===p){p.photo=url;renderDetail()}
  }catch(e){}
 }
