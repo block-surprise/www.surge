@@ -1,0 +1,13 @@
+{
+  "name": "SURGE MAP",
+  "short_name": "SURGE MAP",
+  "start_url": "/map.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0e7c6b",
+  "theme_color": "#0e7c6b",
+  "icons": [
+    {"src": "/map-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}
+  ]
+}

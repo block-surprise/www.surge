@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SURGE MAP - 地図で管理するプラットフォーム</title>
 <meta name="description" content="SURGE MAP。オリジナル地図作成、場所の登録、情報の可視化、地図の共有、複数地点の管理。検索・周辺のお店・ルート案内もブラウザで。">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="map-icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="map.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SURGE MAP">
+<meta name="theme-color" content="#0e7c6b">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SURGE">
 <meta property="og:title" content="SURGE MAP - 地図で管理するプラットフォーム">
@@ -531,7 +536,10 @@ function composeName(t,fallback){
 }
 function toPlace(r){
  const tags=r.extratags||{};
- const name=composeName(Object.assign({},tags,r.namedetails||{},{name:r.name||(r.namedetails&&r.namedetails.name)}),(r.display_name||"").split(",")[0]);
+ const addr=r.address||{};
+ const name=composeName(Object.assign({},tags,r.namedetails||{},{name:r.name||(r.namedetails&&r.namedetails.name),
+  "addr:suburb":tags["addr:suburb"]||addr.suburb||addr.quarter||addr.neighbourhood||"",
+  "addr:city":tags["addr:city"]||addr.city||addr.town||addr.village||""}),(r.display_name||"").split(",")[0]);
  return{
   id:"osm-"+(r.osm_type||"")+"-"+(r.osm_id||r.place_id),
   name,lat:+r.lat,lng:+r.lon,
@@ -586,8 +594,9 @@ function dedupePlaces(list){
  const out=[];
  for(const p of list){
   if(!isFinite(p.lat)||!isFinite(p.lng))continue;
-  const dup=out.some(x=>x.name===p.name&&haversine(x,p)<60);
-  if(!dup)out.push(p);
+  const dupIdx=out.findIndex(x=>haversine(x,p)<60&&(x.name===p.name||x.name.startsWith(p.name)||p.name.startsWith(x.name)));
+  if(dupIdx<0)out.push(p);
+  else if(p.name.length>out[dupIdx].name.length)out[dupIdx]=p;
  }
  return out;
 }
@@ -1722,6 +1731,18 @@ $("#voiceBtn").onclick=()=>{voiceOn=!voiceOn;$("#voiceBtn").textContent=voiceOn?
  window.addEventListener("orientationchange",()=>setTimeout(()=>map.invalidateSize(),350));
 })();
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+</script>
+<script>
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("map-sw.js").then(reg=>{
+  reg.update();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg.update()});
+ }).catch(()=>{});
+ let reloaded=false;
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{
+  if(reloaded)return;reloaded=true;location.reload();
+ });
+}
 </script>
 </body>
 </html>
