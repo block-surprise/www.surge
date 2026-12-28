@@ -218,8 +218,8 @@ function showDetail(code,scroll){
  $("#detailPrice").textContent=fmt(q.price)+"円";
  const dc=$("#detailChange");dc.textContent=`${sign(q.change)}${fmt(q.change)}（${sign(q.changePercent)}${fmt(q.changePercent,2)}%）`;dc.className="chg "+cls(q.change);
  const p=pts[code];
- $("#detailStats").innerHTML=[["始値",q.open],["高値",q.high],["安値",q.low],["前日終値",q.prevClose],["出来高",q.volume],["夜間PTS",p&&!marketOpen()?p.price+"（"+p.time+"）":null]]
-  .map(([k,v])=>`<div><b>${k}</b>${v==null?"—":fmt(v)+(k==="出来高"?"株":"円")}</div>`).join("");
+ $("#detailStats").innerHTML=[["始値",q.open],["高値",q.high],["安値",q.low],["前日終値",q.prevClose],["出来高",q.volume],["夜間PTS",p&&!marketOpen()?fmt(p.price)+"円（"+p.time+"）":null]]
+  .map(([k,v])=>`<div><b>${k}</b>${v==null?"—":typeof v==="string"?v:fmt(v)+(k==="出来高"?"株":"円")}</div>`).join("");
  drawChart(q);updateAmount();
  if(scroll)$("#detail").scrollIntoView({behavior:"smooth",block:"start"});
 }
