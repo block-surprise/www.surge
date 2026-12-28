@@ -970,11 +970,15 @@ async function fetchPlacePhoto(p){
    const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(rest.join(":"))}`).then(x=>x.json());
    url=r.thumbnail&&r.thumbnail.source;
   }
-  if(!url&&p.name){
+  const photoTypes=["station","attraction","museum","park","castle","viewpoint","place_of_worship","university","library","theatre","cinema","zoo","aquarium","stadium","townhall"];
+  if(!url&&p.name&&(photoTypes.includes(p.type)||["tourism","railway","leisure"].includes(p.category))){
    const r=await fetch("https://ja.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(p.name)).then(x=>x.ok?x.json():null).catch(()=>null);
    if(r&&r.type==="standard"&&r.thumbnail)url=r.thumbnail.source.replace(/\/\d+px-/,"/900px-");
   }
-  if(url&&detailPlace===p){p.photo=url;renderDetail()}
+  if(url){
+   const ok=await new Promise(res=>{const im=new Image();im.onload=()=>res(im.naturalWidth>40);im.onerror=()=>res(false);im.src=url});
+   if(ok&&detailPlace===p){p.photo=url;renderDetail()}
+  }
  }catch(e){}
 }
 function detailRows(p){
@@ -1004,7 +1008,7 @@ function renderDetail(){
  const savedIn=store.maps.filter(m=>m.places.some(x=>x.id===p.id||(Math.abs(x.lat-p.lat)<1e-7&&Math.abs(x.lng-p.lng)<1e-7&&x.name===p.name)));
  $("#panelBody").innerHTML=`
   <div class="hero" style="background:linear-gradient(135deg,${p.color||"#0e7c6b"},#2470c9)">
-   ${p.photo?`<img src="${p.photo}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:""}
+   ${p.photo?`<img src="${esc(p.photo)}" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:""}
    <div style="position:relative;text-shadow:0 2px 12px rgba(0,0,0,.35)">
     <div class="big">${icon(p.icon,46)}</div>
     <h2>${esc(p.name)}</h2>
