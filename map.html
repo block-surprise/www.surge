@@ -164,6 +164,18 @@ html.dark .leaflet-control-attribution a{color:#9fc7ff!important}
 .loading{display:flex;gap:10px;align-items:center;color:var(--muted);font-weight:800;padding:18px 2px}
 .spinner{width:21px;height:21px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* polish v6 */
+.search-shell{border:1px solid rgba(20,30,45,.08);padding:5px 5px 5px 18px}
+.chip{border:1px solid rgba(20,30,45,.07);padding:10px 16px}
+.chip.on{background:#0e7c6b;color:#fff}
+.tabs button.on{background:#0e7c6b;color:#fff}
+.hero{height:168px;border-radius:22px}
+.open-badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:900;margin-left:8px;vertical-align:1px}
+.open-badge.on{background:#e2f5e9;color:#0a7a44}
+.open-badge.off{background:#fde8e5;color:#c22e2e}
+.place-card{border-radius:18px;box-shadow:0 2px 10px rgba(15,25,35,.05)}
+.btn{padding:12px 18px}
 </style>
 </head>
 <body>
@@ -860,12 +872,62 @@ function showDetail(p,fly){
  if(fly)map.flyTo([p.lat,p.lng],Math.max(map.getZoom(),16));
  switchTab("detail");
  fetchWeather(p.lat,p.lng);
+ fetchPlacePhoto(p);
+}
+function openNow(hours){
+ if(!hours)return null;
+ const h=hours.trim();
+ if(h==="24/7")return true;
+ const days=["Su","Mo","Tu","We","Th","Fr","Sa"];
+ const now=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo"}));
+ const today=days[now.getDay()],mins=now.getHours()*60+now.getMinutes();
+ for(const part of h.split(";").map(x=>x.trim())){
+  const m=part.match(/^(Mo|Tu|We|Th|Fr|Sa|Su)(?:-(Mo|Tu|We|Th|Fr|Sa|Su))?\s+(.+)$/);
+  const range=m?m[3]:part;
+  if(m){
+   const order=["Mo","Tu","We","Th","Fr","Sa","Su"];
+   const a=order.indexOf(m[1]),b=m[2]?order.indexOf(m[2]):a,t=order.indexOf(today);
+   const inDays=a<=b?(t>=a&&t<=b):(t>=a||t<=b);
+   if(!inDays)continue;
+  }
+  if(/off|closed/i.test(range))return false;
+  for(const seg of range.split(",")){
+   const t=seg.trim().match(/(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})/);
+   if(!t)continue;
+   let start=+t[1]*60+ +t[2],end=+t[3]*60+ +t[4];
+   if(end<=start)end+=1440;
+   if((mins>=start&&mins<end)||(mins+1440>=start&&mins+1440<end))return true;
+  }
+  if(m)return false;
+ }
+ return null;
+}
+async function fetchPlacePhoto(p){
+ if(p.photo)return;
+ const t=p.tags||{};
+ try{
+  let url=null;
+  if(t.image&&/^https?:\/\//.test(t.image))url=t.image;
+  else if(t.wikimedia_commons)url="https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(t.wikimedia_commons.replace(/^File:/,""))+"?width=900";
+  else if(t.wikidata){
+   const r=await fetch("https://www.wikidata.org/wiki/Special:EntityData/"+encodeURIComponent(t.wikidata)+".json").then(x=>x.json());
+   const ent=Object.values(r.entities||{})[0];
+   const img=ent&&ent.claims&&ent.claims.P18&&ent.claims.P18[0]&&ent.claims.P18[0].mainsnak.datavalue.value;
+   if(img)url="https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(img)+"?width=900";
+  }else if(t.wikipedia){
+   const [lang,...rest]=t.wikipedia.split(":");
+   const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(rest.join(":"))}`).then(x=>x.json());
+   url=r.thumbnail&&r.thumbnail.source;
+  }
+  if(url&&detailPlace===p){p.photo=url;renderDetail()}
+ }catch(e){}
 }
 function detailRows(p){
  const t=p.tags||{};const rows=[];
  const add=(ic,label,value,href)=>{if(value)rows.push(`<div class="info-row"><span class="ic">${icon(ic,18)}</span><span><span>${label}</span><b>${href?`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(value)}</a>`:esc(value)}</b></span></div>`)};
  add("pin","住所",p.address);
- add("clock","営業時間",p.hours);
+ const on=openNow(p.hours);
+ if(p.hours)rows.push(`<div class="info-row"><span class="ic">${icon("clock",18)}</span><span><span>営業時間</span><b>${esc(p.hours)}${on===true?'<span class="open-badge on">営業中</span>':on===false?'<span class="open-badge off">営業時間外</span>':""}</b></span></div>`);
  add("phone","電話",p.phone,p.phone?"tel:"+p.phone.replace(/[^0-9+]/g,""):"");
  add("globe","ウェブサイト",p.url,p.url);
  add("utensils","料理の種類",t.cuisine);
@@ -879,7 +941,7 @@ function detailRows(p){
  if(p.rating)add("star","自分の評価","★".repeat(p.rating)+"☆".repeat(5-p.rating));
  add("compass","座標",p.lat.toFixed(6)+", "+p.lng.toFixed(6));
  const d=distFromMe(p);
- if(d!=null)add("ruler","現在地から",fmtDist(d)+"（直線距離）");
+ if(d!=null)add("ruler","現在地から",fmtDist(d)+`（直線・徒歩約${Math.max(1,Math.round(d/80))}分／車約${Math.max(1,Math.round(d/400))}分）`);
  return rows.join("");
 }
 function renderDetail(){
