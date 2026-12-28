@@ -530,7 +530,8 @@ function composeName(t,fallback){
  else if(name&&branch&&!name.includes(branch)&&brand&&name.includes(brand))name=name+" "+branch;
  if(!name)name=t.alt_name||fallback||"名称なし";
  // ブランド名だけ・支店名なしのときは町名を付けて区別できるようにする
- if(!brand&&name&&!name.includes("店")&&name.length<=24)brand=name;
+ const shopTypes=["convenience","supermarket","cafe","restaurant","fast_food","pharmacy","bakery","clothes","books","hairdresser","department_store","mall","hotel","fuel","bank","atm"];
+ if(!brand&&name&&!name.includes("店")&&name.length<=24&&shopTypes.includes(t._type||""))brand=name;
  if(brand&&name.startsWith(brand)&&!name.includes("店")){
   let area=(t["addr:suburb"]||t["addr:neighbourhood"]||"").replace(/[0-9０-９]+$/,"");
   if(!area&&t._address){
@@ -543,7 +544,7 @@ function composeName(t,fallback){
   }
   if(!area)area=t["addr:city"]||"";
   const rest=name.slice(brand.length).trim().replace(/[0-9０-９]+$/,"");
-  if(area&&!rest.includes(area))name=brand+"（"+area+"）";
+  if(area&&area!==brand&&!rest.includes(area))name=brand+"（"+area+"）";
   else if(rest)name=brand+"（"+rest+"）";
  }
  return name;
@@ -553,7 +554,7 @@ function toPlace(r){
  const addr=r.address||{};
  const name=composeName(Object.assign({},tags,r.namedetails||{},{name:r.name||(r.namedetails&&r.namedetails.name),
   "addr:suburb":tags["addr:suburb"]||addr.suburb||addr.quarter||addr.neighbourhood||"",
-  "addr:city":tags["addr:city"]||addr.city||addr.town||addr.village||"",_address:r.display_name||""}),(r.display_name||"").split(",")[0]);
+  "addr:city":tags["addr:city"]||addr.city||addr.town||addr.village||"",_address:r.display_name||"",_type:r.type||""}),(r.display_name||"").split(",")[0]);
  return{
   id:"osm-"+(r.osm_type||"")+"-"+(r.osm_id||r.place_id),
   name,lat:+r.lat,lng:+r.lon,
@@ -632,7 +633,7 @@ function overpassPlace(e){
  const lat=e.lat??(e.center&&e.center.lat),lng=e.lon??(e.center&&e.center.lon);
  const type=t.amenity||t.shop||t.tourism||t.leisure||t.railway||t.office||t.building||"";
  const addr=[t["addr:province"],t["addr:city"],t["addr:suburb"]||t["addr:neighbourhood"],t["addr:block_number"],t["addr:housenumber"]].filter(Boolean).join("");
- return{id:"osm-"+e.type+"-"+e.id,name:composeName(Object.assign({},t,{_address:addr}),TYPE_JA[type]),
+ return{id:"osm-"+e.type+"-"+e.id,name:composeName(Object.assign({},t,{_address:addr,_type:type}),TYPE_JA[type]),
   lat,lng,address:addr,type,category:t.amenity?"amenity":t.shop?"shop":t.tourism?"tourism":t.leisure?"leisure":"",
   icon:iconFor(type,""),color:colorFor(type,""),
   phone:t.phone||t["contact:phone"]||"",url:t.website||t["contact:website"]||"",
