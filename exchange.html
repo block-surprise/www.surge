@@ -95,6 +95,23 @@ canvas{width:100%;height:180px;display:block;margin-top:10px}
 .tile .pct{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}
 .tile .pr{color:rgba(255,255,255,.75);font-size:12px;font-variant-numeric:tabular-nums}
 .spark{width:74px;height:26px;vertical-align:middle}
+.sim-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:14px}
+.sim-grid b{color:var(--muted);font-size:12px;letter-spacing:.08em}
+.sim-big{font-size:clamp(26px,7vw,40px);font-weight:900;font-variant-numeric:tabular-nums}
+.sim-num{font-size:clamp(18px,5vw,26px);font-weight:900;font-variant-numeric:tabular-nums;margin-top:6px}
+.sim-holdings{margin-top:14px;display:grid;gap:8px}
+.hold{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;align-items:center;background:rgba(47,123,255,.1);border:1px solid rgba(47,123,255,.3);border-radius:12px;padding:12px;cursor:pointer}
+.hold small{display:block;color:var(--muted)}
+.sim-actions{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap}
+.sim-history{margin-top:12px;color:var(--muted);font-size:13px;display:grid;gap:6px}
+.trade{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px;background:rgba(47,123,255,.1);border:1px solid rgba(47,123,255,.35);border-radius:14px;padding:14px}
+.trade input{width:110px;padding:11px;border-radius:10px;border:1px solid #1d4a9e;background:#04163d;color:#fff;font-size:16px}
+.trade-amount{font-weight:900;font-variant-numeric:tabular-nums}
+.buy-btn,.sell-btn{border:0;border-radius:999px;padding:12px 26px;font-weight:900;font-size:16px;cursor:pointer;color:#fff}
+.buy-btn{background:linear-gradient(135deg,#0a8a4b,#2ee59d);color:#03240f}
+.sell-btn{background:linear-gradient(135deg,#d92d20,#ff7a6e)}
+.trade-msg{width:100%;font-weight:800}
+@media(max-width:640px){.sim-grid{grid-template-columns:1fr 1fr}.hold{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.row{grid-template-columns:1.4fr .85fr .85fr .75fr}.hideS{display:none}.price{font-size:15px}}
 </style>
 </head>
@@ -134,6 +151,20 @@ canvas{width:100%;height:180px;display:block;margin-top:10px}
   <div class="floor"></div>
  </section>
  <section class="indices" id="indices"></section>
+ <h2>取引シミュレーション</h2>
+ <section class="panel sim">
+  <div class="sim-grid">
+   <div><b>総資産</b><div class="sim-big" id="simTotal">—</div><div class="chg" id="simPL"></div></div>
+   <div><b>現金</b><div class="sim-num" id="simCash">—</div></div>
+   <div><b>保有評価額</b><div class="sim-num" id="simValue">—</div></div>
+  </div>
+  <div id="simHoldings" class="sim-holdings"></div>
+  <div class="sim-actions">
+   <span class="note">仮想資金1,000万円からスタート。銘柄をタップして株数を入れて買う／売る。価格は表示中の株価（遅延あり）で約定するよ。</span>
+   <button class="chip" id="simReset" type="button">最初からやり直す</button>
+  </div>
+  <div id="simHistory" class="sim-history"></div>
+ </section>
  <h2>市況ヒートマップ</h2>
  <div class="heat" id="heat"></div>
 
@@ -269,6 +300,77 @@ function renderHeat(){
  }).join("");
  document.querySelectorAll("[data-heat]").forEach(el=>el.onclick=()=>showDetail(el.dataset.heat));
 }
+const SIM_KEY="surge_exchange_sim_v1",SIM_START=10000000;
+let sim=loadSim(),detailCode=null;
+function loadSim(){
+ try{const v=JSON.parse(localStorage.getItem(SIM_KEY));if(v&&typeof v.cash==="number")return v}catch(e){}
+ return {cash:SIM_START,holdings:{},history:[]};
+}
+function saveSim(){localStorage.setItem(SIM_KEY,JSON.stringify(sim))}
+function priceOf(code){const q=quotes[code+".T"];return q?q.price:null}
+function renderSim(){
+ let value=0;const rows=[];
+ for(const [code,h] of Object.entries(sim.holdings)){
+  const price=priceOf(code);if(price==null)continue;
+  const v=price*h.shares;value+=v;
+  const pl=(price-h.avg)*h.shares;
+  const name=(STOCKS.find(x=>x[0]===code)||[])[1]||code;
+  rows.push(`<div class="hold" data-hold="${code}"><div><b>${name}</b><small>${code}・${fmt(h.shares)}株・平均 ${fmt(h.avg)}円</small></div>
+   <div><b>${fmt(v)}円</b><small>現在 ${fmt(price)}円</small></div>
+   <div class="chg ${cls(pl)}">${sign(pl)}${fmt(pl)}円</div></div>`);
+ }
+ const total=sim.cash+value,pl=total-SIM_START;
+ $("#simTotal").textContent=fmt(total)+"円";
+ const plEl=$("#simPL");
+ plEl.textContent=`${sign(pl)}${fmt(pl)}円（${sign(pl/SIM_START*100)}${fmt(pl/SIM_START*100,2)}%）`;
+ plEl.className="chg "+cls(pl);
+ $("#simCash").textContent=fmt(sim.cash)+"円";
+ $("#simValue").textContent=fmt(value)+"円";
+ $("#simHoldings").innerHTML=rows.length?rows.join(""):'<div class="note">まだ保有銘柄はないよ。下のボードから銘柄を選んで買ってみて。</div>';
+ document.querySelectorAll("[data-hold]").forEach(el=>el.onclick=()=>showDetail(el.dataset.hold));
+ $("#simHistory").innerHTML=sim.history.slice(0,8).map(h=>
+  `<div>${h.time}　${h.side==="buy"?"買い":"売り"}　${h.name} ${fmt(h.shares)}株 @ ${fmt(h.price)}円</div>`).join("");
+}
+function trade(side){
+ const msg=$("#tradeMsg");
+ if(!detailCode){msg.textContent="銘柄を選んでね。";return}
+ const price=priceOf(detailCode);
+ const shares=Math.floor(Number($("#tradeShares").value));
+ const name=(STOCKS.find(x=>x[0]===detailCode)||[])[1]||detailCode;
+ if(!price||!shares||shares<=0){msg.textContent="株数を入れてね。";return}
+ const amount=price*shares;
+ if(side==="buy"){
+  if(amount>sim.cash){msg.textContent=`現金が足りないよ。必要 ${fmt(amount)}円／現金 ${fmt(sim.cash)}円`;return}
+  const h=sim.holdings[detailCode]||{shares:0,avg:0};
+  h.avg=(h.avg*h.shares+amount)/(h.shares+shares);h.shares+=shares;
+  sim.holdings[detailCode]=h;sim.cash-=amount;
+  msg.textContent=`${name}を${fmt(shares)}株買ったよ（${fmt(amount)}円）。`;
+ }else{
+  const h=sim.holdings[detailCode];
+  if(!h||h.shares<shares){msg.textContent=`売れる株数が足りないよ。保有 ${h?fmt(h.shares):0}株`;return}
+  const pl=(price-h.avg)*shares;
+  h.shares-=shares;sim.cash+=amount;
+  if(h.shares<=0)delete sim.holdings[detailCode];
+  msg.textContent=`${name}を${fmt(shares)}株売ったよ（${fmt(amount)}円、損益 ${sign(pl)}${fmt(pl)}円）。`;
+ }
+ sim.history.unshift({time:new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}),side,name,shares,price});
+ sim.history=sim.history.slice(0,50);
+ saveSim();renderSim();updateTradeAmount();
+}
+function updateTradeAmount(){
+ const el=$("#tradeAmount");if(!el)return;
+ const price=detailCode?priceOf(detailCode):null;
+ const shares=Math.floor(Number($("#tradeShares").value))||0;
+ const held=detailCode&&sim.holdings[detailCode]?sim.holdings[detailCode].shares:0;
+ el.textContent=price?`約 ${fmt(price*shares)}円（保有 ${fmt(held)}株）`:"";
+}
+$("#buyBtn").onclick=()=>trade("buy");
+$("#sellBtn").onclick=()=>trade("sell");
+$("#tradeShares").addEventListener("input",updateTradeAmount);
+$("#simReset").onclick=()=>{
+ if(!confirm("シミュレーションを最初からやり直す？保有と履歴は消えるよ。"))return;
+ sim={cash:SIM_START,holdings:{},history:[]};saveSim();renderSim();
+};
 function renderRanks(){
  const rows=STOCKS.map(([code,name])=>({code,name,q:quotes[code+".T"]})).filter(r=>r.q);
  const line=(r,val)=>`<div class="rank"><span><b>${r.name}</b> <span class="code">${r.code}</span></span><span class="chg ${cls(r.q.changePercent)}">${val}</span></div>`;
@@ -338,7 +440,7 @@ async function load(){
   prevQuotes=quotes;
   quotes=Object.assign({},...results);
   if(!marketStatus())await loadPts();else pts={};
-  renderIndices();renderHero();renderHeat();renderBoard();renderRanks();detectMoves();
+  renderIndices();renderHero();renderSim();renderHeat();renderBoard();renderRanks();detectMoves();
   if(selected)showDetail(selected);
  }catch(e){
   $("#board").innerHTML=`<div class="row"><span>価格を取得できませんでした。少し待って更新してください。</span></div>`;
