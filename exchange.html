@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>日本SURGE証券取引センター</title>
+<meta name="description" content="日経平均と主要銘柄の株価・出来高・値動きをリアルタイム風に表示する、日本SURGE証券取引センター。">
+<meta property="og:title" content="日本SURGE証券取引センター">
+<meta property="og:description" content="株価ボード・ランキング・取引の動きをひと目で。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.surge.f5.si/exchange.html">
+<meta property="og:image" content="https://www.surge.f5.si/img/ogp-top.jpg">
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#101828;--muted:#667085;--line:#e4e7ec;--navy:#0a1f44;--navy2:#12306b;--up:#0a8a4b;--down:#d92d20;--gold:#f5b301}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink)}
+a{color:inherit}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 0}
+.hrow{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-weight:900;letter-spacing:.14em;font-size:13px;color:#9db8e8}
+h1{margin:2px 0;font-size:clamp(22px,5vw,34px);letter-spacing:.04em}
+.sub{color:#c7d5f2;font-size:13px;margin:0 0 12px}
+.status{margin-left:auto;text-align:right}
+.badge{display:inline-block;padding:6px 12px;border-radius:999px;font-weight:900;font-size:13px;background:#123c2a;color:#5eeaa0;border:1px solid #1f6b4a}
+.badge.closed{background:#3a2a12;color:#ffcf6b;border-color:#7a5a1e}
+.clock{font-variant-numeric:tabular-nums;color:#c7d5f2;font-size:13px;margin-top:6px}
+.tape{margin:12px -16px 0;background:#06142e;overflow:hidden;white-space:nowrap;padding:8px 0}
+.tape-inner{display:inline-block;animation:tape 60s linear infinite;font-variant-numeric:tabular-nums;font-size:13px}
+.tape span{margin:0 18px}
+@keyframes tape{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+main{max-width:1100px;margin:0 auto;padding:16px 12px 40px}
+.indices{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.idx{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.idx b{display:block;font-size:12px;color:var(--muted)}
+.idx .v{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+.chg{font-weight:800;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}
+h2{font-size:18px;margin:24px 4px 10px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.tools input{flex:1;min-width:180px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:16px;background:#fff}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 14px;font-weight:800;cursor:pointer}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.board{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{display:grid;grid-template-columns:1.5fr .9fr .9fr .8fr .9fr;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;font-variant-numeric:tabular-nums}
+.row.head{background:#eef2f8;font-size:12px;font-weight:900;color:var(--muted);cursor:default}
+.row:last-child{border-bottom:0}
+.row:active{background:#f2f6ff}
+.name{font-weight:900;white-space:nowrap;overflow:hidden}
+.code{color:var(--muted);font-size:12px;font-weight:700}
+.price{font-weight:900;font-size:17px;text-align:right}
+.num{text-align:right}
+.flash-up{animation:fu 1.1s}.flash-down{animation:fd 1.1s}
+@keyframes fu{0%{background:#d9f5e6}100%{background:transparent}}
+@keyframes fd{0%{background:#fde3e0}100%{background:transparent}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.panel h3{margin:0 0 10px;font-size:15px}
+.rank{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
+.rank:last-child{border-bottom:0}
+.feed{max-height:340px;overflow:auto}
+.ev{padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.ev time{color:var(--muted);font-size:12px;margin-right:8px}
+.detail{display:none;background:var(--navy);color:#fff;border-radius:16px;padding:16px;margin-top:14px}
+.detail.open{display:block}
+.detail .v{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:12px}
+.stats div{background:rgba(255,255,255,.08);border-radius:12px;padding:10px}
+.stats b{display:block;color:#9db8e8;font-size:11px}
+canvas{width:100%;height:180px;display:block;margin-top:10px}
+.note{color:var(--muted);font-size:12px;line-height:1.7;margin-top:18px}
+@media(max-width:640px){.row{grid-template-columns:1.4fr .85fr .85fr .75fr}.hideS{display:none}.price{font-size:15px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="hrow">
+  <div>
+   <div class="logo">SURGE EXCHANGE</div>
+   <h1>日本SURGE証券取引センター</h1>
+   <p class="sub">株価ボード・ランキング・取引の動きをひと目で</p>
+  </div>
+  <div class="status">
+   <span class="badge" id="marketBadge">確認中</span>
+   <div class="clock" id="clock"></div>
+  </div>
+ </div>
+ <div class="tape"><div class="tape-inner" id="tape">読み込み中…</div></div>
+</header>
+<main>
+ <section class="indices" id="indices"></section>
+
+ <h2>株価ボード</h2>
+ <div class="tools">
+  <input id="filter" placeholder="銘柄名・コードで絞り込み" autocomplete="off">
+  <button class="chip on" data-sort="change">騰落率順</button>
+  <button class="chip" data-sort="volume">出来高順</button>
+  <button class="chip" data-sort="price">株価順</button>
+  <button class="chip" id="refresh">更新</button>
+ </div>
+ <div class="board" id="board"><div class="row"><span>読み込み中…</span></div></div>
+ <section class="detail" id="detail"></section>
+
+ <div class="grid">
+  <section class="panel"><h3>値上がりランキング（主要銘柄）</h3><div id="rankUp"></div></section>
+  <section class="panel"><h3>値下がりランキング（主要銘柄）</h3><div id="rankDown"></div></section>
+  <section class="panel"><h3>出来高ランキング（主要銘柄）</h3><div id="rankVol"></div></section>
+  <section class="panel"><h3>取引の動き</h3><div class="feed" id="feed"><div class="ev">価格が動くとここに表示されます。</div></div></section>
+ </div>
+
+ <p class="note">価格はYahoo!ファイナンスのデータで、遅延する場合があります。夜間PTSは株探の15分遅れ表示です。「取引の動き」は更新のたびに確認できた価格・出来高の変化で、実際の約定を1件ずつ表示するものではありません。投資判断は自己責任でお願いします。<br>
+ <a href="/finance.html">SURGEファイナンス</a> ／ <a href="/finance-app.html">ファイナンスアプリ</a> ／ <a href="/">SURGEトップ</a></p>
+</main>
+<script>
+const API="https://surge-search.proluce.workers.dev/";
+const INDICES=[["^N225","日経平均"],["1306.T","TOPIX連動ETF"],["^DJI","NYダウ"],["^IXIC","ナスダック"],["^GSPC","S&P500"],["JPY=X","ドル円"],["BTC-JPY","ビットコイン"]];
+const STOCKS=[["7203","トヨタ自動車"],["6758","ソニーグループ"],["8306","三菱UFJ"],["9984","ソフトバンクG"],["6861","キーエンス"],["9983","ファーストリテイリング"],["8035","東京エレクトロン"],["7974","任天堂"],["6501","日立製作所"],["8316","三井住友FG"],["8411","みずほFG"],["9432","NTT"],["9433","KDDI"],["7267","本田技研"],["7201","日産自動車"],["4755","楽天グループ"],["6098","リクルートHD"],["6367","ダイキン工業"],["4063","信越化学工業"],["6981","村田製作所"],["8766","東京海上HD"],["8001","伊藤忠商事"],["8058","三菱商事"],["5401","日本製鉄"]];
+const $=s=>document.querySelector(s);
+let quotes={},prevQuotes={},pts={},sortMode="change",selected=null;
+const fmt=(n,d=0)=>n==null||!isFinite(n)?"—":Number(n).toLocaleString("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d});
+const cls=n=>n>0?"up":n<0?"down":"";
+const sign=n=>n>0?"+":"";
+function marketStatus(){
+ const now=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo"}));
+ const day=now.getDay(),mins=now.getHours()*60+now.getMinutes();
+ const weekday=day>=1&&day<=5;
+ let label="取引時間外",open=false;
+ if(weekday&&((mins>=540&&mins<690)||(mins>=750&&mins<930))){label="東証 取引中";open=true}
+ else if(weekday&&mins>=690&&mins<750)label="東証 昼休み";
+ else if(weekday&&mins>=990&&mins<1439)label="夜間PTS時間";
+ const b=$("#marketBadge");b.textContent=label;b.className="badge"+(open?"":" closed");
+ $("#clock").textContent=now.toLocaleString("ja-JP",{month:"numeric",day:"numeric",weekday:"short",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" JST";
+ return open;
+}
+async function fetchQuotes(symbols){
+ const res=await fetch(API+"?"+new URLSearchParams({finance:symbols.join(","),range:"1d"}));
+ if(!res.ok)throw new Error("fetch");
+ const data=await res.json();
+ const out={};
+ (data.items||[]).forEach(i=>{if(!i.error)out[i.symbol]=i});
+ return out;
+}
+async function loadPts(){
+ try{
+  const codes=STOCKS.map(s=>s[0]);
+  const res=await fetch(API+"?"+new URLSearchParams({fin_pts:codes.join(",")}));
+  const data=await res.json();pts=data.items||{};
+ }catch(e){pts={}}
+}
+function renderIndices(){
+ $("#indices").innerHTML=INDICES.map(([sym,name])=>{
+  const q=quotes[sym];if(!q)return `<div class="idx"><b>${name}</b><div class="v">—</div></div>`;
+  const d=sym==="JPY=X"?2:0;
+  return `<div class="idx"><b>${name}</b><div class="v">${fmt(q.price,d)}</div><span class="chg ${cls(q.change)}">${sign(q.change)}${fmt(q.change,d)}（${sign(q.changePercent)}${fmt(q.changePercent,2)}%）</span></div>`;
+ }).join("");
+ const tapeItems=[...INDICES.map(([s,n])=>[n,quotes[s]]),...STOCKS.slice(0,10).map(([c,n])=>[n,quotes[c+".T"]])]
+  .filter(([,q])=>q).map(([n,q])=>`<span>${n} <b>${fmt(q.price)}</b> <span class="${cls(q.change)}">${sign(q.changePercent)}${fmt(q.changePercent,2)}%</span></span>`).join("");
+ $("#tape").innerHTML=tapeItems+tapeItems;
+}
+function boardRows(){
+ const f=$("#filter").value.trim();
+ let rows=STOCKS.map(([code,name])=>({code,name,q:quotes[code+".T"]})).filter(r=>r.q);
+ if(f)rows=rows.filter(r=>r.name.includes(f)||r.code.includes(f));
+ const key={change:r=>r.q.changePercent??-999,volume:r=>r.q.volume??0,price:r=>r.q.price??0}[sortMode];
+ return rows.sort((a,b)=>key(b)-key(a));
+}
+function renderBoard(){
+ const rows=boardRows();
+ $("#board").innerHTML=`<div class="row head"><span>銘柄</span><span class="num">現在値</span><span class="num">前日比</span><span class="num">騰落率</span><span class="num hideS">出来高</span></div>`+
+ rows.map(({code,name,q})=>{
+  const old=prevQuotes[code+".T"];
+  const flash=old&&old.price!==q.price?(q.price>old.price?"flash-up":"flash-down"):"";
+  const p=pts[code];
+  return `<div class="row ${flash}" data-code="${code}">
+   <span><span class="name">${name}</span><br><span class="code">${code}${p?` ・ PTS ${fmt(p.price)}円 ${p.time}`:""}</span></span>
+   <span class="price">${fmt(q.price)}</span>
+   <span class="num chg ${cls(q.change)}">${sign(q.change)}${fmt(q.change)}</span>
+   <span class="num chg ${cls(q.changePercent)}">${sign(q.changePercent)}${fmt(q.changePercent,2)}%</span>
+   <span class="num hideS">${fmt(q.volume)}</span></div>`;
+ }).join("")||`<div class="row"><span>該当する銘柄がありません</span></div>`;
+ document.querySelectorAll("[data-code]").forEach(el=>el.onclick=()=>showDetail(el.dataset.code));
+}
+function renderRanks(){
+ const rows=STOCKS.map(([code,name])=>({code,name,q:quotes[code+".T"]})).filter(r=>r.q);
+ const line=(r,val)=>`<div class="rank"><span><b>${r.name}</b> <span class="code">${r.code}</span></span><span class="chg ${cls(r.q.changePercent)}">${val}</span></div>`;
+ $("#rankUp").innerHTML=[...rows].sort((a,b)=>b.q.changePercent-a.q.changePercent).slice(0,5)
+  .map(r=>line(r,`${fmt(r.q.price)}円 ${sign(r.q.changePercent)}${fmt(r.q.changePercent,2)}%`)).join("");
+ $("#rankDown").innerHTML=[...rows].sort((a,b)=>a.q.changePercent-b.q.changePercent).slice(0,5)
+  .map(r=>line(r,`${fmt(r.q.price)}円 ${sign(r.q.changePercent)}${fmt(r.q.changePercent,2)}%`)).join("");
+ $("#rankVol").innerHTML=[...rows].sort((a,b)=>(b.q.volume||0)-(a.q.volume||0)).slice(0,5)
+  .map(r=>line(r,fmt(r.q.volume)+"株")).join("");
+}
+function pushFeed(html){
+ const feed=$("#feed");
+ if(feed.querySelector(".ev")&&feed.textContent.includes("価格が動くと"))feed.innerHTML="";
+ const time=new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+ feed.insertAdjacentHTML("afterbegin",`<div class="ev"><time>${time}</time>${html}</div>`);
+ while(feed.children.length>40)feed.lastChild.remove();
+}
+function detectMoves(){
+ STOCKS.forEach(([code,name])=>{
+  const q=quotes[code+".T"],old=prevQuotes[code+".T"];
+  if(!q||!old)return;
+  if(q.price!==old.price){
+   const d=q.price-old.price;
+   pushFeed(`<b>${name}</b> ${fmt(old.price)}円 → <b>${fmt(q.price)}円</b> <span class="chg ${cls(d)}">${sign(d)}${fmt(d)}円</span>`);
+  }else if(q.volume&&old.volume&&q.volume>old.volume){
+   pushFeed(`<b>${name}</b> 出来高 +${fmt(q.volume-old.volume)}株（${fmt(q.price)}円）`);
+  }
+ });
+}
+function showDetail(code){
+ selected=code;
+ const name=(STOCKS.find(s=>s[0]===code)||[])[1]||code;
+ const q=quotes[code+".T"];if(!q)return;
+ const p=pts[code];
+ const d=$("#detail");d.className="detail open";
+ d.innerHTML=`<div class="code" style="color:#9db8e8">${code} ・ 東証</div>
+  <div style="font-size:20px;font-weight:900">${name}</div>
+  <div class="v">${fmt(q.price)}円</div>
+  <span class="chg ${cls(q.change)}" style="font-size:17px">${sign(q.change)}${fmt(q.change)}円（${sign(q.changePercent)}${fmt(q.changePercent,2)}%）</span>
+  ${p?`<div style="margin-top:6px">夜間PTS <b>${fmt(p.price)}円</b>（${p.time}・15分遅れ）</div>`:""}
+  <canvas id="chart" width="1000" height="360"></canvas>
+  <div class="stats">
+   <div><b>始値</b>${fmt(q.open)}円</div><div><b>高値</b>${fmt(q.high)}円</div>
+   <div><b>安値</b>${fmt(q.low)}円</div><div><b>前日終値</b>${fmt(q.prevClose)}円</div>
+   <div><b>出来高</b>${fmt(q.volume)}株</div>
+  </div>`;
+ drawChart(q);
+ d.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function drawChart(q){
+ const c=$("#chart");if(!c||!q.points||q.points.length<2)return;
+ const x=c.getContext("2d"),W=c.width,H=c.height,pad=30;
+ const vals=q.points.map(p=>p[1]),min=Math.min(...vals,q.prevClose||Infinity),max=Math.max(...vals,q.prevClose||-Infinity);
+ const span=(max-min)||1;
+ const px=i=>pad+i/(vals.length-1)*(W-pad*2),py=v=>H-pad-(v-min)/span*(H-pad*2);
+ x.clearRect(0,0,W,H);
+ if(q.prevClose){x.strokeStyle="rgba(255,255,255,.35)";x.setLineDash([8,8]);x.beginPath();x.moveTo(pad,py(q.prevClose));x.lineTo(W-pad,py(q.prevClose));x.stroke();x.setLineDash([])}
+ x.strokeStyle=q.change>=0?"#5eeaa0":"#ff8a7a";x.lineWidth=4;x.lineJoin="round";x.beginPath();
+ vals.forEach((v,i)=>i?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v)));x.stroke();
+ x.fillStyle="#fff";x.beginPath();x.arc(px(vals.length-1),py(vals[vals.length-1]),7,0,7);x.fill();
+}
+async function load(){
+ try{
+  const symbols=[...INDICES.map(i=>i[0]),...STOCKS.map(s=>s[0]+".T")];
+  const chunks=[symbols.slice(0,24),symbols.slice(24)];
+  const results=await Promise.all(chunks.map(fetchQuotes));
+  prevQuotes=quotes;
+  quotes=Object.assign({},...results);
+  if(!marketStatus())await loadPts();else pts={};
+  renderIndices();renderBoard();renderRanks();detectMoves();
+  if(selected)showDetail(selected);
+ }catch(e){
+  $("#board").innerHTML=`<div class="row"><span>価格を取得できませんでした。少し待って更新してください。</span></div>`;
+ }
+}
+document.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{
+ sortMode=b.dataset.sort;
+ document.querySelectorAll("[data-sort]").forEach(x=>x.classList.toggle("on",x===b));
+ renderBoard();
+});
+$("#filter").addEventListener("input",renderBoard);
+$("#refresh").onclick=load;
+marketStatus();setInterval(marketStatus,1000);
+load();setInterval(()=>{if(!document.hidden)load()},30000);
+</script>
+</body>
+</html>
