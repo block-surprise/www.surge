@@ -532,8 +532,12 @@ function composeName(t,fallback){
  if(brand&&name.startsWith(brand)&&!name.includes("店")){
   let area=(t["addr:suburb"]||t["addr:neighbourhood"]||"").replace(/[0-9０-９]+$/,"");
   if(!area&&t._address){
-   const m=t._address.match(/(?:区|市|町|村)([^0-9０-９、,]+?)(?:[0-9０-９]|$)/);
-   if(m)area=m[1];
+   const parts=t._address.split(/[,、]/).map(x=>x.trim()).filter(Boolean);
+   area=parts.find(x=>/丁目$/.test(x))||parts.find(x=>/(町|村|字)$/.test(x)&&x.length<=12)||"";
+   if(!area){
+    const m=t._address.match(/(?:区|市|町|村)([^0-9０-９、,]+?)(?:[0-9０-９]|$)/);
+    if(m)area=m[1];
+   }
   }
   if(!area)area=t["addr:city"]||"";
   const rest=name.slice(brand.length).trim().replace(/[0-9０-９]+$/,"");
@@ -1530,14 +1534,19 @@ function drawTransit(){
  routeLayer.clearLayers();
  const it=transitRoutes[routeIndex];if(!it)return;
  const all=[];
- it.legs.forEach(leg=>{
-  const coords=leg.legGeometry&&leg.legGeometry.points
-   ?decodePolyline(leg.legGeometry.points,leg.legGeometry.precision)
-   :[[leg.from.lat,leg.from.lon],[leg.to.lat,leg.to.lon]];
-  all.push(...coords);
-  const isWalk=leg.mode==="WALK";
-  L.polyline(coords,{color:isWalk?"#8a919c":(leg.routeColor?"#"+leg.routeColor:"#2470c9"),
-   weight:isWalk?4:7,opacity:.92,dashArray:isWalk?"2 7":null}).addTo(routeLayer);
+ transitRoutes.forEach((itin,idx)=>{
+  itin.legs.forEach(leg=>{
+   const coords=leg.legGeometry&&leg.legGeometry.points
+    ?decodePolyline(leg.legGeometry.points,leg.legGeometry.precision||7)
+    :[[leg.from.lat,leg.from.lon],[leg.to.lat,leg.to.lon]];
+   if(idx===routeIndex)all.push(...coords);
+   const isWalk=leg.mode==="WALK";
+   const sel=idx===routeIndex;
+   L.polyline(coords,{color:"#000",weight:26,opacity:0}).addTo(routeLayer)
+    .on("click",()=>{if(routeIndex!==idx){routeIndex=idx;drawTransit();const box=$("#routeResult");if(box){box.innerHTML=transitResultHTML();bindRouteResult()}}});
+   L.polyline(coords,{color:sel?(isWalk?"#8a919c":(leg.routeColor?"#"+leg.routeColor:"#2470c9")):"#9aa3ad",
+    weight:sel?(isWalk?4:7):5,opacity:sel?.95:.5,dashArray:isWalk?"2 7":null,interactive:false}).addTo(routeLayer);
+  });
  });
  if(all.length)fitRouteBounds(L.latLngBounds(all));
  L.marker([routeFrom.lat,routeFrom.lng],{icon:pinIcon("flag","#0e7c6b",38)}).addTo(routeLayer);
@@ -1596,9 +1605,11 @@ function drawRoute(){
  routeLayer.clearLayers();
  routes.forEach((r,i)=>{
   const coords=r.geometry.coordinates.map(c=>[c[1],c[0]]);
-  if(i===routeIndex)L.polyline(coords,{color:"#fff",weight:11,opacity:.95}).addTo(routeLayer);
+  L.polyline(coords,{color:"#000",weight:28,opacity:0}).addTo(routeLayer)
+   .on("click",()=>{if(routeIndex!==i){routeIndex=i;drawRoute();const box=$("#routeResult");if(box){box.innerHTML=routeResultHTML();bindRouteResult()}}});
+  if(i===routeIndex)L.polyline(coords,{color:"#fff",weight:11,opacity:.95,interactive:false}).addTo(routeLayer);
   L.polyline(coords,{color:i===routeIndex?"#2470c9":"#9aa3ad",weight:i===routeIndex?7:5,opacity:i===routeIndex?.95:.55})
-   .addTo(routeLayer).on("click",()=>{routeIndex=i;drawRoute();const box=$("#routeResult");if(box){box.innerHTML=routeResultHTML();bindRouteResult()}});
+   .addTo(routeLayer);
  });
  const r=routes[routeIndex];
  if(r)fitRouteBounds(L.latLngBounds(r.geometry.coordinates.map(c=>[c[1],c[0]])));
