@@ -981,6 +981,12 @@ async function fetchPlacePhoto(p){
    const r=await fetch("https://ja.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(p.name)).then(x=>x.ok?x.json():null).catch(()=>null);
    if(r&&r.type==="standard"&&r.thumbnail)url=r.thumbnail.source.replace(/\/\d+px-/,"/900px-");
   }
+  if(!url){
+   // Wikimedia Commonsの近くで撮られた写真
+   const r=await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&list=geosearch&gsnamespace=6&gslimit=10&gsradius=150&gscoord="+p.lat+"%7C"+p.lng).then(x=>x.ok?x.json():null).catch(()=>null);
+   const hit=r&&r.query&&r.query.geosearch&&r.query.geosearch.find(g=>/\.(jpe?g|png)$/i.test(g.title));
+   if(hit)url="https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(hit.title.replace(/^File:/,""))+"?width=900";
+  }
   if(url){
    const ok=await new Promise(res=>{const im=new Image();im.onload=()=>res(im.naturalWidth>40);im.onerror=()=>res(false);im.src=url});
    if(ok&&detailPlace===p){p.photo=url;renderDetail()}
