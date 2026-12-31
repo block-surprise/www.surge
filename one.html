@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SURGE ONE — すべてが、ひとつに。</title>
+<meta name="description" content="検索、AI、地図、ニュース、天気、ファイナンス。SURGEのすべてがひとつになった場所。">
+<meta property="og:title" content="SURGE ONE"><meta property="og:description" content="すべてが、ひとつに。">
+<meta property="og:image" content="https://www.surge.f5.si/img/ogp-top.jpg">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#fbfbfc;--card:#fff;--ink:#0b0d12;--mut:#6b7280;--line:#e8eaee;--blue:#2563eb;--shadow:0 18px 50px rgba(15,23,42,.08)}
+html.dark{--bg:#0b0d12;--card:#14171f;--ink:#f5f7fa;--mut:#9aa3b2;--line:#232833;--shadow:0 18px 50px rgba(0,0,0,.45)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased;transition:background .4s,color .4s}
+a{color:inherit;text-decoration:none}
+nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) 20px 12px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid transparent;transition:border-color .3s}
+nav.scrolled{border-bottom-color:var(--line)}
+.logo{font-weight:900;letter-spacing:.28em;font-size:17px}.logo em{font-style:normal;color:var(--blue)}
+.navlinks{display:flex;gap:4px;align-items:center}
+.navlinks a{padding:8px 11px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--mut)}
+.navlinks a:hover{color:var(--ink);background:var(--line)}
+#themeBtn{border:1px solid var(--line);background:var(--card);color:var(--ink);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:15px}
+@media(max-width:640px){.navlinks a{display:none}.navlinks a.keep{display:block}}
+.hero{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:120px 20px 70px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;width:min(900px,140vw);height:min(900px,140vw);border-radius:50%;background:radial-gradient(circle,rgba(37,99,235,.13),rgba(124,58,237,.07) 45%,transparent 68%);top:-38%;left:50%;transform:translateX(-50%);pointer-events:none}
+.eyebrow{letter-spacing:.42em;font-size:12px;font-weight:800;color:var(--blue);margin-bottom:20px}
+h1{font-size:clamp(58px,15vw,150px);line-height:.98;margin:0;font-weight:900;letter-spacing:.06em}
+h1 .one{background:linear-gradient(92deg,#2563eb,#7c3aed 55%,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:clamp(17px,4.4vw,24px);color:var(--mut);margin:24px 0 8px;font-weight:600;line-height:1.6}
+#clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:15px;letter-spacing:.14em;margin:14px 0 34px}
+#clock span{color:var(--mut);font-weight:600}
+.searchbar{width:min(680px,100%);display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow);padding:6px;position:relative;z-index:2}
+.searchbar input{flex:1;border:0;outline:0;background:transparent;color:var(--ink);font-size:17px;padding:12px 18px;min-width:0}
+.searchbar button{border:0;background:var(--ink);color:var(--bg);border-radius:999px;padding:0 26px;font-weight:800;font-size:15px;cursor:pointer}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:18px;position:relative;z-index:2}
+.chips a{border:1px solid var(--line);background:var(--card);padding:8px 15px;border-radius:999px;font-size:13px;font-weight:600;color:var(--mut)}
+.chips a:hover{color:var(--ink);border-color:var(--mut)}
+.scrollhint{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);color:var(--mut);font-size:11px;letter-spacing:.3em;animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,7px)}}
+main{max-width:1120px;margin:0 auto;padding:0 18px 90px}
+section{margin-top:86px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-bottom:20px}
+h2{font-size:clamp(27px,6vw,40px);margin:0;letter-spacing:.02em}
+.sec-head p{color:var(--mut);margin:6px 0 0;font-size:14.5px;line-height:1.6}
+.more{font-weight:700;color:var(--blue);white-space:nowrap;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:var(--shadow);transition:transform .25s,border-color .25s;display:block}
+a.card:hover{transform:translateY(-4px);border-color:var(--mut)}
+.card .ic{width:46px;height:46px;border-radius:14px;background:#f1f3f6;display:flex;align-items:center;justify-content:center;font-size:21px;margin-bottom:14px}
+html.dark .card .ic{background:#20242f}
+.card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--mut);font-size:13.5px;line-height:1.65}
+.big{grid-column:span 2}@media(max-width:640px){.big{grid-column:span 1}}
+.ticker{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tick{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.tick span{font-size:12px;color:var(--mut);font-weight:700;letter-spacing:.06em}
+.tick b{display:block;font-size:23px;margin:7px 0 3px;font-variant-numeric:tabular-nums}
+.up{color:#059669;font-weight:800}.down{color:#dc2626;font-weight:800}
+.newsitem{display:flex;gap:16px;padding:18px 4px;border-top:1px solid var(--line);align-items:flex-start}
+.newsitem:first-child{border-top:0}
+.newsitem img{width:104px;height:72px;object-fit:cover;border-radius:14px;flex:0 0 auto;background:var(--line)}
+.newsitem h3{margin:0 0 6px;font-size:16.5px;line-height:1.5}
+.newsitem p{margin:0;color:var(--mut);font-size:12.5px}
+.wx{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.wx .temp{font-size:64px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.wx .meta{color:var(--mut);line-height:1.8;font-size:14px}.wx .meta b{color:var(--ink)}
+.hours{display:flex;gap:8px;overflow-x:auto;padding:16px 2px 4px;scrollbar-width:none}
+.hour{flex:0 0 auto;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:11px 13px;min-width:64px}
+.hour span{display:block;color:var(--mut);font-size:11.5px}.hour b{display:block;margin-top:5px;font-variant-numeric:tabular-nums}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+footer{text-align:center;color:var(--mut);padding:60px 20px calc(50px + env(safe-area-inset-bottom));border-top:1px solid var(--line);font-size:13px;line-height:2}
+footer .logo{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style></head><body>
+<nav id="nav"><a class="logo" href="./">SURGE <em>ONE</em></a>
+<div class="navlinks"><a href="#today">今日</a><a href="#market">市場</a><a href="#news">ニュース</a><a class="keep" href="./search.html">検索</a><a class="keep" href="https://surge.ad-hub.f5.si/ai/pro.html">AI</a>
+<button id="themeBtn" aria-label="テーマ切替">◐</button></div></nav>
+
+<header class="hero">
+<div class="eyebrow">S U R G E &nbsp; O N E</div>
+<h1>すべてが、<br><span class="one">ひとつに。</span></h1>
+<p class="sub" id="greet">検索も、AIも、地図も、ニュースも。<br>あなたの毎日は、ここから始まる。</p>
+<div id="clock"></div>
+<form class="searchbar" id="sf"><input id="q" placeholder="調べたいことを入力" autocomplete="off" aria-label="検索"><button>検索</button></form>
+<div class="chips">
+<a href="./map.html?v=27">地図</a><a href="./weather.html">天気</a><a href="./train.html">乗り換え</a><a href="./finance-app.html">ファイナンス</a><a href="./studio.html">STUDIO</a><a href="./exchange.html?v=15">証券取引センター</a>
+</div>
+<div class="scrollhint">SCROLL</div>
+</header>
+
+<main>
+<section id="today" class="reveal"><div class="sec-head"><div><h2>今日の空</h2><p id="wxPlace">東京の天気</p></div><a class="more" href="./weather.html">天気を詳しく →</a></div>
+<div class="card"><div class="wx"><div class="temp" id="wxTemp">--°</div><div class="meta" id="wxMeta">読み込み中…</div></div><div class="hours" id="wxHours"></div></div></section>
+
+<section id="market" class="reveal"><div class="sec-head"><div><h2>いまの市場</h2><p>主要指数と為替。価格は遅延する場合があります。</p></div><a class="more" href="./finance.html">ファイナンス →</a></div>
+<div class="ticker" id="ticker"><div class="tick"><span>読み込み中</span><b>--</b></div></div></section>
+
+<section id="news" class="reveal"><div class="sec-head"><div><h2>いま起きていること</h2><p>トップニュース</p></div><a class="more" href="./news.html">ニュース →</a></div>
+<div class="card" id="newsList" style="padding:8px 22px"><p style="color:var(--mut)">読み込み中…</p></div></section>
+
+<section class="reveal"><div class="sec-head"><div><h2>SURGEのすべて</h2><p>作ってきたものが、ここに集まっている。</p></div></div>
+<div class="grid">
+<a class="card big" href="https://surge.ad-hub.f5.si/ai/pro.html"><div class="ic">✦</div><h3>SURGE PRO</h3><p>考えて、調べて答えるAI。音声で話せるLive、画像で質問、着せ替え、クラウド保存まで。</p></a>
+<a class="card" href="./search.html"><div class="ic">⌕</div><h3>SURGE検索</h3><p>ニュース・画像・動画・AIモード。結果はページの中で読める。</p></a>
+<a class="card" href="./map.html?v=27"><div class="ic">◎</div><h3>SURGE MAP</h3><p>探す、行く、作る。オリジナル地図と公共交通の案内まで。</p></a>
+<a class="card" href="./finance-app.html"><div class="ic">↗</div><h3>ファイナンス</h3><p>株価、チャート、保有と損益、夜間PTS。自分だけの画面で。</p></a>
+<a class="card" href="./exchange.html?v=15"><div class="ic">⇄</div><h3>証券取引センター</h3><p>仮想資金1,000万円で、検索した銘柄まで売買できるシミュレーション。</p></a>
+<a class="card" href="./studio.html"><div class="ic">▦</div><h3>SURGE STUDIO</h3><p>画像・デザイン・文書・プレゼンを、登録なしでブラウザで作る。</p></a>
+<a class="card" href="./news.html"><div class="ic">☰</div><h3>ニュース</h3><p>記事はSURGEの中で読める。カテゴリも検索も。</p></a>
+<a class="card" href="./weather.html"><div class="ic">☀</div><h3>天気</h3><p>時間ごと、2週間、生活指数まで。</p></a>
+<a class="card" href="./train.html"><div class="ic">⇥</div><h3>路線情報</h3><p>乗り換え、運賃、遅延の確認。</p></a>
+<a class="card" href="./translate.html"><div class="ic">あ</div><h3>翻訳・辞書</h3><p>17言語の翻訳と、英単語の辞書・単語帳。</p></a>
+<a class="card" href="./app/"><div class="ic">▣</div><h3>SURGEアプリ</h3><p>ホーム画面に置く、もうひとつのSURGE。</p></a>
+<a class="card" href="https://surge-blog.f5.si/"><div class="ic">✎</div><h3>SURGEブログ</h3><p>記事と便利ツール。読みものはこちら。</p></a>
+</div></section>
+</main>
+<footer><div class="logo">SURGE <em style="color:var(--blue);font-style:normal">ONE</em></div>
+すべてが、ひとつに。<br><a href="./">SURGEトップへ</a></footer>
+
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(localStorage.getItem('surge_one_theme')==='dark')document.documentElement.classList.add('dark');
+$('#themeBtn').onclick=()=>{const d=document.documentElement.classList.toggle('dark');localStorage.setItem('surge_one_theme',d?'dark':'light')};
+addEventListener('scroll',()=>$('#nav').classList.toggle('scrolled',scrollY>10),{passive:true});
+$('#sf').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)location.href='./search.html?q='+encodeURIComponent(q)};
+addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();$('#q').focus()}});
+function tick(){const d=new Date(),p=n=>String(n).padStart(2,'0');
+const days=['日','月','火','水','木','金','土'];
+$('#clock').innerHTML=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${days[d.getDay()]}） <span>${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}</span>`;
+const h=d.getHours();$('#greet').firstChild.textContent=(h<5?'夜更かしだね。':h<11?'おはよう。':h<17?'こんにちは。':h<22?'こんばんは。':'おつかれさま。')+'検索も、AIも、地図も、ニュースも。';}
+tick();setInterval(tick,1000);
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+/* weather (Tokyo default) */
+(async()=>{try{const u='https://api.open-meteo.com/v1/forecast?latitude=35.68&longitude=139.69&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=2';
+const d=await(await fetch(u)).json(),c=d.current;
+const W={0:'快晴',1:'晴れ',2:'晴れ時々曇り',3:'曇り',45:'霧',51:'小雨',53:'雨',55:'雨',61:'雨',63:'雨',65:'大雨',71:'雪',73:'雪',80:'にわか雨',95:'雷雨'};
+$('#wxTemp').textContent=Math.round(c.temperature_2m)+'°';
+$('#wxMeta').innerHTML=`<b>${W[c.weather_code]||'—'}</b><br>最高 ${Math.round(d.daily.temperature_2m_max[0])}° / 最低 ${Math.round(d.daily.temperature_2m_min[0])}° ・ 降水確率 ${d.daily.precipitation_probability_max[0]}%<br>湿度 ${c.relative_humidity_2m}% ・ 風速 ${c.wind_speed_10m} km/h`;
+const nowH=new Date().getHours();
+$('#wxHours').innerHTML=d.hourly.time.slice(nowH,nowH+12).map((t,i)=>`<div class="hour"><span>${i===0?'今':t.slice(11,16)}</span><b>${Math.round(d.hourly.temperature_2m[nowH+i])}°</b></div>`).join('');
+}catch(e){$('#wxMeta').textContent='天気を取得できなかった。'}})();
+/* market */
+(async()=>{const names={'^N225':'日経平均','1306.T':'TOPIX連動ETF','^DJI':'NYダウ','^IXIC':'ナスダック','JPY=X':'ドル円'};
+try{const r=await fetch('https://surge-search.proluce.workers.dev/?'+new URLSearchParams({finance:Object.keys(names).join(','),range:'1d'}));
+const d=await r.json(),items=d.results||d.quotes||d.data||[];
+const arr=Array.isArray(items)?items:Object.values(items);
+$('#ticker').innerHTML=arr.map(x=>{const sym=x.symbol||x.code,price=x.price??x.regularMarketPrice??x.close;
+const ch=x.changePercent??x.change_percent??x.percent;
+const cls=ch>=0?'up':'down',sign=ch>=0?'+':'';
+return `<div class="tick"><span>${esc(names[sym]||sym)}</span><b>${price!=null?Number(price).toLocaleString('ja-JP',{maximumFractionDigits:2}):'--'}</b><span class="${cls}">${ch!=null?sign+Number(ch).toFixed(2)+'%':''}</span></div>`}).join('')||'<div class="tick"><span>取得できませんでした</span><b>--</b></div>';
+}catch(e){$('#ticker').innerHTML='<div class="tick"><span>取得できませんでした</span><b>--</b></div>'}})();
+/* news */
+(async()=>{try{const r=await fetch('https://surge-search.proluce.workers.dev/?'+new URLSearchParams({q:'トップ ニュース',tbm:'nws',start:0}));
+const d=await r.json(),items=(d.news_results||d.organic_results||[]).slice(0,6);
+$('#newsList').innerHTML=items.map(it=>{const link=it.link||it.url||'#';
+const href='./article.html?a='+encodeURIComponent(link)+'&t='+encodeURIComponent(it.title||'')+'&s='+encodeURIComponent(it.source||it.displayed_link||'');
+return `<a class="newsitem" href="${href}">${it.thumbnail?`<img src="${esc(it.thumbnail)}" alt="" loading="lazy" onerror="this.remove()">`:''}<div><h3>${esc(it.title)}</h3><p>${esc(it.source||it.displayed_link||'')}${it.date?' ・ '+esc(it.date):''}</p></div></a>`}).join('')||'<p style="color:var(--mut)">ニュースを取得できなかった。</p>';
+}catch(e){$('#newsList').innerHTML='<p style="color:var(--mut)">ニュースを取得できなかった。</p>'}})();
+</script></body></html>
