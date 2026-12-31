@@ -142,12 +142,15 @@ $('#wxHours').innerHTML=d.hourly.time.slice(nowH,nowH+12).map((t,i)=>`<div class
 /* market */
 (async()=>{const names={'^N225':'日経平均','1306.T':'TOPIX連動ETF','^DJI':'NYダウ','^IXIC':'ナスダック','JPY=X':'ドル円'};
 try{const r=await fetch('https://surge-search.proluce.workers.dev/?'+new URLSearchParams({finance:Object.keys(names).join(','),range:'1d'}));
-const d=await r.json(),items=d.results||d.quotes||d.data||[];
+const d=await r.json(),items=d.items||d.results||d.quotes||d.data||[];
 const arr=Array.isArray(items)?items:Object.values(items);
 $('#ticker').innerHTML=arr.map(x=>{const sym=x.symbol||x.code,price=x.price??x.regularMarketPrice??x.close;
 const ch=x.changePercent??x.change_percent??x.percent;
 const cls=ch>=0?'up':'down',sign=ch>=0?'+':'';
-return `<div class="tick"><span>${esc(names[sym]||sym)}</span><b>${price!=null?Number(price).toLocaleString('ja-JP',{maximumFractionDigits:2}):'--'}</b><span class="${cls}">${ch!=null?sign+Number(ch).toFixed(2)+'%':''}</span></div>`}).join('')||'<div class="tick"><span>取得できませんでした</span><b>--</b></div>';
+const pts=(x.points||[]).map(p=>p[1]).filter(v=>v!=null);let spark='';
+if(pts.length>2){const mn=Math.min(...pts),mx=Math.max(...pts),rg=(mx-mn)||1;
+spark='<svg viewBox="0 0 100 28" style="width:100%;height:28px;margin-top:8px" preserveAspectRatio="none"><polyline fill="none" stroke="'+(ch>=0?'#059669':'#dc2626')+'" stroke-width="2" points="'+pts.map((v,i)=>(i/(pts.length-1)*100).toFixed(1)+','+(26-(v-mn)/rg*24).toFixed(1)).join(' ')+'"/></svg>'}
+return `<div class="tick"><span>${esc(names[sym]||sym)}</span><b>${price!=null?Number(price).toLocaleString('ja-JP',{maximumFractionDigits:2}):'--'}</b><span class="${cls}">${ch!=null?sign+Number(ch).toFixed(2)+'%':''}</span>${spark}</div>`}).join('')||'<div class="tick"><span>取得できませんでした</span><b>--</b></div>';
 }catch(e){$('#ticker').innerHTML='<div class="tick"><span>取得できませんでした</span><b>--</b></div>'}})();
 /* news */
 (async()=>{try{const r=await fetch('https://surge-search.proluce.workers.dev/?'+new URLSearchParams({q:'トップ ニュース',tbm:'nws',start:0}));
