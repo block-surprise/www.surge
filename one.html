@@ -41,7 +41,7 @@ h1 .grad{background:linear-gradient(92deg,#60a5fa,#a78bfa 52%,#f472b6);-webkit-b
 .marquee-track{display:flex;gap:52px;white-space:nowrap;width:max-content;animation:scroll 34s linear infinite;font-weight:800;letter-spacing:.06em;font-size:14px;font-variant-numeric:tabular-nums}
 @keyframes scroll{to{transform:translateX(-50%)}}
 .up{color:#34d399}.down{color:#f87171}
-main{background:#fbfbfc;color:#0b0d12;border-radius:34px 34px 0 0;margin-top:-26px;position:relative;z-index:4;padding:76px 20px 30px}
+main{background:#fbfbfc;color:#0b0d12;border-radius:34px 34px 0 0;margin-top:0;position:relative;z-index:4;padding:76px 20px 30px}
 .wrap{max-width:1120px;margin:0 auto}
 section{margin-bottom:96px}
 .kicker{letter-spacing:.4em;font-size:11.5px;font-weight:900;color:#2563eb;margin-bottom:14px}
@@ -155,7 +155,7 @@ $('#wxMeta').innerHTML=`<b>東京 ・ ${W[c.weather_code]||'—'}</b><br>最高 
 const nowH=new Date().getHours();
 $('#wxHours').innerHTML=d.hourly.time.slice(nowH,nowH+12).map((t,i)=>`<div class="hour"><span>${i===0?'今':t.slice(11,16)}</span><b>${Math.round(d.hourly.temperature_2m[nowH+i])}°</b></div>`).join('');
 }catch(e){$('#wxMeta').textContent='天気を取得できなかった。'}})();
-(async()=>{const names={'^N225':'日経平均','1306.T':'TOPIX連動ETF','^DJI':'NYダウ','^IXIC':'ナスダック','JPY=X':'ドル円'};
+(async()=>{const names={'^N225':'日経平均','1306.T':'TOPIX連動ETF','^DJI':'NYダウ','^IXIC':'ナスダック','JPY=X':'ドル円','USDJPY=X':'ドル円'};
 try{const r=await fetch('https://surge-search.proluce.workers.dev/?'+new URLSearchParams({finance:Object.keys(names).join(','),range:'1d'}));
 const d=await r.json(),arr=d.items||[];
 $('#ticker').innerHTML=arr.map(x=>{const ch=x.changePercent,cls=ch>=0?'up':'down',sign=ch>=0?'+':'';
@@ -163,7 +163,7 @@ const pts=(x.points||[]).map(p=>p[1]).filter(v=>v!=null);let spark='';
 if(pts.length>2){const mn=Math.min(...pts),mx=Math.max(...pts),rg=(mx-mn)||1;
 spark='<svg viewBox="0 0 100 30" style="width:100%;height:30px;margin-top:12px" preserveAspectRatio="none"><polyline fill="none" stroke="'+(ch>=0?'#34d399':'#f87171')+'" stroke-width="2.4" points="'+pts.map((v,i)=>(i/(pts.length-1)*100).toFixed(1)+','+(28-(v-mn)/rg*26).toFixed(1)).join(' ')+'"/></svg>'}
 return `<div class="tick"><span>${esc(names[x.symbol]||x.symbol)}</span><b>${Number(x.price).toLocaleString('ja-JP',{maximumFractionDigits:2})}</b><span class="${cls}" style="font-size:14px">${sign}${Number(ch).toFixed(2)}%</span>${spark}</div>`}).join('');
-const nk=arr.find(x=>x.symbol==='^N225'),fx=arr.find(x=>x.symbol==='JPY=X');
+const nk=arr.find(x=>x.symbol==='^N225'),fx=arr.find(x=>x.symbol.includes('JPY'));
 if(nk)$('#pillNk').innerHTML=Number(nk.price).toLocaleString('ja-JP',{maximumFractionDigits:0})+` <span class="${nk.changePercent>=0?'up':'down'}">${nk.changePercent>=0?'+':''}${nk.changePercent.toFixed(2)}%</span>`;
 if(fx)$('#pillFx').textContent=Number(fx.price).toFixed(2);
 const line=arr.map(x=>`<span>${esc(names[x.symbol]||x.symbol)} ${Number(x.price).toLocaleString('ja-JP',{maximumFractionDigits:2})} <b class="${x.changePercent>=0?'up':'down'}">${x.changePercent>=0?'+':''}${Number(x.changePercent).toFixed(2)}%</b></span>`).join('');
