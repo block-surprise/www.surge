@@ -93,14 +93,30 @@ h2{font-size:clamp(36px,9vw,60px);margin:0 0 12px;line-height:1.15}
 #ptr{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-70px);z-index:90;background:rgba(11,13,18,.92);color:#fff;border-radius:999px;padding:10px 18px;font-size:13px;font-weight:800;transition:transform .35s}
 #ptr.show{transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.screen[hidden]{display:none!important}.screen{animation:pageIn .45s cubic-bezier(.2,.8,.2,1) both}</style></head><body>
+.screen[hidden]{display:none!important}.screen{animation:pageIn .45s cubic-bezier(.2,.8,.2,1) both}
+.reveal span{display:inline-block;animation:riseIn .9s cubic-bezier(.2,.9,.2,1) both}
+.reveal span:nth-child(2){animation-delay:.07s}.reveal span:nth-child(3){animation-delay:.14s}.reveal span:nth-child(4){animation-delay:.21s}.reveal span:nth-child(5){animation-delay:.28s}.reveal span:nth-child(7){animation-delay:.42s}
+@keyframes riseIn{from{opacity:0;transform:translateY(46px) rotate(3deg);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+.grad{background-size:220% 100%!important;animation:gradFlow 7s ease-in-out infinite}
+@keyframes gradFlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.orb{position:absolute;width:340px;height:340px;border-radius:50%;right:-70px;top:14%;z-index:0;pointer-events:none;background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95),rgba(147,197,253,.75) 26%,rgba(124,58,237,.55) 58%,rgba(219,39,119,.25) 78%,transparent 72%);animation:orbFloat 9s ease-in-out infinite;box-shadow:0 0 130px 30px rgba(124,58,237,.45)}
+@keyframes orbFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-26px) scale(1.05)}}
+.ring{position:absolute;border:1px solid rgba(255,255,255,.22);border-radius:50%;right:-150px;top:4%;pointer-events:none;z-index:0}
+.ring.r1{width:500px;height:500px;animation:spinSlow 46s linear infinite}
+.ring.r2{width:640px;height:640px;right:-220px;top:-6%;border-style:dashed;animation:spinSlow 70s linear infinite reverse}
+@keyframes spinSlow{to{transform:rotate(360deg)}}
+.hero-in{transition:transform .35s ease-out}
+.screen{animation:scrIn .5s cubic-bezier(.2,.9,.25,1) both}
+@keyframes scrIn{from{opacity:0;transform:translateY(34px) scale(.985)}to{opacity:1;transform:none}}
+.app:active,.tick:active{transform:scale(.965)}
+</style></head><body>
 <div id="splash"><div class="slogo">SURGE <em>ONE</em></div><div class="sbar"><i></i></div></div>
 <div id="ptr">更新中…</div>
 <nav><a class="logo" href="#home" data-scr="home">SURGE <em>ONE</em></a></nav>
 
 <header class="hero screen on" id="scr-home"><canvas id="stars"></canvas><div class="aurora"><i></i><i></i><i></i></div><div class="giant">ONE</div>
 <div class="hero-in"><div class="eyebrow">S U R G E &nbsp; O N E</div>
-<h1>すべてが、<br><span class="grad">ひとつに。</span></h1>
+<h1 class="reveal"><span>す</span><span>べ</span><span>て</span><span>が</span><span>、</span><br><span class="grad">ひとつに。</span></h1><div class="orb"></div><div class="ring r1"></div><div class="ring r2"></div>
 <p class="sub" id="greet">検索も、AIも、地図も、ニュースも。あなたの毎日は、ここから始まる。</p>
 <div class="livepills"><div class="pill"><span>時刻</span><b id="clock">--:--</b></div>
 <div class="pill"><span>東京</span><b id="pillWx">--°</b></div>
@@ -154,9 +170,11 @@ $('#greet').textContent=g+'検索も、AIも、地図も、ニュースも。あ
 tick();setInterval(tick,1000);
 (()=>{const cv=$('#stars'),ctx=cv.getContext('2d');let W,H,stars=[];
 function size(){W=cv.width=cv.offsetWidth*devicePixelRatio;H=cv.height=cv.offsetHeight*devicePixelRatio;
-stars=Array.from({length:110},()=>({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.4+.4)*devicePixelRatio,p:Math.random()*6.28,s:.008+Math.random()*.02}));}
+stars=Array.from({length:150},()=>({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.4+.4)*devicePixelRatio,p:Math.random()*6.28,s:.008+Math.random()*.02}));}
 size();addEventListener('resize',size);
+let mx=-9999,my=-9999;addEventListener('pointermove',e=>{mx=e.clientX*devicePixelRatio;my=e.clientY*devicePixelRatio;const hi=document.querySelector('.hero-in');if(hi)hi.style.transform='translate('+((e.clientX/innerWidth-.5)*-14)+'px,'+((e.clientY/innerHeight-.5)*-10)+'px)';});
 (function draw(){ctx.clearRect(0,0,W,H);stars.forEach(st=>{st.p+=st.s;const a=.25+Math.abs(Math.sin(st.p))*.75;
+const dx=st.x-mx,dy=st.y-my,d2=dx*dx+dy*dy;if(d2<26000*devicePixelRatio){const d=Math.sqrt(d2)||1,f=(160*devicePixelRatio-d)/d*.6;st.x+=dx*f*.08;st.y+=dy*f*.08}
 ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,6.28);ctx.fillStyle=`rgba(255,255,255,${a})`;ctx.fill();});requestAnimationFrame(draw)})();})();
 
 (async()=>{try{const u='https://api.open-meteo.com/v1/forecast?latitude=35.68&longitude=139.69&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=2';
