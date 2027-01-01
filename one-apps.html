@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>アプリ | SURGE ONE</title>
+<meta name="description" content="すべてが、ひとつに。SURGE ONE">
+<meta property="og:title" content="SURGE ONE"><meta property="og:description" content="すべてが、ひとつに。">
+<meta property="og:image" content="https://www.surge.f5.si/img/ogp-top.jpg">
+<link rel="manifest" href="one.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SURGE ONE">
+<meta name="theme-color" content="#05060a"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:#05060a;color:#f5f7fa;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;padding-bottom:112px}
+a{color:inherit;text-decoration:none}svg{display:block}
+#splash{position:fixed;inset:0;z-index:200;background:#05060a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .7s,visibility .7s}
+#splash.gone{opacity:0;visibility:hidden}
+#splash .slogo{font-size:34px;font-weight:900;letter-spacing:.34em;animation:splashIn 1s cubic-bezier(.2,.8,.2,1) both}
+#splash .slogo em{font-style:normal;background:linear-gradient(92deg,#60a5fa,#a78bfa,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+#splash .sbar{width:150px;height:3px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden}
+#splash .sbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6);animation:sload 1.1s ease forwards}
+@keyframes splashIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes sload{to{width:100%}}
+nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 22px 14px;mix-blend-mode:difference;color:#fff}
+.logo{font-weight:900;letter-spacing:.3em;font-size:16px}.logo em{font-style:normal;opacity:.55}
+.page{animation:pageIn .65s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pageIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.hero{min-height:100svh;position:relative;display:flex;flex-direction:column;justify-content:center;padding:104px 22px 150px;overflow:hidden}
+.aurora{position:absolute;inset:-30%;pointer-events:none;filter:blur(70px);opacity:.85}
+.aurora i{position:absolute;border-radius:50%;display:block}
+.aurora i:nth-child(1){width:55vw;height:55vw;background:#1d4ed8;top:2%;left:-8%;animation:drift1 16s ease-in-out infinite alternate}
+.aurora i:nth-child(2){width:46vw;height:46vw;background:#7c3aed;top:26%;right:-10%;animation:drift2 20s ease-in-out infinite alternate}
+.aurora i:nth-child(3){width:34vw;height:34vw;background:#db2777;bottom:-6%;left:34%;opacity:.75;animation:drift1 24s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate(9vw,6vh) scale(1.18)}}
+@keyframes drift2{to{transform:translate(-8vw,9vh) scale(.86)}}
+#stars{position:absolute;inset:0;pointer-events:none;z-index:1}
+.giant{position:absolute;right:-2vw;bottom:8vh;font-size:clamp(200px,42vw,540px);font-weight:900;letter-spacing:-.04em;line-height:.8;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.16);pointer-events:none;user-select:none}
+.hero-in{position:relative;z-index:2;max-width:1120px;margin:0 auto;width:100%}
+.eyebrow{letter-spacing:.5em;font-size:12px;font-weight:800;color:#93c5fd;margin-bottom:20px}
+h1{font-size:clamp(54px,13vw,140px);line-height:1.02;margin:0;font-weight:900}
+h1 .grad{background:linear-gradient(92deg,#60a5fa,#a78bfa 52%,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:clamp(16px,4.2vw,22px);color:rgba(245,247,250,.78);line-height:1.75;margin:26px 0 28px;font-weight:600;max-width:640px}
+.livepills{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:32px}
+.pill{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);backdrop-filter:blur(10px);border-radius:999px;padding:9px 16px;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.pill span{opacity:.62;font-weight:600;margin-right:7px}
+.searchbar{display:flex;width:min(700px,100%);background:rgba(255,255,255,.96);border-radius:999px;padding:6px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.searchbar input{flex:1;border:0;outline:0;background:transparent;color:#0b0d12;font-size:16px;padding:13px 20px;min-width:0}
+.searchbar button{border:0;background:#0b0d12;color:#fff;border-radius:999px;padding:0 28px;font-weight:800;font-size:15px;cursor:pointer}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.quick a{display:flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.3);padding:9px 15px;border-radius:999px;font-size:13px;font-weight:700;color:rgba(255,255,255,.9)}
+.marquee{position:absolute;left:0;right:0;bottom:calc(104px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.16);border-bottom:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.32);backdrop-filter:blur(12px);overflow:hidden;padding:12px 0;z-index:3}
+.marquee-track{display:flex;gap:52px;white-space:nowrap;width:max-content;animation:scroll 34s linear infinite;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+@keyframes scroll{to{transform:translateX(-50%)}}
+.up{color:#34d399}.down{color:#f87171}
+main{background:#fbfbfc;color:#0b0d12;border-radius:34px 34px 0 0;position:relative;z-index:4;padding:64px 20px 40px;min-height:100svh}
+.wrap{max-width:1120px;margin:0 auto}
+.kicker{letter-spacing:.4em;font-size:11.5px;font-weight:900;color:#2563eb;margin-bottom:14px}
+h2{font-size:clamp(36px,9vw,60px);margin:0 0 12px;line-height:1.15}
+.lead{color:#6b7280;font-size:16px;line-height:1.8;margin:0 0 30px;max-width:640px}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.more{font-weight:800;color:#2563eb;white-space:nowrap;padding-bottom:34px}
+.wxcard{background:linear-gradient(135deg,#0ea5e9,#2563eb 55%,#7c3aed);color:#fff;border-radius:30px;padding:34px;box-shadow:0 28px 60px rgba(37,99,235,.32)}
+.wxrow{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.temp{font-size:clamp(76px,18vw,124px);font-weight:900;line-height:.95;font-variant-numeric:tabular-nums}
+.wxmeta{line-height:1.9;font-size:15.5px}.wxmeta b{font-size:21px}
+.hours{display:flex;gap:9px;overflow-x:auto;margin-top:26px;padding-bottom:4px;scrollbar-width:none}
+.hour{flex:0 0 auto;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:17px;padding:12px 15px;text-align:center;min-width:68px}
+.hour span{display:block;font-size:11.5px;opacity:.8}.hour b{display:block;margin-top:6px;font-size:17px}
+.ticker{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.tick{background:#0b0d12;color:#fff;border-radius:24px;padding:24px;box-shadow:0 20px 44px rgba(11,13,18,.22);position:relative;overflow:hidden}
+.tick span{font-size:12px;color:rgba(255,255,255,.58);font-weight:800;letter-spacing:.08em}
+.tick b{display:block;font-size:29px;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.newslist{border-top:2px solid #0b0d12}
+.newsitem{display:flex;gap:20px;padding:24px 2px;border-bottom:1px solid #e8eaee;align-items:center;position:relative;overflow:hidden}
+.newsitem img{width:128px;height:88px;object-fit:cover;border-radius:18px;flex:0 0 auto;background:#e8eaee}
+.newsitem h3{margin:0 0 8px;font-size:clamp(16px,4.4vw,20px);line-height:1.55}
+.newsitem p{margin:0;color:#6b7280;font-size:12.5px;font-weight:700}
+@media(max-width:560px){.newsitem img{width:92px;height:70px}}
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.app{border-radius:28px;padding:30px;color:#fff;min-height:205px;display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.app:hover{transform:translateY(-6px)}
+.app .aic{position:absolute;top:24px;left:26px;width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center}
+.app h3{margin:0 0 8px;font-size:25px;position:relative;z-index:1}
+.app p{margin:0;font-size:14px;line-height:1.7;opacity:.9;position:relative;z-index:1}
+.app.wide{grid-column:span 2;min-height:245px}.app.wide h3{font-size:34px}
+@media(max-width:640px){.app.wide{grid-column:span 1}}
+.tabbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:flex;background:rgba(11,13,18,.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:7px;box-shadow:0 22px 50px rgba(0,0,0,.4);max-width:640px;margin:0 auto}
+.tabbar a{flex:1;color:rgba(255,255,255,.62);border-radius:19px;padding:8px 2px 7px;font-size:11px;font-weight:800;text-align:center;transition:background .3s,color .3s,transform .15s}
+.tabbar a:active{transform:scale(.93)}
+.tabbar a .tic{display:flex;justify-content:center;margin-bottom:2px}
+.tabbar a.on{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:rip .65s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(2.6);opacity:0}}
+#ptr{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-70px);z-index:90;background:rgba(11,13,18,.92);color:#fff;border-radius:999px;padding:10px 18px;font-size:13px;font-weight:800;transition:transform .35s}
+#ptr.show{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="splash"><div class="slogo">SURGE <em>ONE</em></div><div class="sbar"><i></i></div></div>
+<div id="ptr">更新中…</div>
+<nav><a class="logo" href="./one.html?v=7">SURGE <em>ONE</em></a></nav>
+<main class="page"><div class="wrap"><div class="kicker">A L L &nbsp; O F &nbsp; S U R G E</div>
+<h2>SURGEのすべて</h2><p class="lead">作ってきたものが、ここに集まっている。</p>
+<div class="apps"><a class="app wide" style="background:linear-gradient(130deg,#1d4ed8,#7c3aed 60%,#db2777)" href="https://surge.ad-hub.f5.si/ai/pro.html"><span class="aic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9z"/></svg></span><h3>SURGE PRO</h3><p>考えて、調べて答えるAI。音声で話せるLive、画像で質問、着せ替え、クラウド保存まで。</p></a><a class="app" style="background:linear-gradient(140deg,#0f172a,#334155)" href="./search.html"><span class="aic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></span><h3>SURGE検索</h3><p>ニュース・画像・動画・AIモード。結果はページの中で読める。</p></a><a class="app" style="background:linear-gradient(140deg,#059669,#0d9488)" href="./map.html?v=27"><span class="aic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span><h3>SURGE MAP</h3><p>探す、行く、作る。オリジナル地図と公共交通の案内まで。</p></a><a class="app" style="background:linear-gradient(140deg,#b45309,#dc2626)" href="./finance-app.html"><span class="aic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M6 16l4-6 3 3 5-8"/><path d="M15 5h3v3"/></svg></span><h3>ファイナンス</h3><p>株価、チャート、保有と損益、夜間PTS。自分だけの画面で。</p></a><a class="app" style="background:linear-gradient(140deg,#1e3a8a,#2563eb)" href="./exchange.html?v=15"><span class="aic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4"/><path d="M3 8h14"/><path d="M17 12l4 4-4 4"/><path d="M21 16H7"/></svg></span><h3>証券取引センター</h3><p>仮想資金1,000万円で、検索した銘柄まで売買できる。</p></a><a class="app" style="background:linear-gradient(140deg,#be185d,#7c3aed)" href="./studio.html"><span class="aic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="M4 17l5-5 3 3 3-3 5 5"/></svg></span><h3>SURGE STUDIO</h3><p>画像・デザイン・文書・プレゼンを、登録なしで作る。</p></a><a class="app" style="background:linear-gradient(140deg,#991b1b,#dc2626)" href="./news.html"><span class="aic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="14" height="16" rx="2"/><path d="M18 8h2v10a2 2 0 0 1-2 2M7 8h8M7 12h8M7 16h5"/></svg></span><h3>ニュース</h3><p>記事はSURGEの中で。カテゴリも検索も。</p></a><a class="app" style="background:linear-gradient(140deg,#0284c7,#38bdf8)" href="./weather.html"><span class="aic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg></span><h3>天気</h3><p>時間ごと、2週間、生活指数まで。</p></a><a class="app" style="background:linear-gradient(140deg,#065f46,#10b981)" href="./train.html"><span class="aic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="13" rx="3"/><path d="M6 10h12M9 20l-2 2M15 20l2 2"/><circle cx="9.5" cy="13.5" r=".6"/><circle cx="14.5" cy="13.5" r=".6"/></svg></span><h3>路線情報</h3><p>乗り換え、運賃、遅延の確認。</p></a><a class="app" style="background:linear-gradient(140deg,#6d28d9,#a855f7)" href="./translate.html"><span class="aic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M8.5 4v2c0 4-2.5 7.5-5.5 9.5M6 9c1.5 3 4 5.5 7 7"/><path d="M13 20l4.5-9L22 20M14.8 16.5h5.4"/></svg></span><h3>翻訳・辞書</h3><p>17言語の翻訳と、英単語の辞書・単語帳。</p></a><a class="app" style="background:linear-gradient(140deg,#111827,#4b5563)" href="./app/"><span class="aic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg></span><h3>SURGEアプリ</h3><p>ホーム画面に置く、もうひとつのSURGE。</p></a><a class="app" style="background:linear-gradient(140deg,#92400e,#d97706)" href="https://surge-blog.f5.si/"><span class="aic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L9 18z"/><path d="M14.5 6.5l3 3"/></svg></span><h3>SURGEブログ</h3><p>記事と便利ツール。読みものはこちら。</p></a></div></div></main>
+<div class="tabbar"><a href="./one.html?v=7" class=""><span class="tic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg></span>ホーム</a><a href="./one-today.html?v=1" class=""><span class="tic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg></span>今日</a><a href="./one-market.html?v=1" class=""><span class="tic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-5 3 3 5-7"/></svg></span>市場</a><a href="./one-news.html?v=1" class=""><span class="tic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="14" height="16" rx="2"/><path d="M18 8h2v10a2 2 0 0 1-2 2M7 8h8M7 12h8M7 16h5"/></svg></span>ニュース</a><a href="./one-apps.html?v=1" class="on"><span class="tic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>アプリ</a></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+setTimeout(()=>$('#splash').classList.add('gone'),900);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./one-sw.js').catch(()=>{});
+document.querySelectorAll('.tabbar a').forEach(a=>a.addEventListener('click',()=>{if(navigator.vibrate)navigator.vibrate(8)}));
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('.app,.tick,.newsitem,.quick a');if(!el)return;
+const r=el.getBoundingClientRect(),d=Math.max(r.width,r.height),s=document.createElement('span');
+s.className='ripple';s.style.width=s.style.height=d+'px';s.style.left=(e.clientX-r.left-d/2)+'px';s.style.top=(e.clientY-r.top-d/2)+'px';
+el.appendChild(s);setTimeout(()=>s.remove(),700);});
+let ptrY=null;
+addEventListener('touchstart',e=>{ptrY=scrollY<=0?e.touches[0].clientY:null},{passive:true});
+addEventListener('touchmove',e=>{if(ptrY!==null&&e.touches[0].clientY-ptrY>110){ptrY=null;$('#ptr').classList.add('show');if(navigator.vibrate)navigator.vibrate(12);setTimeout(()=>location.reload(),650);}},{passive:true});
+
+</script></body></html>
